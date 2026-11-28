@@ -29,5 +29,6 @@ Thumbs.db
 
 # Documentación y archivos no requeridos en runtime
 docs/
+context/
 README.md
 PIV - Proyecto Final.md
