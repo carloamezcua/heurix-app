@@ -1,35 +1,45 @@
 # studytracker-app
 
-Aplicación web contenerizada para el registro y análisis de sesiones de estudio, con seguimiento de materias, experiencia (XP), retención (FSRS 1–4), uso de IA e índice de deuda cognitiva.
+Aplicación web contenerizada para el registro y análisis de sesiones de estudio basada en ciencia cognitiva: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual ultra-rápida ($< 15\text{ s}$), jerarquía flexible de 3 niveles (`Contexto → Materia/Proyecto → Tema`), índice de agencia e IA (`Nivel 0–3`), modelo DSR simplificado de memoria y un **Espejo Analítico Visual** con 5 visualizaciones basadas en Munzner.
 
-> **Estado del proyecto:** Fase 0 (estructura base, configuración de entorno y dependencias definidas).  
-> La arquitectura completa, los contratos de datos y el plan de desarrollo paso a paso se encuentran en [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md).
+> **Estado del proyecto:** Fase 1 completada (**`v0.1.0`** — infraestructura Docker + PostgreSQL saludable con `GET /api/health`).  
+> **Documentación del proyecto:**
+> - **Fase I (`v1.0.0` — Núcleo Analítico y Motor de Estudio):** [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md)
+> - **Fase II (`v2.0.0` — Gamificación Ética, Cofres, Avatar y Laboratorio):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
+> - **Fundamento Científico y Banco de Referencias:** [`docs/CONTEXTO_FUENTES.md`](docs/CONTEXTO_FUENTES.md)
 
 ## Stack tecnológico
 
 - **Contenedores:** Docker y Docker Compose
-- **Base de datos:** PostgreSQL 16
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, Pydantic v2 y Uvicorn
+- **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema relacional normalizado + `JSONB`)
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, `psycopg` v3, Pydantic v2 y Uvicorn
 - **Frontend:** HTML5, Tailwind CSS, JavaScript (ES Modules) y Chart.js
-- **Pruebas:** pytest y httpx
+- **Pruebas:** `pytest` y `httpx`
 
-## Estructura inicial
+## Estructura actual del repositorio
 
 ```text
 studytracker-app/
-├── .env.example              # Plantilla de variables de entorno
-├── .gitignore                # Exclusiones de Git (incluye .env y .venv/)
-├── requirements.txt          # Dependencias Python con versiones fijadas
+├── .env.example                  # Plantilla pública de variables de entorno
+├── .gitignore                    # Exclusiones de Git (incluye .env, .venv/ y context/)
+├── .dockerignore                 # Exclusiones de imagen Docker
+├── Dockerfile                    # Imagen Python 3.12-slim optimizada por capas
+├── docker-compose.yml            # Orquestación app + db + volumen + healthchecks
+├── requirements.txt              # Dependencias Python con versiones fijadas
 ├── docs/
-│   └── GUIA_DESARROLLO.md    # Guía de arquitectura y desarrollo por fases
+│   ├── CONTEXTO_FUENTES.md       # Evidencia científica y referencias
+│   ├── GUIA_DESARROLLO.md        # Guía paso a paso (Fase I: v1.0.0)
+│   └── GUIA_DESARROLLO_V2.md     # Guía paso a paso (Fase II: v2.0.0)
 ├── app/
-│   ├── routers/              # Endpoints REST
-│   └── static/               # Interfaz web (HTML, CSS y JS modular)
-├── data/                     # Datos de muestra para carga inicial (seed)
-└── tests/                    # Pruebas unitarias y de integración
+│   ├── config.py                 # APP_VERSION y configuración pydantic-settings
+│   ├── main.py                   # Punto de entrada FastAPI (/api/health)
+│   ├── routers/                  # Endpoints REST
+│   └── static/                   # Interfaz web modular (HTML, CSS, JS)
+├── data/                         # Datos de muestra para carga inicial (seed)
+└── tests/                        # Pruebas unitarias y de integración
 ```
 
-## Configuración inicial
+## Inicio rápido
 
 ### 1. Variables de entorno
 
@@ -39,27 +49,25 @@ Copia la plantilla para crear tu archivo local `.env` (ignorado por Git):
 cp .env.example .env
 ```
 
-### 2. Entorno virtual de Python (opcional para desarrollo local)
-
-La ejecución principal del proyecto se realiza mediante Docker. Si deseas autocompletado, tipado y ejecución local de herramientas desde tu editor, crea un entorno virtual `.venv` (ya excluido en `.gitignore`):
-
-**Windows (PowerShell):**
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-**Linux / macOS:**
+### 2. Levantar la infraestructura con Docker Compose
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+docker compose up -d --build
+```
+
+Verifica el estado en `http://localhost:8000/api/health` y la documentación interactiva en `http://localhost:8000/docs`.
+
+### 3. Entorno Python local (opcional para editor y pruebas locales)
+
+Con Miniconda o `venv` (Python 3.12):
+
+```powershell
+conda create -n studytracker python=3.12 -y
+conda activate studytracker
 pip install -r requirements.txt
 ```
 
 ## Convenciones del repositorio
 
 - **Commits:** Conventional Commits en español (`feat`, `fix`, `build`, `chore`, `docs`, `test`, `refactor`, `style`).
-- **Versionado:** Semantic Versioning por hitos ejecutables (`v0.1.0` → `v1.0.0`), detallado en [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md).
+- **Versionado:** Semantic Versioning por hitos ejecutables (`v0.1.0` → `v1.0.0` → `v2.0.0`), detallado en [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md) y [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md).
