@@ -98,26 +98,26 @@ flowchart LR
 
     subgraph DOCKER["Entorno Docker Compose (Red Interna Privada)"]
         subgraph APP_CONTAINER["Contenedor: app (Python 3.12 + FastAPI)"]
-            STATIC["Frontend Modular\n(HTML / Tailwind / JS / Chart.js)"]
-            ROUTERS["Capa API REST\n(subjects, topics, sessions, analytics)"]
-            SCHEMAS["Validación\n(Pydantic schemas)"]
-            DOMAIN["Dominio Puro\n(DSR, Secuencia, Capas, Doble XP)"]
-            ORM["Capa Persistencia\n(SQLAlchemy ORM)"]
+            STATIC["Frontend Modular<br/>(HTML / Tailwind / JS / Chart.js)"]
+            ROUTERS["Capa API REST<br/>(subjects, topics, sessions, analytics)"]
+            SCHEMAS["Validación<br/>(Pydantic schemas)"]
+            DOMAIN["Dominio Puro<br/>(DSR, Secuencia, Capas, Doble XP)"]
+            ORM["Capa Persistencia<br/>(SQLAlchemy ORM)"]
         end
 
         subgraph DB_CONTAINER["Contenedor: db (PostgreSQL 16)"]
-            PG[("Base de Datos\nstudytracker_db\n(4 tablas + JSONB)")]
+            PG[("Base de Datos<br/>studytracker_db<br/>(4 tablas + JSONB)")]
         end
 
-        VOL[("Volumen Docker\nstudytracker_pgdata")]
+        VOL[("Volumen Docker<br/>studytracker_pgdata")]
     end
 
-    USER <-->|"HTTP :8000\n(UI y JSON)"| STATIC
+    USER <-->|"HTTP :8000<br/>(UI y JSON)"| STATIC
     STATIC <-->|"fetch /api/*"| ROUTERS
     ROUTERS --> SCHEMAS
     ROUTERS --> DOMAIN
     ROUTERS --> ORM
-    ORM <-->|"TCP :5432\n(SQL via psycopg)"| PG
+    ORM <-->|"TCP :5432<br/>(SQL via psycopg)"| PG
     PG <-->|"Persistencia en disco"| VOL
 ```
 
@@ -268,8 +268,8 @@ erDiagram
     }
 
     SESSION_APPLIED_TOPICS {
-        int session_id PK_FK "study_sessions.id (ON DELETE CASCADE)"
-        int topic_id PK_FK "topics.id (ON DELETE CASCADE)"
+        int session_id PK,FK "study_sessions.id (ON DELETE CASCADE)"
+        int topic_id PK,FK "topics.id (ON DELETE CASCADE)"
     }
 ```
 

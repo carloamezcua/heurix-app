@@ -130,7 +130,7 @@ erDiagram
     }
 
     USER_ACHIEVEMENTS {
-        int achievement_id PK_FK "achievements.id"
+        int achievement_id PK,FK "achievements.id"
         timestamptz unlocked_at
         jsonb evidence_snapshot "Conteo o sesión que disparó el logro"
     }
