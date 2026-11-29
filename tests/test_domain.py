@@ -1,0 +1,422 @@
+"""Pruebas unitarias para la capa de dominio pura (app/domain.py)."""
+
+from datetime import date, time
+import math
+
+import pytest
+
+from app.domain import (
+    ActivityType,
+    DailySequenceType,
+    DelayedRecallCheck,
+    MasteryTier,
+    PerceivedEffort,
+    ProgressLayer,
+    StudyMedium,
+    SubjectContext,
+    TimerMode,
+    apply_transfer_boost,
+    calculate_anti_cramming_factor,
+    calculate_duration_minutes,
+    calculate_level_progress,
+    calculate_retrievability,
+    calculate_session_xp,
+    classify_daily_sequence,
+    classify_progress_layer,
+    determine_mastery_tier,
+    determine_time_slot,
+    is_in_optimal_window,
+    should_prompt_recall_check,
+    update_topic_memory_state,
+    xp_required_for_level,
+)
+
+
+# ---------------------------------------------------------------------------
+# Duración y franjas circadianas
+# ---------------------------------------------------------------------------
+
+
+def test_calculate_duration_normal_and_midnight_crossing() -> None:
+    assert calculate_duration_minutes(time(9, 0), time(9, 50)) == 50
+    assert calculate_duration_minutes(time(23, 10), time(0, 25)) == 75
+    assert calculate_duration_minutes(time(23, 59), time(0, 0)) == 1
+
+
+def test_calculate_duration_rejects_zero() -> None:
+    with pytest.raises(ValueError, match="mayor a 0"):
+        calculate_duration_minutes(time(14, 30), time(14, 30))
+
+
+@pytest.mark.parametrize(
+    ("start", "expected_slot"),
+    [
+        (time(0, 0), "Madrugada"),
+        (time(5, 59), "Madrugada"),
+        (time(6, 0), "Mañana"),
+        (time(11, 59), "Mañana"),
+        (time(12, 0), "Tarde"),
+        (time(17, 59), "Tarde"),
+        (time(18, 0), "Noche"),
+        (time(23, 59), "Noche"),
+    ],
+)
+def test_determine_time_slot_boundaries(start: time, expected_slot: str) -> None:
+    assert determine_time_slot(start) == expected_slot
+
+
+# ---------------------------------------------------------------------------
+# Modelo DSR: Accesibilidad, Micro-chequeo, Ventana Óptima y Estabilidad
+# ---------------------------------------------------------------------------
+
+
+def test_calculate_retrievability() -> None:
+    assert calculate_retrievability(0.0, 5.0) == 1.0
+    assert calculate_retrievability(-1.0, 5.0) == 1.0
+    assert math.isclose(calculate_retrievability(2.0, 10.0), math.exp(-0.2), rel_tol=1e-9)
+
+    with pytest.raises(ValueError):
+        calculate_retrievability(1.0, 0.0)
+
+
+@pytest.mark.parametrize(
+    ("context", "delta_t", "expected"),
+    [
+        (SubjectContext.ESCUELA, 1.0, True),
+        (SubjectContext.CERTIFICACION, 3.5, True),
+        (SubjectContext.ESCUELA, 0.9, False),
+        (SubjectContext.ESCUELA, None, False),
+        (SubjectContext.PROYECTO_PERSONAL, 5.0, False),
+        (SubjectContext.INTERES_LIBRE, 2.0, False),
+    ],
+)
+def test_should_prompt_recall_check(
+    context: SubjectContext,
+    delta_t: float | None,
+    expected: bool,
+) -> None:
+    assert should_prompt_recall_check(context, delta_t) is expected
+
+
+def test_is_in_optimal_window_general_and_exam_crest() -> None:
+    # Requiere al menos 1 día (>= 24h)
+    assert is_in_optimal_window(None, 5.0) is False
+    assert is_in_optimal_window(0.5, 5.0) is False
+
+    # R = exp(-1.5 / 5.0) ≈ 0.7408 -> dentro de [0.65, 0.90]
+    assert is_in_optimal_window(1.5, 5.0) is True
+    # R = exp(-1.0 / 20.0) ≈ 0.9512 -> demasiado reciente (> 0.90)
+    assert is_in_optimal_window(1.0, 20.0) is False
+    # R = exp(-5.0 / 5.0) ≈ 0.3679 -> demasiado olvidado (< 0.65)
+    assert is_in_optimal_window(5.0, 5.0) is False
+
+    # Cresta de Cepeda con target_exam_date: RI = 20 días -> ventana [2.0, 5.0]
+    # Aunque R = exp(-3.0 / 2.0) ≈ 0.22 (< 0.65), cae en [0.10*20, 0.25*20]
+    assert (
+        is_in_optimal_window(
+            days_since_last_touch=3.0,
+            stability_days=2.0,
+            target_exam_date=date(2026, 6, 21),
+            reference_date=date(2026, 6, 1),
+        )
+        is True
+    )
+
+
+def test_update_topic_memory_state_first_session() -> None:
+    passive = update_topic_memory_state(
+        stability_days=2.0,
+        difficulty=0.5,
+        review_count=0,
+        progress_layer=ProgressLayer.PASIVO_DELEGADO,
+        delayed_recall_check=None,
+        days_since_last_touch=None,
+    )
+    assert passive.stability_days == 1.0
+    assert passive.difficulty == 0.50
+
+    active = update_topic_memory_state(
+        stability_days=2.0,
+        difficulty=0.5,
+        review_count=0,
+        progress_layer=ProgressLayer.CONSOLIDADO_GENERATIVO,
+        delayed_recall_check=None,
+        days_since_last_touch=None,
+    )
+    assert active.stability_days == 2.0
+    assert active.difficulty == 0.50
+
+
+def test_update_topic_memory_state_revisit_rules() -> None:
+    effortful = update_topic_memory_state(
+        stability_days=4.0,
+        difficulty=0.50,
+        review_count=2,
+        progress_layer=ProgressLayer.CONSOLIDADO_GENERATIVO,
+        delayed_recall_check=DelayedRecallCheck.EFFORTFUL_OK,
+        days_since_last_touch=2.0,
+    )
+    good = update_topic_memory_state(
+        stability_days=4.0,
+        difficulty=0.50,
+        review_count=2,
+        progress_layer=ProgressLayer.CONSOLIDADO_GENERATIVO,
+        delayed_recall_check=DelayedRecallCheck.GOOD,
+        days_since_last_touch=2.0,
+    )
+    forgot = update_topic_memory_state(
+        stability_days=1.5,
+        difficulty=0.50,
+        review_count=2,
+        progress_layer=ProgressLayer.CONSOLIDADO_GENERATIVO,
+        delayed_recall_check=DelayedRecallCheck.FORGOT,
+        days_since_last_touch=2.0,
+    )
+
+    # effortful_ok da mayor salto de estabilidad que good
+    assert effortful.stability_days > good.stability_days > 4.0
+    assert effortful.difficulty == 0.52
+    assert good.difficulty == 0.45
+
+    # forgot reduce S con piso mínimo 1.0 y sube dificultad
+    assert forgot.stability_days == 1.0
+    assert forgot.difficulty == 0.60
+
+
+def test_update_topic_memory_state_same_day_does_not_inflate_stability() -> None:
+    same_day = update_topic_memory_state(
+        stability_days=5.0,
+        difficulty=0.45,
+        review_count=3,
+        progress_layer=ProgressLayer.CONSOLIDADO_GENERATIVO,
+        delayed_recall_check=DelayedRecallCheck.EFFORTFUL_OK,
+        days_since_last_touch=0.3,
+    )
+    assert same_day.stability_days == 5.0
+    assert same_day.difficulty == 0.45
+
+
+def test_apply_transfer_boost() -> None:
+    boosted = apply_transfer_boost(stability_days=6.5, difficulty=0.40)
+    assert boosted.stability_days == 13.0
+    assert boosted.difficulty == 0.35
+
+    clamped = apply_transfer_boost(stability_days=10.0, difficulty=0.12)
+    assert clamped.difficulty == 0.10
+
+
+@pytest.mark.parametrize(
+    ("stability", "reviews", "xp", "expected_tier"),
+    [
+        (2.0, 0, 0, MasteryTier.SIN_INICIAR),
+        (2.0, 1, 50, MasteryTier.BRONCE),
+        (6.99, 2, 100, MasteryTier.BRONCE),
+        (7.0, 3, 200, MasteryTier.PLATA),
+        (20.99, 4, 300, MasteryTier.PLATA),
+        (21.0, 5, 400, MasteryTier.ORO),
+        (59.99, 6, 500, MasteryTier.ORO),
+        (60.0, 7, 600, MasteryTier.CRISTAL),
+    ],
+)
+def test_determine_mastery_tier(
+    stability: float,
+    reviews: int,
+    xp: int,
+    expected_tier: MasteryTier,
+) -> None:
+    assert determine_mastery_tier(stability, reviews, xp) == expected_tier
+
+
+# ---------------------------------------------------------------------------
+# Clasificadores conductuales: secuencia diaria y capas de progreso
+# ---------------------------------------------------------------------------
+
+
+def test_classify_daily_sequence() -> None:
+    assert classify_daily_sequence([], current_subject_id=1, current_topic_id=10) == (
+        DailySequenceType.BLOCKED
+    )
+    assert classify_daily_sequence([(1, 10)], current_subject_id=1, current_topic_id=10) == (
+        DailySequenceType.BLOCKED
+    )
+    assert classify_daily_sequence([(1, 10)], current_subject_id=1, current_topic_id=11) == (
+        DailySequenceType.INTERLEAVED_RELATED
+    )
+    assert classify_daily_sequence([(1, 10)], current_subject_id=2, current_topic_id=20) == (
+        DailySequenceType.INTERLEAVED_CROSS_SUBJECT
+    )
+    # Si hay >= 2 temas en la misma materia y también otra materia, prioriza interleaved_related
+    assert classify_daily_sequence(
+        [(2, 20), (1, 10)],
+        current_subject_id=1,
+        current_topic_id=11,
+    ) == DailySequenceType.INTERLEAVED_RELATED
+
+
+def test_classify_progress_layer() -> None:
+    # Nivel 3 siempre cae en pasivo_delegado
+    assert (
+        classify_progress_layer([ActivityType.RECUPERACION_ACTIVA], ai_delegation_level=3)
+        == ProgressLayer.PASIVO_DELEGADO
+    )
+    # Solo pasiva cae en pasivo_delegado
+    assert (
+        classify_progress_layer([ActivityType.PASIVA], ai_delegation_level=0)
+        == ProgressLayer.PASIVO_DELEGADO
+    )
+    # Recuperación activa o generativa con IA 0 o 1 -> consolidado_generativo
+    assert (
+        classify_progress_layer([ActivityType.RECUPERACION_ACTIVA], ai_delegation_level=1)
+        == ProgressLayer.CONSOLIDADO_GENERATIVO
+    )
+    assert (
+        classify_progress_layer(
+            [ActivityType.PASIVA, ActivityType.GENERATIVA_ELABORATIVA],
+            ai_delegation_level=0,
+        )
+        == ProgressLayer.CONSOLIDADO_GENERATIVO
+    )
+    # Ejemplos resueltos o IA Nivel 2 -> construccion_andamiaje
+    assert (
+        classify_progress_layer([ActivityType.EJEMPLOS_RESUELTOS], ai_delegation_level=0)
+        == ProgressLayer.CONSTRUCCION_ANDAMIAJE
+    )
+    assert (
+        classify_progress_layer([ActivityType.RECUPERACION_ACTIVA], ai_delegation_level=2)
+        == ProgressLayer.CONSTRUCCION_ANDAMIAJE
+    )
+
+
+# ---------------------------------------------------------------------------
+# Motor de Doble XP (Candado Anti-Trampa + Anti-Cramming) y niveles
+# ---------------------------------------------------------------------------
+
+
+def test_anti_cramming_factor() -> None:
+    assert calculate_anti_cramming_factor(1) == 1.00
+    assert calculate_anti_cramming_factor(2) == 1.00
+    assert calculate_anti_cramming_factor(3) == 0.70
+    assert calculate_anti_cramming_factor(4) == 0.30
+    assert calculate_anti_cramming_factor(7) == 0.30
+
+    with pytest.raises(ValueError):
+        calculate_anti_cramming_factor(0)
+
+
+def test_anti_cheat_lock_avatar_xp_invariant_to_ai_and_effort() -> None:
+    session_autonomous = calculate_session_xp(
+        duration_minutes=50,
+        timer_mode=TimerMode.POMODORO_TO_FLOW,
+        activities=[ActivityType.RECUPERACION_ACTIVA],
+        medium=StudyMedium.PAPER_AND_SCREEN,
+        ai_delegation_level=0,
+        delayed_recall_check=DelayedRecallCheck.EFFORTFUL_OK,
+        was_in_optimal_window=True,
+        daily_sequence_type=DailySequenceType.INTERLEAVED_RELATED,
+        same_topic_daily_block_index=1,
+        applied_topics_count=1,
+        perceived_effort=PerceivedEffort.FLUIDA,
+    )
+    session_delegated = calculate_session_xp(
+        duration_minutes=50,
+        timer_mode=TimerMode.POMODORO_TO_FLOW,
+        activities=[ActivityType.RECUPERACION_ACTIVA],
+        medium=StudyMedium.PAPER_AND_SCREEN,
+        ai_delegation_level=3,
+        delayed_recall_check=DelayedRecallCheck.EFFORTFUL_OK,
+        was_in_optimal_window=True,
+        daily_sequence_type=DailySequenceType.INTERLEAVED_RELATED,
+        same_topic_daily_block_index=1,
+        applied_topics_count=1,
+        perceived_effort=PerceivedEffort.ME_ATORE,
+    )
+
+    # Avatar XP es idéntica (Candado Anti-Trampa)
+    assert session_autonomous.avatar_xp_earned == session_delegated.avatar_xp_earned
+    # Mastery XP cae a 0 en Nivel 3
+    assert session_autonomous.mastery_xp_earned > 0
+    assert session_delegated.mastery_xp_earned == 0
+
+
+def test_daily_fatigue_cap_for_avatar_xp() -> None:
+    # Ya lleva 240 min hoy -> solo 10 min aportan XP base de Avatar (round(25 * 10/25) = 10)
+    partial_cap = calculate_session_xp(
+        duration_minutes=50,
+        timer_mode=TimerMode.POMODORO,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+        prior_daily_minutes=240,
+    )
+    assert partial_cap.avatar_xp_earned == 10
+    assert partial_cap.mastery_xp_earned == 50
+
+    # Ya alcanzó el tope de 250 min -> 0 XP base de Avatar
+    full_cap = calculate_session_xp(
+        duration_minutes=25,
+        timer_mode=TimerMode.POMODORO,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+        prior_daily_minutes=250,
+    )
+    assert full_cap.avatar_xp_earned == 0
+    assert full_cap.mastery_xp_earned == 25
+
+
+def test_interleaved_avatar_bonus_awarded_once_per_day() -> None:
+    first = calculate_session_xp(
+        duration_minutes=25,
+        timer_mode=TimerMode.POMODORO,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+        daily_sequence_type=DailySequenceType.INTERLEAVED_RELATED,
+        interleaved_bonus_already_awarded_today=False,
+    )
+    second = calculate_session_xp(
+        duration_minutes=25,
+        timer_mode=TimerMode.POMODORO,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+        daily_sequence_type=DailySequenceType.INTERLEAVED_RELATED,
+        interleaved_bonus_already_awarded_today=True,
+    )
+    assert first.avatar_xp_earned - second.avatar_xp_earned == 15
+    assert first.mastery_xp_earned == second.mastery_xp_earned
+
+
+def test_polynomial_level_curve_and_progress() -> None:
+    assert xp_required_for_level(1) == 100
+    assert xp_required_for_level(2) == 273
+    assert xp_required_for_level(3) == 492
+
+    p0 = calculate_level_progress(0)
+    assert p0 == {
+        "level": 1,
+        "current_level_xp": 0,
+        "xp_for_next_level": 100,
+        "xp_into_level": 0,
+        "progress_pct": 0.0,
+    }
+
+    p99 = calculate_level_progress(99)
+    assert p99["level"] == 1
+    assert p99["xp_into_level"] == 99
+    assert p99["progress_pct"] == 99.0
+
+    p100 = calculate_level_progress(100)
+    assert p100["level"] == 2
+    assert p100["current_level_xp"] == 100
+    assert p100["xp_for_next_level"] == 273
+    assert p100["xp_into_level"] == 0
+
+    p373 = calculate_level_progress(373)
+    assert p373["level"] == 3
+    assert p373["current_level_xp"] == 373
+    assert p373["xp_for_next_level"] == 492
+
+    p865 = calculate_level_progress(865)
+    assert p865["level"] == 4
+    assert p865["current_level_xp"] == 865
