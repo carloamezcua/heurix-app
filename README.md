@@ -2,7 +2,7 @@
 
 Aplicación web contenerizada para el registro y análisis de sesiones de estudio basada en ciencia cognitiva: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual ultra-rápida ($< 15\text{ s}$), jerarquía flexible de 3 niveles (`Contexto → Materia/Proyecto → Tema`), índice de agencia e IA (`Nivel 0–3`), modelo DSR simplificado de memoria y un **Espejo Analítico Visual** con 5 visualizaciones basadas en Munzner.
 
-> **Estado del proyecto:** Fase 1 completada (**`v0.1.0`** — infraestructura Docker + PostgreSQL saludable con `GET /api/health`).  
+> **Estado del proyecto:** Fase 3 completada (**`v0.2.0`** — dominio puro probado con 37+ pruebas unitarias y esquema relacional de 3 niveles en PostgreSQL 16 con `GET /api/health` conectado).  
 > **Documentación del proyecto:**
 > - **Fase I (`v1.0.0` — Núcleo Analítico y Motor de Estudio):** [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md)
 > - **Fase II (`v2.0.0` — Gamificación Ética, Cofres, Avatar y Laboratorio):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
@@ -31,12 +31,16 @@ studytracker-app/
 │   ├── GUIA_DESARROLLO.md        # Guía paso a paso (Fase I: v1.0.0)
 │   └── GUIA_DESARROLLO_V2.md     # Guía paso a paso (Fase II: v2.0.0)
 ├── app/
-│   ├── config.py                 # APP_VERSION y configuración pydantic-settings
-│   ├── main.py                   # Punto de entrada FastAPI (/api/health)
-│   ├── routers/                  # Endpoints REST
+│   ├── config.py                 # APP_VERSION (0.2.0) y configuración pydantic-settings
+│   ├── database.py               # Engine SQLAlchemy, SessionLocal, Base y get_db()
+│   ├── domain.py                 # Dominio puro (DSR, secuencia, capas, Doble XP y niveles)
+│   ├── models.py                 # ORM: Subject, Topic, StudySession, SessionAppliedTopic
+│   ├── main.py                   # Punto de entrada FastAPI (lifespan y /api/health)
+│   ├── routers/                  # Endpoints REST (Fase 4)
 │   └── static/                   # Interfaz web modular (HTML, CSS, JS)
 ├── data/                         # Datos de muestra para carga inicial (seed)
-└── tests/                        # Pruebas unitarias y de integración
+└── tests/
+    └── test_domain.py            # Pruebas unitarias de la capa de dominio pura
 ```
 
 ## Inicio rápido
