@@ -420,3 +420,54 @@ def test_polynomial_level_curve_and_progress() -> None:
     p865 = calculate_level_progress(865)
     assert p865["level"] == 4
     assert p865["current_level_xp"] == 865
+
+
+def test_update_topic_memory_state_rejects_invalid_inputs() -> None:
+    with pytest.raises(ValueError, match="stability_days"):
+        update_topic_memory_state(
+            stability_days=0.0,
+            difficulty=0.5,
+            review_count=1,
+            progress_layer=ProgressLayer.CONSOLIDADO_GENERATIVO,
+            delayed_recall_check=None,
+            days_since_last_touch=0.2,
+        )
+
+    with pytest.raises(ValueError, match="review_count"):
+        update_topic_memory_state(
+            stability_days=2.0,
+            difficulty=0.5,
+            review_count=-1,
+            progress_layer=ProgressLayer.CONSOLIDADO_GENERATIVO,
+            delayed_recall_check=None,
+            days_since_last_touch=None,
+        )
+
+
+def test_calculate_session_xp_validates_block_index_even_at_ai_level_3() -> None:
+    with pytest.raises(ValueError, match="same_topic_daily_block_index"):
+        calculate_session_xp(
+            duration_minutes=25,
+            timer_mode=TimerMode.POMODORO,
+            activities=[ActivityType.PASIVA],
+            medium=StudyMedium.SCREEN_ONLY,
+            ai_delegation_level=3,
+            same_topic_daily_block_index=0,
+        )
+
+
+def test_domain_module_has_no_framework_imports() -> None:
+    import ast
+    from pathlib import Path
+
+    domain_path = Path(__file__).resolve().parent.parent / "app" / "domain.py"
+    tree = ast.parse(domain_path.read_text(encoding="utf-8"))
+    imported_roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported_roots.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported_roots.add(node.module.split(".")[0])
+
+    forbidden = {"fastapi", "sqlalchemy", "pydantic", "psycopg"}
+    assert imported_roots.isdisjoint(forbidden)

@@ -195,6 +195,11 @@ def update_topic_memory_state(
     days_since_last_touch: float | None,
 ) -> TopicMemoryState:
     """Actualiza estabilidad (S) y dificultad (D) del tema tras una sesión."""
+    if stability_days <= 0:
+        raise ValueError("La estabilidad (stability_days) debe ser mayor a 0.")
+    if review_count < 0:
+        raise ValueError("review_count debe ser >= 0.")
+
     layer = ProgressLayer(progress_layer)
     recall = DelayedRecallCheck(delayed_recall_check) if delayed_recall_check is not None else None
 
@@ -349,6 +354,7 @@ def calculate_session_xp(
         raise ValueError("applied_topics_count debe ser >= 0.")
     if prior_daily_minutes < 0:
         raise ValueError("prior_daily_minutes debe ser >= 0.")
+    d_cram = calculate_anti_cramming_factor(same_topic_daily_block_index)
 
     mode = TimerMode(timer_mode)
     activity_set = {ActivityType(activity) for activity in activities}
@@ -407,7 +413,6 @@ def calculate_session_xp(
         m_ai = 1.00 if ai_delegation_level in (0, 1) else 0.60
         m_flow = 1.20 if is_flow_bonus else 1.00
         m_spacing = 1.50 if was_in_optimal_window else 1.00
-        d_cram = calculate_anti_cramming_factor(same_topic_daily_block_index)
 
         if recall == DelayedRecallCheck.EFFORTFUL_OK:
             b_m_recall = 30
