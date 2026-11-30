@@ -2,17 +2,30 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+import app.models  # noqa: F401  # Registra modelos en Base.metadata antes de create_all
 from app.config import APP_VERSION
-from app.database import get_db
+from app.database import Base, engine, get_db
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Crea las tablas relacionales en PostgreSQL al iniciar la aplicación."""
+    Base.metadata.create_all(bind=engine)
+    yield
+
 
 app = FastAPI(
     title="StudyTracker API",
     version=APP_VERSION,
+    lifespan=lifespan,
 )
 
 
