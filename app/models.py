@@ -61,10 +61,12 @@ class Subject(Base):
     topics: Mapped[list[Topic]] = relationship(
         back_populates="subject",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     sessions: Mapped[list[StudySession]] = relationship(
         back_populates="subject",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
 
@@ -72,6 +74,10 @@ class Topic(Base):
     __tablename__ = "topics"
     __table_args__ = (
         UniqueConstraint("subject_id", "name", name="uq_topics_subject_id_name"),
+        CheckConstraint(
+            "parent_topic_id IS NULL OR parent_topic_id <> id",
+            name="ck_topics_not_self_parent",
+        ),
         CheckConstraint("estimated_stability_days > 0", name="ck_topics_stability_pos"),
         CheckConstraint(
             "empirical_difficulty >= 0 AND empirical_difficulty <= 1",
@@ -91,6 +97,7 @@ class Topic(Base):
     parent_topic_id: Mapped[int | None] = mapped_column(
         ForeignKey("topics.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,
     )
     merged_aliases: Mapped[list[str]] = mapped_column(
         JSONB,
@@ -144,11 +151,18 @@ class Topic(Base):
         remote_side=[id],
         back_populates="child_topics",
     )
-    child_topics: Mapped[list[Topic]] = relationship(back_populates="parent_topic")
-    sessions: Mapped[list[StudySession]] = relationship(back_populates="topic")
+    child_topics: Mapped[list[Topic]] = relationship(
+        back_populates="parent_topic",
+        passive_deletes=True,
+    )
+    sessions: Mapped[list[StudySession]] = relationship(
+        back_populates="topic",
+        passive_deletes=True,
+    )
     applied_in_sessions: Mapped[list[SessionAppliedTopic]] = relationship(
         back_populates="topic",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
 
@@ -257,6 +271,7 @@ class StudySession(Base):
     applied_topics: Mapped[list[SessionAppliedTopic]] = relationship(
         back_populates="session",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
 
@@ -270,6 +285,7 @@ class SessionAppliedTopic(Base):
     topic_id: Mapped[int] = mapped_column(
         ForeignKey("topics.id", ondelete="CASCADE"),
         primary_key=True,
+        index=True,
     )
 
     session: Mapped[StudySession] = relationship(back_populates="applied_topics")
