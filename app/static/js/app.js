@@ -70,6 +70,7 @@ const state = {
         medium: "paper_and_screen",
         ai_delegation_level: 0,
         perceived_effort: "retadora",
+        applied_topic_ids: [],
     },
 };
 
@@ -523,6 +524,7 @@ async function openPreSessionModal() {
         .join("");
 
     state.preSession = { energy: 4, recall: null };
+    document.getElementById("pre-quick-topic-row")?.classList.add("hidden");
     syncPreEnergyChips();
     syncPreRecallChips();
     await updatePreTopicOptions();
@@ -618,20 +620,86 @@ function populateSessionTopicSelect(subjectId, selectedTopicId = null) {
         select.value = String(topics[0].id);
     }
 
-    populateAppliedTopicsSelect(Number(select.value) || null);
+    renderAppliedTopicChips(Number(select.value) || null);
 }
 
-function populateAppliedTopicsSelect(excludeTopicId, selectedIds = []) {
-    const select = document.getElementById("sess-applied-select");
-    const selectedSet = new Set(selectedIds.map(Number));
-    const options = state.topics
-        .filter((t) => t.id !== excludeTopicId)
-        .map((t) => {
-            const label = `${t.subject_name ? `${t.subject_name} → ` : ""}${t.name}`;
-            const sel = selectedSet.has(t.id) ? "selected" : "";
-            return `<option value="${t.id}" ${sel}>${escapeHtml(label)}</option>`;
-        });
-    select.innerHTML = options.join("");
+function renderAppliedTopicChips(excludeTopicId) {
+    const container = document.getElementById("sess-applied-chips");
+    if (!container) return;
+
+    state.sessionForm.applied_topic_ids = state.sessionForm.applied_topic_ids.filter(
+        (id) => id !== excludeTopicId,
+    );
+    const selectedSet = new Set(state.sessionForm.applied_topic_ids);
+    const candidates = state.topics.filter((t) => t.id !== excludeTopicId);
+
+    if (candidates.length === 0) {
+        container.innerHTML =
+            '<span class="text-[11px] text-gray-400">Aún no hay otros temas creados para enlazar.</span>';
+    } else {
+        container.innerHTML = candidates
+            .map((t) => {
+                const selected = selectedSet.has(t.id);
+                const label = `${t.subject_name ? `${t.subject_name} · ` : ""}${t.name}`;
+                return `<button type="button" class="st-chip text-[11px] ${selected ? "is-selected-emerald" : ""}" data-applied-topic="${t.id}">${escapeHtml(label)}</button>`;
+            })
+            .join("");
+    }
+
+    syncOptionalDetailsBadge();
+}
+
+function syncOptionalDetailsBadge() {
+    const count = state.sessionForm.applied_topic_ids.length;
+    const hasNotes = Boolean(document.getElementById("sess-notes")?.value.trim());
+    const countEl = document.getElementById("sess-applied-count");
+    if (countEl) {
+        countEl.textContent = `${count} ${count === 1 ? "enlazado" : "enlazados"}`;
+    }
+    const badgeEl = document.getElementById("sess-optional-badge");
+    if (badgeEl) {
+        const parts = [];
+        if (count > 0) parts.push(`${count} transf.`);
+        if (hasNotes) parts.push("notas");
+        badgeEl.textContent = parts.join(" · ");
+    }
+}
+
+async function createQuickTopicInline(prefix) {
+    const subjectId = Number(document.getElementById(`${prefix}-subject`)?.value);
+    const input = document.getElementById(`${prefix}-quick-topic-input`);
+    const name = input?.value.trim() || "";
+    if (!subjectId) {
+        showToast("Selecciona una materia primero.", "error");
+        return;
+    }
+    if (!name) {
+        showToast("Escribe el nombre del nuevo tema.", "error");
+        input?.focus();
+        return;
+    }
+
+    try {
+        const created = await api.createTopic({ subject_id: subjectId, name });
+        state.topics.push(created);
+        state.topics.sort((a, b) => a.name.localeCompare(b.name));
+        input.value = "";
+        document.getElementById(`${prefix}-quick-topic-row`)?.classList.add("hidden");
+
+        if (prefix === "pre") {
+            await updatePreTopicOptions();
+            document.getElementById("pre-topic").value = String(created.id);
+            await checkPreRecallStatus();
+        } else {
+            populateSessionTopicSelect(subjectId, created.id);
+            scheduleSessionPreview();
+        }
+
+        renderCatalog();
+        showToast(`Tema '${created.name}' creado y seleccionado.`, "success");
+    } catch (err) {
+        showToast(err.message || "No se pudo crear el tema.", "error");
+    }
 }
 
 function syncSessionChipStyles() {
@@ -702,13 +770,54 @@ function openSessionModal(prefill = {}) {
         medium: prefill.medium || "paper_and_screen",
         ai_delegation_level: prefill.ai_delegation_level ?? 0,
         perceived_effort: prefill.perceived_effort || "retadora",
+        applied_topic_ids: Array.isArray(prefill.applied_topic_ids)
+            ? prefill.applied_topic_ids.map(Number)
+            : [],
     };
 
-    populateAppliedTopicsSelect(
-        Number(document.getElementById("sess-topic").value) || null,
-        prefill.applied_topic_ids || [],
-    );
+    renderAppliedTopicChips(Number(document.getElementById("sess-topic").value) || null);
     syncSessionChipStyles();
+
+    // Divulgación progresiva: al venir del temporizador ocultamos campos ya prellenados
+    const fromTimer = Boolean(prefill.fromTimer);
+    const summaryBar = document.getElementById("sess-timer-summary");
+    const detailsBlock = document.getElementById("sess-details-block");
+    const toggleBtn = document.getElementById("btn-toggle-sess-details");
+
+    if (fromTimer) {
+        const subj = getSubjectById(subjectId);
+        const topicId = Number(document.getElementById("sess-topic").value) || null;
+        const topic = state.topics.find((t) => t.id === topicId);
+        const modeLabel =
+            prefill.timer_mode === "pomodoro_to_flow"
+                ? "Pomodoro → Flow"
+                : prefill.timer_mode === "free_stopwatch"
+                    ? "Libre"
+                    : "Pomodoro";
+        const parts = [
+            subj ? subj.name : "",
+            topic ? topic.name : "",
+            `${prefill.start_time}–${prefill.end_time}`,
+            modeLabel,
+            `E${prefill.energy_level || 4}`,
+            `${prefill.interruptions_count ?? 0} int`,
+        ].filter(Boolean);
+        document.getElementById("sess-timer-summary-text").textContent = parts.join(" · ");
+        summaryBar?.classList.remove("hidden");
+        detailsBlock?.classList.add("hidden");
+        if (toggleBtn) toggleBtn.textContent = "Editar horario y datos";
+    } else {
+        summaryBar?.classList.add("hidden");
+        detailsBlock?.classList.remove("hidden");
+    }
+
+    const optDetails = document.getElementById("sess-optional-details");
+    if (optDetails) {
+        optDetails.open =
+            state.sessionForm.applied_topic_ids.length > 0 || Boolean(prefill.notes);
+    }
+    document.getElementById("sess-quick-topic-row")?.classList.add("hidden");
+
     openModal("modal-session");
     scheduleSessionPreview();
 }
@@ -718,8 +827,7 @@ function collectSessionFormPayload() {
     const rawTopic = document.getElementById("sess-topic").value;
     const topicId = rawTopic ? Number(rawTopic) : null;
     const rawRecall = document.getElementById("sess-recall").value;
-    const appliedSelect = document.getElementById("sess-applied-select");
-    const appliedIds = Array.from(appliedSelect.selectedOptions).map((opt) => Number(opt.value));
+    const appliedIds = [...state.sessionForm.applied_topic_ids];
 
     return {
         subject_id: subjectId,
@@ -972,9 +1080,40 @@ function bindEvents() {
     });
 
     // Botones principales de creación
-    document.getElementById("btn-open-session-flow")?.addEventListener("click", () => openPreSessionModal());
+    document.getElementById("btn-open-session-flow")?.addEventListener("click", () => openSessionModal());
     document.getElementById("btn-new-subject")?.addEventListener("click", () => openSubjectModal());
     document.getElementById("btn-new-topic")?.addEventListener("click", () => openTopicModal());
+
+    // Creación rápida de tema en línea (Pre-sesión y Post-sesión)
+    ["pre", "sess"].forEach((prefix) => {
+        document.getElementById(`btn-${prefix}-quick-topic`)?.addEventListener("click", () => {
+            const row = document.getElementById(`${prefix}-quick-topic-row`);
+            row?.classList.toggle("hidden");
+            if (!row?.classList.contains("hidden")) {
+                document.getElementById(`${prefix}-quick-topic-input`)?.focus();
+            }
+        });
+        document.getElementById(`btn-${prefix}-quick-topic-cancel`)?.addEventListener("click", () => {
+            document.getElementById(`${prefix}-quick-topic-row`)?.classList.add("hidden");
+        });
+        document.getElementById(`btn-${prefix}-quick-topic-save`)?.addEventListener("click", () => {
+            createQuickTopicInline(prefix);
+        });
+        document.getElementById(`${prefix}-quick-topic-input`)?.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                createQuickTopicInline(prefix);
+            }
+        });
+    });
+
+    // Toggle de detalles prellenados cuando se viene del temporizador
+    document.getElementById("btn-toggle-sess-details")?.addEventListener("click", () => {
+        const block = document.getElementById("sess-details-block");
+        const btn = document.getElementById("btn-toggle-sess-details");
+        const isHidden = block?.classList.toggle("hidden");
+        if (btn) btn.textContent = isHidden ? "Editar horario y datos" : "Ocultar detalles";
+    });
 
     // Pre-sesión eventos
     document.getElementById("pre-subject")?.addEventListener("change", updatePreTopicOptions);
@@ -1011,9 +1150,12 @@ function bindEvents() {
             showToast(`Selecciona un tema para la materia de ${subj.context}.`, "error");
             return;
         }
+        const topic = state.topics.find((t) => t.id === topicId);
+        const focusLabel = topic ? `${subj.name} · ${topic.name}` : subj.name;
         timer.startWithContext({
             subject_id: subjectId,
             topic_id: topicId,
+            focusLabel,
             energy_level: state.preSession.energy,
             delayed_recall_check: state.preSession.recall,
         });
@@ -1027,7 +1169,7 @@ function bindEvents() {
         scheduleSessionPreview();
     });
     document.getElementById("sess-topic")?.addEventListener("change", (e) => {
-        populateAppliedTopicsSelect(Number(e.target.value) || null);
+        renderAppliedTopicChips(Number(e.target.value) || null);
         scheduleSessionPreview();
     });
     [
@@ -1036,10 +1178,25 @@ function bindEvents() {
         "sess-end",
         "sess-timer-mode",
         "sess-recall",
-        "sess-applied-select",
     ].forEach((id) => {
         document.getElementById(id)?.addEventListener("change", scheduleSessionPreview);
     });
+
+    document.getElementById("sess-applied-chips")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-applied-topic]");
+        if (!btn) return;
+        const tid = Number(btn.dataset.appliedTopic);
+        const idx = state.sessionForm.applied_topic_ids.indexOf(tid);
+        if (idx >= 0) {
+            state.sessionForm.applied_topic_ids.splice(idx, 1);
+        } else {
+            state.sessionForm.applied_topic_ids.push(tid);
+        }
+        renderAppliedTopicChips(Number(document.getElementById("sess-topic").value) || null);
+        scheduleSessionPreview();
+    });
+
+    document.getElementById("sess-notes")?.addEventListener("input", syncOptionalDetailsBadge);
 
     document.getElementById("sess-activities-group")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-activity]");
@@ -1281,9 +1438,13 @@ function bindEvents() {
 async function init() {
     timer = new DualStudyTimer({
         onToast: showToast,
+        onRequestStart() {
+            openPreSessionModal();
+        },
         onFinish(summary) {
             const pre = summary.preSession || {};
             openSessionModal({
+                fromTimer: true,
                 subject_id: pre.subject_id || null,
                 topic_id: pre.topic_id || null,
                 energy_level: pre.energy_level || 4,

@@ -32,8 +32,9 @@ function formatLocalDate(dt) {
 }
 
 export class DualStudyTimer {
-    constructor({ onFinish, onToast }) {
+    constructor({ onFinish, onRequestStart, onToast }) {
         this.onFinish = onFinish;
+        this.onRequestStart = onRequestStart || null;
         this.onToast = onToast || (() => {});
 
         this.mode = "pomodoro"; // "pomodoro" | "pomodoro_to_flow" | "free_stopwatch"
@@ -55,6 +56,7 @@ export class DualStudyTimer {
             modePomodoro: document.getElementById("timer-mode-pomodoro"),
             modeFree: document.getElementById("timer-mode-free"),
             display: document.getElementById("timer-display"),
+            focusPill: document.getElementById("timer-focus-pill"),
             flowBadge: document.getElementById("timer-flow-badge"),
             toggleBtn: document.getElementById("timer-toggle-btn"),
             interruptBtn: document.getElementById("timer-interrupt-btn"),
@@ -107,6 +109,10 @@ export class DualStudyTimer {
 
     toggleRun() {
         if (this.status === "idle") {
+            if (this.onRequestStart) {
+                this.onRequestStart();
+                return;
+            }
             this.startWithContext(this.preSessionContext);
             return;
         }
@@ -269,9 +275,15 @@ export class DualStudyTimer {
         this.el.modeFree?.classList.toggle("text-white", !pomActive);
         this.el.modeFree?.classList.toggle("text-gray-600", pomActive);
 
-        // Estilo Flow
+        // Estilo Flow y foco activo
         this.el.widget?.classList.toggle("timer-flow-active", isFlow && this.status === "running");
         this.el.flowBadge?.classList.toggle("hidden", !isFlow);
+        if (this.el.focusPill) {
+            const label = !isIdle && this.preSessionContext?.focusLabel ? this.preSessionContext.focusLabel : "";
+            this.el.focusPill.textContent = label;
+            this.el.focusPill.classList.toggle("hidden", !label);
+            this.el.focusPill.title = label;
+        }
 
         // Botón toggle
         if (this.status === "running") {
