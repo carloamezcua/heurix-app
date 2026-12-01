@@ -2,7 +2,7 @@
 
 Aplicación web contenerizada para el registro y análisis de sesiones de estudio basada en ciencia cognitiva: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), jerarquía flexible de 3 niveles (`Contexto → Materia/Proyecto → Tema`), índice de agencia e IA (`Nivel 0–3`), modelo DSR simplificado de memoria, motor de Doble XP con **Candado Anti-Trampa** y un **Espejo Analítico Visual** en tema **Tokyo Night** con 5 visualizaciones basadas en Munzner.
 
-> **Estado actual:** Pre-lanzamiento **`v0.4.0`** (Fases 0 a 7 completadas: dominio puro, esquema PostgreSQL 16, API REST completa, motor analítico, interfaz web modular Tokyo Night y carga inicial idempotente de 64 sesiones; listo para pruebas manuales antes de etiquetar `v1.0.0`).
+> **Versión estable:** **`v1.0.0`** — Fase I completada (dominio puro, esquema PostgreSQL 16, API REST completa, motor analítico, interfaz modular Tokyo Night con guías interactivas y carga inicial idempotente).
 >
 > **Documentación del proyecto:**
 > - **Fase I (`v1.0.0` — Núcleo Analítico y Motor de Estudio):** [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md)
@@ -74,7 +74,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga automáticamente un conjunto realista de muestra (**5 materias, 16 temas y 64 sesiones** a lo largo de 6–7 semanas). La carga es **idempotente**: reiniciar los contenedores nunca duplica filas.
+Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga automáticamente un conjunto realista de muestra (**9 materias, 18 temas y 56 sesiones** a lo largo de 7 semanas). La carga es **idempotente**: reiniciar los contenedores nunca duplica filas.
 
 ### 3. Abrir la aplicación
 
