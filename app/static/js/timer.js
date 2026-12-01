@@ -2,11 +2,15 @@
  * Motor Dual de Tiempo de StudyTracker:
  * - Pomodoro (25 min) con transición sin fricción a Flow (pomodoro_to_flow)
  * - Cronómetro Libre (free_stopwatch)
- * - Contador discreto de interrupciones y pausas/descansos sin fugas de setInterval
+ * - Persistencia en localStorage (resistente a recargas F5)
+ * - Título dinámico en pestaña del navegador y descarte rápido
  */
 
 const POMODORO_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
+const TIMER_STORAGE_KEY = "studytracker_active_timer_v1";
+const DEFAULT_DOC_TITLE = "StudyTracker — Espejo Analítico Visual";
+const MAX_RESTORE_GAP_SECONDS = 8 * 3600;
 
 function pad2(num) {
     return String(num).padStart(2, "0");
@@ -43,6 +47,7 @@ export class DualStudyTimer {
 
         this.elapsedSeconds = 0;
         this.lastTickMs = null;
+        this.lastPersistMs = 0;
         this.breakRemainingSeconds = 0;
         this.pomodoroPromptShown = false;
 
@@ -62,12 +67,14 @@ export class DualStudyTimer {
             interruptBtn: document.getElementById("timer-interrupt-btn"),
             interruptCount: document.getElementById("timer-interrupt-count"),
             finishBtn: document.getElementById("timer-finish-btn"),
+            cancelBtn: document.getElementById("timer-cancel-btn"),
             flowBanner: document.getElementById("pomodoro-flow-banner"),
             btnTakeBreak: document.getElementById("btn-take-break"),
             btnContinueFlow: document.getElementById("btn-continue-flow"),
         };
 
         this._bindEvents();
+        this._restoreState();
         this._render();
     }
 
@@ -77,13 +84,88 @@ export class DualStudyTimer {
         this.el.toggleBtn?.addEventListener("click", () => this.toggleRun());
         this.el.interruptBtn?.addEventListener("click", () => this.recordInterruption());
         this.el.finishBtn?.addEventListener("click", () => this.finish());
+        this.el.cancelBtn?.addEventListener("click", () => this.cancel());
         this.el.btnTakeBreak?.addEventListener("click", () => this.startBreak());
         this.el.btnContinueFlow?.addEventListener("click", () => this.continueInFlow());
+        window.addEventListener("beforeunload", () => {
+            if (this.status !== "idle") {
+                this._syncElapsed();
+                this._saveState();
+            }
+        });
+    }
+
+    _saveState() {
+        try {
+            if (this.status === "idle") {
+                window.localStorage.removeItem(TIMER_STORAGE_KEY);
+                return;
+            }
+            const snapshot = {
+                mode: this.mode,
+                status: this.status,
+                elapsedSeconds: this.elapsedSeconds,
+                breakRemainingSeconds: this.breakRemainingSeconds,
+                pomodoroPromptShown: this.pomodoroPromptShown,
+                startedAtIso: this.startedAt ? this.startedAt.toISOString() : null,
+                lastTickMs: Date.now(),
+                breaksTaken: this.breaksTaken,
+                interruptionsCount: this.interruptionsCount,
+                preSessionContext: this.preSessionContext,
+            };
+            window.localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(snapshot));
+            this.lastPersistMs = Date.now();
+        } catch {
+            // Ignorar si localStorage no está disponible
+        }
+    }
+
+    _restoreState() {
+        try {
+            const raw = window.localStorage.getItem(TIMER_STORAGE_KEY);
+            if (!raw) return;
+            const snap = JSON.parse(raw);
+            if (!snap || snap.status === "idle") return;
+
+            this.mode = snap.mode || "pomodoro";
+            this.status = snap.status;
+            this.elapsedSeconds = Math.max(0, Number(snap.elapsedSeconds) || 0);
+            this.breakRemainingSeconds = Math.max(0, Number(snap.breakRemainingSeconds) || 0);
+            this.pomodoroPromptShown = Boolean(snap.pomodoroPromptShown);
+            this.startedAt = snap.startedAtIso ? new Date(snap.startedAtIso) : new Date();
+            this.breaksTaken = Math.max(0, Number(snap.breaksTaken) || 0);
+            this.interruptionsCount = Math.max(0, Number(snap.interruptionsCount) || 0);
+            this.preSessionContext = snap.preSessionContext || null;
+
+            const savedAt = Number(snap.lastTickMs) || Date.now();
+            const gapSec = Math.min(MAX_RESTORE_GAP_SECONDS, Math.max(0, (Date.now() - savedAt) / 1000));
+
+            if (this.status === "running") {
+                this.elapsedSeconds += gapSec;
+                this.lastTickMs = Date.now();
+                if (this.mode === "pomodoro" && this.elapsedSeconds >= POMODORO_SECONDS) {
+                    this.pomodoroPromptShown = true;
+                    this.el.flowBanner?.classList.remove("hidden");
+                }
+                this._startInterval();
+            } else if (this.status === "break") {
+                this.breakRemainingSeconds = Math.max(0, this.breakRemainingSeconds - gapSec);
+                if (this.breakRemainingSeconds <= 0) {
+                    this.status = "paused";
+                } else {
+                    this.lastTickMs = Date.now();
+                    this._startInterval();
+                }
+            }
+            this._saveState();
+        } catch {
+            // Ignorar estado corrupto
+        }
     }
 
     setMode(newMode) {
         if (this.status !== "idle") {
-            this.onToast("Finaliza o reinicia la sesión activa antes de cambiar de modo.", "info");
+            this.onToast("Finaliza o descarta la sesión activa antes de cambiar de modo.", "info");
             return;
         }
         this.mode = newMode === "free_stopwatch" ? "free_stopwatch" : "pomodoro";
@@ -104,6 +186,7 @@ export class DualStudyTimer {
         this.status = "running";
         this.lastTickMs = Date.now();
         this._startInterval();
+        this._saveState();
         this._render();
     }
 
@@ -121,6 +204,7 @@ export class DualStudyTimer {
             this._syncElapsed();
             this._clearInterval();
             this.status = "paused";
+            this._saveState();
             this._render();
             return;
         }
@@ -129,6 +213,7 @@ export class DualStudyTimer {
             this.status = "running";
             this.lastTickMs = Date.now();
             this._startInterval();
+            this._saveState();
             this._render();
         }
     }
@@ -136,6 +221,7 @@ export class DualStudyTimer {
     recordInterruption() {
         if (this.status === "idle") return;
         this.interruptionsCount += 1;
+        this._saveState();
         this._render();
         this.onToast(`Interrupción registrada (${this.interruptionsCount})`, "info");
     }
@@ -149,6 +235,7 @@ export class DualStudyTimer {
         this.lastTickMs = Date.now();
         this.el.flowBanner?.classList.add("hidden");
         this._startInterval();
+        this._saveState();
         this._render();
         this.onToast("Descanso de 5 min iniciado. Tu tiempo de pausa no infla el estudio.", "info");
     }
@@ -161,8 +248,22 @@ export class DualStudyTimer {
             this.lastTickMs = Date.now();
             this._startInterval();
         }
+        this._saveState();
         this._render();
         this.onToast("Modo Pomodoro → Flow activado. ¡Sigue concentrado!", "success");
+    }
+
+    cancel() {
+        if (this.status === "idle") return;
+        this._syncElapsed();
+        if (
+            this.elapsedSeconds >= 60 &&
+            !window.confirm("¿Descartar el temporizador activo sin guardar esta sesión?")
+        ) {
+            return;
+        }
+        this.reset();
+        this.onToast("Temporizador descartado.", "info");
     }
 
     finish() {
@@ -202,6 +303,7 @@ export class DualStudyTimer {
             this.mode = "pomodoro";
         }
         this.el.flowBanner?.classList.add("hidden");
+        this._saveState();
         this._render();
     }
 
@@ -241,12 +343,18 @@ export class DualStudyTimer {
         ) {
             this.pomodoroPromptShown = true;
             this.el.flowBanner?.classList.remove("hidden");
+            this._saveState();
         }
 
         if (this.status === "break" && this.breakRemainingSeconds <= 0) {
             this._clearInterval();
             this.status = "paused";
+            this._saveState();
             this.onToast("Descanso de 5 min completado. Pulsa Reanudar cuando estés listo.", "success");
+        }
+
+        if (Date.now() - this.lastPersistMs >= 5000) {
+            this._saveState();
         }
 
         this._render();
@@ -257,12 +365,27 @@ export class DualStudyTimer {
         const isFlow = this.mode === "pomodoro_to_flow";
 
         // Display principal
+        let clockText;
         if (this.status === "break") {
-            this.el.display.textContent = `☕ ${formatClock(this.breakRemainingSeconds)}`;
+            clockText = `☕ ${formatClock(this.breakRemainingSeconds)}`;
         } else if (this.mode === "pomodoro" && this.elapsedSeconds < POMODORO_SECONDS) {
-            this.el.display.textContent = formatClock(POMODORO_SECONDS - this.elapsedSeconds);
+            clockText = formatClock(POMODORO_SECONDS - this.elapsedSeconds);
         } else {
-            this.el.display.textContent = formatClock(this.elapsedSeconds);
+            clockText = formatClock(this.elapsedSeconds);
+        }
+        this.el.display.textContent = clockText;
+
+        // Título dinámico de pestaña del navegador
+        if (isIdle) {
+            document.title = DEFAULT_DOC_TITLE;
+        } else if (this.status === "break") {
+            document.title = `${clockText} · Descanso — StudyTracker`;
+        } else if (this.status === "paused") {
+            document.title = `⏸ ${clockText} · StudyTracker`;
+        } else if (isFlow) {
+            document.title = `FLOW ${clockText} · StudyTracker`;
+        } else {
+            document.title = `${clockText} · StudyTracker`;
         }
 
         // Botones de modo
@@ -297,6 +420,7 @@ export class DualStudyTimer {
         // Controles activos
         this.el.interruptBtn?.classList.toggle("hidden", isIdle);
         this.el.finishBtn?.classList.toggle("hidden", isIdle);
+        this.el.cancelBtn?.classList.toggle("hidden", isIdle);
         if (this.el.interruptCount) {
             this.el.interruptCount.textContent = String(this.interruptionsCount);
         }
