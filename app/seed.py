@@ -1,0 +1,265 @@
+"""Carga inicial idempotente de datos de muestra para StudyTracker.
+
+Lee `data/seed_example.json` y calcula todas las métricas derivadas,
+estados DSR y Doble XP pasando estrictamente por `app/domain.py`.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, datetime, time, timedelta, timezone
+import json
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.database import SessionLocal
+from app.domain import (
+    TRANSFER_MASTERY_XP_BONUS,
+    ActivityType,
+    DailySequenceType,
+    DelayedRecallCheck,
+    PerceivedEffort,
+    StudyMedium,
+    TimerMode,
+    apply_transfer_boost,
+    calculate_duration_minutes,
+    calculate_session_xp,
+    classify_daily_sequence,
+    classify_progress_layer,
+    determine_mastery_tier,
+    determine_time_slot,
+    is_in_optimal_window,
+    update_topic_memory_state,
+)
+from app.models import SessionAppliedTopic, StudySession, Subject, Topic
+
+SEED_FILE = Path(__file__).resolve().parent.parent / "data" / "seed_example.json"
+
+
+def _parse_hhmm(value: str) -> time:
+    hour_str, min_str = value.split(":", 1)
+    return time(int(hour_str), int(min_str))
+
+
+def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
+    """Puebla la base de datos si `subjects` está vacía. Devuelve True si insertó datos."""
+    already_seeded = db.scalar(select(Subject.id).limit(1)) is not None
+    if already_seeded:
+        return False
+
+    if not seed_path.exists():
+        return False
+
+    raw = json.loads(seed_path.read_text(encoding="utf-8"))
+    today_utc = datetime.now(timezone.utc).date()
+
+    # 1. Materias
+    subjects_by_name: dict[str, Subject] = {}
+    for item in raw.get("subjects", []):
+        subject = Subject(
+            name=item["name"],
+            context=item["context"],
+            color=item["color"],
+            weekly_goal_hours=float(item["weekly_goal_hours"]),
+        )
+        db.add(subject)
+        subjects_by_name[subject.name] = subject
+    db.flush()
+
+    # 2. Temas (en orden para resolver parent_topic_id)
+    topics_by_key: dict[tuple[str, str], Topic] = {}
+    topics_by_name: dict[str, Topic] = {}
+    for item in raw.get("topics", []):
+        subject = subjects_by_name[item["subject"]]
+        parent_name = item.get("parent_topic")
+        parent_id = (
+            topics_by_key[(item["subject"], parent_name)].id
+            if parent_name and (item["subject"], parent_name) in topics_by_key
+            else None
+        )
+        exam_offset = item.get("target_exam_days_ahead")
+        target_exam_date = (
+            today_utc + timedelta(days=int(exam_offset)) if exam_offset is not None else None
+        )
+
+        topic = Topic(
+            subject_id=subject.id,
+            name=item["name"],
+            parent_topic_id=parent_id,
+            merged_aliases=list(item.get("merged_aliases", [])),
+            target_exam_date=target_exam_date,
+        )
+        db.add(topic)
+        db.flush()
+        topics_by_key[(item["subject"], topic.name)] = topic
+        topics_by_name[topic.name] = topic
+
+    # 3. Sesiones en orden cronológico real para evolucionar DSR, secuencia y Doble XP
+    raw_sessions = sorted(
+        raw.get("sessions", []),
+        key=lambda s: (-int(s["days_ago"]), s["start_time"]),
+    )
+
+    day_history: dict[date, list[tuple[int, int | None, int, str]]] = defaultdict(list)
+
+    for item in raw_sessions:
+        subject = subjects_by_name[item["subject"]]
+        topic_name = item.get("topic")
+        topic = topics_by_key[(item["subject"], topic_name)] if topic_name else None
+
+        session_date = today_utc - timedelta(days=int(item["days_ago"]))
+        start_t = _parse_hhmm(item["start_time"])
+        end_t = _parse_hhmm(item["end_time"])
+        duration = calculate_duration_minutes(start_t, end_t)
+        time_slot = determine_time_slot(start_t)
+        session_dt = datetime.combine(session_date, start_t, tzinfo=timezone.utc)
+
+        prior_today = day_history[session_date]
+        day_entries = [(sid, tid) for sid, tid, _, _ in prior_today]
+        topic_id = topic.id if topic is not None else None
+        daily_seq = classify_daily_sequence(day_entries, subject.id, topic_id)
+        same_topic_index = (
+            sum(1 for _, tid, _, _ in prior_today if tid == topic_id) + 1
+            if topic_id is not None
+            else 1
+        )
+        prior_minutes = sum(mins for _, _, mins, _ in prior_today)
+        interleaved_already = any(
+            seq == DailySequenceType.INTERLEAVED_RELATED.value for _, _, _, seq in prior_today
+        )
+
+        activities = [ActivityType(a) for a in item["activities"]]
+        medium = StudyMedium(item["medium"])
+        timer_mode = TimerMode(item["timer_mode"])
+        ai_level = int(item["ai_delegation_level"])
+        effort = PerceivedEffort(item["perceived_effort"])
+        recall = (
+            DelayedRecallCheck(item["delayed_recall_check"])
+            if item.get("delayed_recall_check") is not None
+            else None
+        )
+        progress_layer = classify_progress_layer(activities, ai_level)
+
+        applied_topics = [
+            topics_by_name[name]
+            for name in item.get("applied_topics", [])
+            if name in topics_by_name and topics_by_name[name].id != topic_id
+        ]
+
+        days_since: float | None = None
+        was_in_optimal = False
+        if topic is not None and topic.last_reviewed_at is not None:
+            delta_days = max(
+                0.0,
+                round((session_dt - topic.last_reviewed_at).total_seconds() / 86400.0, 2),
+            )
+            days_since = delta_days
+            was_in_optimal = is_in_optimal_window(
+                days_since_last_touch=delta_days,
+                stability_days=topic.estimated_stability_days,
+                target_exam_date=topic.target_exam_date,
+                reference_date=session_date,
+            )
+
+        xp = calculate_session_xp(
+            duration_minutes=duration,
+            timer_mode=timer_mode,
+            activities=activities,
+            medium=medium,
+            ai_delegation_level=ai_level,
+            delayed_recall_check=recall,
+            was_in_optimal_window=was_in_optimal,
+            daily_sequence_type=daily_seq,
+            same_topic_daily_block_index=same_topic_index,
+            applied_topics_count=len(applied_topics),
+            prior_daily_minutes=prior_minutes,
+            interleaved_bonus_already_awarded_today=interleaved_already,
+            perceived_effort=effort,
+        )
+
+        session = StudySession(
+            subject_id=subject.id,
+            topic_id=topic_id,
+            session_date=session_date,
+            start_time=start_t,
+            end_time=end_t,
+            duration_minutes=duration,
+            time_slot=time_slot,
+            timer_mode=timer_mode.value,
+            breaks_taken=int(item.get("breaks_taken", 0)),
+            interruptions_count=int(item.get("interruptions_count", 0)),
+            energy_level=int(item["energy_level"]),
+            delayed_recall_check=recall.value if recall is not None else None,
+            days_since_last_touch=days_since,
+            was_in_optimal_window=was_in_optimal,
+            activities=[a.value for a in activities],
+            medium=medium.value,
+            ai_delegation_level=ai_level,
+            perceived_effort=effort.value,
+            daily_sequence_type=daily_seq.value,
+            same_topic_daily_block_index=same_topic_index,
+            progress_layer=progress_layer.value,
+            avatar_xp_earned=xp.avatar_xp_earned,
+            mastery_xp_earned=xp.mastery_xp_earned,
+            notes=item.get("notes"),
+            experimental_modules={},
+        )
+        db.add(session)
+        db.flush()
+
+        for applied_topic in applied_topics:
+            db.add(SessionAppliedTopic(session_id=session.id, topic_id=applied_topic.id))
+            boosted = apply_transfer_boost(
+                stability_days=applied_topic.estimated_stability_days,
+                difficulty=applied_topic.empirical_difficulty,
+            )
+            applied_topic.estimated_stability_days = boosted.stability_days
+            applied_topic.empirical_difficulty = boosted.difficulty
+            applied_topic.mastery_xp += TRANSFER_MASTERY_XP_BONUS
+            applied_topic.mastery_tier = determine_mastery_tier(
+                stability_days=applied_topic.estimated_stability_days,
+                review_count=applied_topic.review_count,
+                mastery_xp=applied_topic.mastery_xp,
+            ).value
+
+        if topic is not None:
+            new_mem = update_topic_memory_state(
+                stability_days=topic.estimated_stability_days,
+                difficulty=topic.empirical_difficulty,
+                review_count=topic.review_count,
+                progress_layer=progress_layer,
+                delayed_recall_check=recall,
+                days_since_last_touch=days_since,
+            )
+            topic.estimated_stability_days = new_mem.stability_days
+            topic.empirical_difficulty = new_mem.difficulty
+            topic.review_count += 1
+            topic.mastery_xp += xp.mastery_xp_earned
+            topic.mastery_tier = determine_mastery_tier(
+                stability_days=topic.estimated_stability_days,
+                review_count=topic.review_count,
+                mastery_xp=topic.mastery_xp,
+            ).value
+            if topic.last_reviewed_at is None or session_dt > topic.last_reviewed_at:
+                topic.last_reviewed_at = session_dt
+
+        day_history[session_date].append((subject.id, topic_id, duration, daily_seq.value))
+
+    db.commit()
+    return True
+
+
+def seed_initial_data() -> bool:
+    """Punto de entrada seguro para el lifespan de FastAPI (respeta AUTO_SEED)."""
+    settings = get_settings()
+    if not settings.auto_seed:
+        return False
+
+    db = SessionLocal()
+    try:
+        return seed_database(db)
+    finally:
+        db.close()
