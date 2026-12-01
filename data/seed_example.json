@@ -1,252 +1,263 @@
 {
   "subjects": [
     {
-      "name": "Cálculo II",
+      "name": "Data Mining & Knowledge Discovery",
       "context": "Escuela",
       "color": "#7aa2f7",
-      "weekly_goal_hours": 6.0
-    },
-    {
-      "name": "Estructuras de Datos",
-      "context": "Escuela",
-      "color": "#2ac3de",
-      "weekly_goal_hours": 6.0
-    },
-    {
-      "name": "AWS Cloud Practitioner",
-      "context": "Certificación",
-      "color": "#e0af68",
       "weekly_goal_hours": 5.0
     },
     {
-      "name": "StudyTracker App",
-      "context": "Proyecto Personal",
+      "name": "Deep Learning para Visión de Computadoras",
+      "context": "Escuela",
+      "color": "#bb9af7",
+      "weekly_goal_hours": 6.0
+    },
+    {
+      "name": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "context": "Escuela",
+      "color": "#2ac3de",
+      "weekly_goal_hours": 5.0
+    },
+    {
+      "name": "Manejo de Grandes Volúmenes de Datos",
+      "context": "Escuela",
+      "color": "#ff9e64",
+      "weekly_goal_hours": 5.0
+    },
+    {
+      "name": "Programación IV",
+      "context": "Escuela",
       "color": "#9ece6a",
       "weekly_goal_hours": 6.0
     },
     {
-      "name": "Diseño de Visualizaciones",
+      "name": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "context": "Certificación",
+      "color": "#e0af68",
+      "weekly_goal_hours": 4.0
+    },
+    {
+      "name": "Hacking Ético y Seguridad Ofensiva",
+      "context": "Certificación",
+      "color": "#f7768e",
+      "weekly_goal_hours": 4.0
+    },
+    {
+      "name": "StudyTracker App",
+      "context": "Proyecto Personal",
+      "color": "#73daca",
+      "weekly_goal_hours": 5.0
+    },
+    {
+      "name": "Obsidian & PKM",
       "context": "Interés Libre",
-      "color": "#bb9af7",
-      "weekly_goal_hours": 3.0
+      "color": "#c0caf5",
+      "weekly_goal_hours": 2.0
     }
   ],
   "topics": [
     {
-      "subject": "Cálculo II",
-      "name": "Sumas de Riemann",
+      "subject": "Data Mining & Knowledge Discovery",
+      "name": "Preprocesamiento y Limpieza",
       "parent_topic": null,
       "merged_aliases": [
-        "Riemann",
-        "Particiones"
+        "ETL Datos"
       ],
       "target_exam_days_ahead": 14
     },
     {
-      "subject": "Cálculo II",
-      "name": "Integral Definida",
-      "parent_topic": "Sumas de Riemann",
-      "merged_aliases": [],
-      "target_exam_days_ahead": 14
-    },
-    {
-      "subject": "Cálculo II",
-      "name": "Integración por Partes",
-      "parent_topic": "Integral Definida",
+      "subject": "Data Mining & Knowledge Discovery",
+      "name": "Clustering (K-Means y DBSCAN)",
+      "parent_topic": "Preprocesamiento y Limpieza",
       "merged_aliases": [
-        "LIATE"
+        "K-Means"
       ],
       "target_exam_days_ahead": 14
     },
     {
-      "subject": "Cálculo II",
-      "name": "Series de Taylor",
+      "subject": "Data Mining & Knowledge Discovery",
+      "name": "Reglas de Asociación (Apriori)",
       "parent_topic": null,
       "merged_aliases": [],
       "target_exam_days_ahead": 21
     },
     {
-      "subject": "Estructuras de Datos",
-      "name": "Árboles Binarios y AVL",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "name": "Convoluciones y Pooling (CNN)",
       "parent_topic": null,
       "merged_aliases": [
-        "Árboles AVL"
+        "Redes CNN"
       ],
       "target_exam_days_ahead": 12
     },
     {
-      "subject": "Estructuras de Datos",
-      "name": "Grafos y Dijkstra",
-      "parent_topic": "Árboles Binarios y AVL",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "name": "Transfer Learning y ResNet",
+      "parent_topic": "Convoluciones y Pooling (CNN)",
       "merged_aliases": [],
       "target_exam_days_ahead": 12
     },
     {
-      "subject": "Estructuras de Datos",
-      "name": "Tablas Hash y Colisiones",
-      "parent_topic": null,
-      "merged_aliases": [],
-      "target_exam_days_ahead": 19
-    },
-    {
-      "subject": "Estructuras de Datos",
-      "name": "Programación Dinámica",
-      "parent_topic": "Grafos y Dijkstra",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "name": "Detección de Objetos (YOLO)",
+      "parent_topic": "Transfer Learning y ResNet",
       "merged_aliases": [
-        "DP Memoización"
+        "YOLO"
       ],
       "target_exam_days_ahead": 19
     },
     {
-      "subject": "AWS Cloud Practitioner",
-      "name": "IAM y Seguridad",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "name": "Backpropagation y Gradientes",
       "parent_topic": null,
       "merged_aliases": [],
-      "target_exam_days_ahead": 18
+      "target_exam_days_ahead": 15
     },
     {
-      "subject": "AWS Cloud Practitioner",
-      "name": "Redes VPC y Subredes",
-      "parent_topic": "IAM y Seguridad",
-      "merged_aliases": [],
-      "target_exam_days_ahead": 18
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "name": "Grad-CAM y Mapas de Saliencia",
+      "parent_topic": "Backpropagation y Gradientes",
+      "merged_aliases": [
+        "Saliency Maps"
+      ],
+      "target_exam_days_ahead": 15
     },
     {
-      "subject": "AWS Cloud Practitioner",
-      "name": "EC2 y Autoscaling",
-      "parent_topic": null,
-      "merged_aliases": [],
-      "target_exam_days_ahead": 18
-    },
-    {
-      "subject": "AWS Cloud Practitioner",
-      "name": "Almacenamiento S3",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "name": "Arquitectura Spark y RDDs",
       "parent_topic": null,
       "merged_aliases": [
-        "Buckets S3"
+        "PySpark RDD"
+      ],
+      "target_exam_days_ahead": 16
+    },
+    {
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "name": "Particionamiento y Shuffling",
+      "parent_topic": "Arquitectura Spark y RDDs",
+      "merged_aliases": [],
+      "target_exam_days_ahead": 16
+    },
+    {
+      "subject": "Programación IV",
+      "name": "FastAPI, Pydantic y REST",
+      "parent_topic": null,
+      "merged_aliases": [
+        "APIs FastAPI"
+      ],
+      "target_exam_days_ahead": 10
+    },
+    {
+      "subject": "Programación IV",
+      "name": "Docker Compose y PostgreSQL",
+      "parent_topic": "FastAPI, Pydantic y REST",
+      "merged_aliases": [
+        "Contenedores"
+      ],
+      "target_exam_days_ahead": 10
+    },
+    {
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "name": "IAM, Zero Trust y KMS",
+      "parent_topic": null,
+      "merged_aliases": [
+        "Zero Trust"
+      ],
+      "target_exam_days_ahead": 20
+    },
+    {
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "name": "Seguridad en Redes VPC y WAF",
+      "parent_topic": "IAM, Zero Trust y KMS",
+      "merged_aliases": [],
+      "target_exam_days_ahead": 20
+    },
+    {
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "name": "Reconocimiento y Enumeración",
+      "parent_topic": null,
+      "merged_aliases": [
+        "Nmap y Recon"
+      ],
+      "target_exam_days_ahead": 18
+    },
+    {
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "name": "OWASP Top 10 e Inyección SQL",
+      "parent_topic": "Reconocimiento y Enumeración",
+      "merged_aliases": [
+        "SQLi"
       ],
       "target_exam_days_ahead": 18
     },
     {
       "subject": "StudyTracker App",
-      "name": "Esquema PostgreSQL y DSR",
+      "name": "Arquitectura Full-Stack y DSR",
       "parent_topic": null,
       "merged_aliases": [],
       "target_exam_days_ahead": null
     },
     {
-      "subject": "StudyTracker App",
-      "name": "Motor Analítico y API REST",
-      "parent_topic": "Esquema PostgreSQL y DSR",
-      "merged_aliases": [],
-      "target_exam_days_ahead": null
-    },
-    {
-      "subject": "Diseño de Visualizaciones",
-      "name": "Jerarquía de Canales de Munzner",
+      "subject": "Obsidian & PKM",
+      "name": "Notas Atómicas y Mapas de Contenido",
       "parent_topic": null,
-      "merged_aliases": [],
-      "target_exam_days_ahead": null
-    },
-    {
-      "subject": "Diseño de Visualizaciones",
-      "name": "Paletas Perceptivas en Tema Oscuro",
-      "parent_topic": "Jerarquía de Canales de Munzner",
-      "merged_aliases": [],
+      "merged_aliases": [
+        "MOCs"
+      ],
       "target_exam_days_ahead": null
     }
   ],
   "sessions": [
     {
       "days_ago": 41,
-      "start_time": "23:10",
-      "end_time": "23:45",
-      "subject": "Cálculo II",
-      "topic": "Integración por Partes",
+      "start_time": "21:15",
+      "end_time": "22:00",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Preprocesamiento y Limpieza",
       "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 2,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Lectura nocturna con soluciones directas de IA."
-    },
-    {
-      "days_ago": 40,
-      "start_time": "01:15",
-      "end_time": "01:45",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "EC2 y Autoscaling",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 3,
-      "energy_level": 1,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Video de tipos de instancias en madrugada."
-    },
-    {
-      "days_ago": 40,
-      "start_time": "10:00",
-      "end_time": "10:45",
-      "subject": "Cálculo II",
-      "topic": "Sumas de Riemann",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
+      "interruptions_count": 0,
       "energy_level": 4,
       "delayed_recall_check": null,
       "activities": [
-        "ejemplos_resueltos"
+        "pasiva"
       ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 2,
-      "perceived_effort": "retadora",
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Primer acercamiento a particiones regulares."
+      "notes": "Le pedí a la IA el pipeline completo de limpieza en pandas."
+    },
+    {
+      "days_ago": 40,
+      "start_time": "23:10",
+      "end_time": "00:00",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Convoluciones y Pooling (CNN)",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Vi clase grabada y pedí resumen + código PyTorch directo."
     },
     {
       "days_ago": 39,
-      "start_time": "15:20",
-      "end_time": "16:00",
-      "subject": "Estructuras de Datos",
-      "topic": "Árboles Binarios y AVL",
-      "timer_mode": "pomodoro",
+      "start_time": "00:30",
+      "end_time": "01:10",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y RDDs",
+      "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
       "interruptions_count": 1,
       "energy_level": 3,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 2,
-      "perceived_effort": "pesada",
-      "applied_topics": [],
-      "notes": "Rotaciones simples y dobles paso a paso."
-    },
-    {
-      "days_ago": 38,
-      "start_time": "21:30",
-      "end_time": "22:00",
-      "subject": "Estructuras de Datos",
-      "topic": "Tablas Hash y Colisiones",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 2,
-      "energy_level": 2,
       "delayed_recall_check": null,
       "activities": [
         "pasiva"
@@ -255,14 +266,359 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Relectura de diapositivas sobre encadenamiento."
+      "notes": "Lectura rápida de Spark RDDs con ejemplos generados por IA."
+    },
+    {
+      "days_ago": 39,
+      "start_time": "10:30",
+      "end_time": "10:55",
+      "subject": "Programación IV",
+      "topic": "FastAPI, Pydantic y REST",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 2,
+      "energy_level": 2,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Mañana con sueño; seguí tutorial guiado de endpoints."
+    },
+    {
+      "days_ago": 38,
+      "start_time": "20:45",
+      "end_time": "21:35",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Backpropagation y Gradientes",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "La IA me explicó la regla de la cadena paso a paso; se sintió fácil."
     },
     {
       "days_ago": 37,
-      "start_time": "09:15",
-      "end_time": "10:05",
+      "start_time": "22:30",
+      "end_time": "23:25",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "Reconocimiento y Enumeración",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Práctica nocturna de Nmap guiada con IA."
+    },
+    {
+      "days_ago": 36,
+      "start_time": "21:00",
+      "end_time": "21:40",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "IAM, Zero Trust y KMS",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Resumen generado con IA sobre Zero Trust."
+    },
+    {
+      "days_ago": 35,
+      "start_time": "00:15",
+      "end_time": "01:00",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Clustering (K-Means y DBSCAN)",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Código de K-Means generado directo sin derivar la distancia."
+    },
+    {
+      "days_ago": 34,
+      "start_time": "21:30",
+      "end_time": "22:20",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Convoluciones y Pooling (CNN)",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "No recordé cómo calcular el tamaño de salida del kernel sin pedirlo."
+    },
+    {
+      "days_ago": 33,
+      "start_time": "23:00",
+      "end_time": "23:55",
+      "subject": "Programación IV",
+      "topic": "FastAPI, Pydantic y REST",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejecucion_construccion"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Armé modelos Pydantic con andamiaje guiado."
+    },
+    {
+      "days_ago": 32,
+      "start_time": "16:15",
+      "end_time": "16:45",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y RDDs",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 2,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Tarde pesada; releí apuntes de transformaciones lazy."
+    },
+    {
+      "days_ago": 31,
+      "start_time": "20:00",
+      "end_time": "20:50",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Backpropagation y Gradientes",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Intenté derivar un gradiente en papel; necesité guía paso a paso."
+    },
+    {
+      "days_ago": 31,
+      "start_time": "22:00",
+      "end_time": "22:45",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Preprocesamiento y Limpieza",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Imputación de nulos y outliers con pistas."
+    },
+    {
+      "days_ago": 30,
+      "start_time": "00:20",
+      "end_time": "01:00",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "OWASP Top 10 e Inyección SQL",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Lectura de payloads SQLi generados con IA."
+    },
+    {
+      "days_ago": 29,
+      "start_time": "21:15",
+      "end_time": "22:15",
       "subject": "StudyTracker App",
-      "topic": "Esquema PostgreSQL y DSR",
+      "topic": "Arquitectura Full-Stack y DSR",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejecucion_construccion"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [
+        "FastAPI, Pydantic y REST"
+      ],
+      "notes": "Prototipo del backend y contenedores en la noche."
+    },
+    {
+      "days_ago": 28,
+      "start_time": "11:00",
+      "end_time": "11:25",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "IAM, Zero Trust y KMS",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 2,
+      "energy_level": 2,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Mañana con poca energía; solo lectura pasiva."
+    },
+    {
+      "days_ago": 27,
+      "start_time": "20:30",
+      "end_time": "21:25",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Clustering (K-Means y DBSCAN)",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos",
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Comparé K-Means vs DBSCAN en cuaderno antes de preguntar."
+    },
+    {
+      "days_ago": 27,
+      "start_time": "22:30",
+      "end_time": "23:10",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Reglas de Asociación (Apriori)",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Entrelazado nocturno; pedí resumen rápido de soporte y confianza."
+    },
+    {
+      "days_ago": 26,
+      "start_time": "21:00",
+      "end_time": "21:50",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Transfer Learning y ResNet",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [
+        "Convoluciones y Pooling (CNN)"
+      ],
+      "notes": "Fine-tuning de ResNet50 con guía de arquitectura."
+    },
+    {
+      "days_ago": 25,
+      "start_time": "00:40",
+      "end_time": "01:25",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Particionamiento y Shuffling",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Análisis de cuellos de botella por shuffle en Spark."
+    },
+    {
+      "days_ago": 24,
+      "start_time": "19:45",
+      "end_time": "20:35",
+      "subject": "Programación IV",
+      "topic": "Docker Compose y PostgreSQL",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -275,98 +631,17 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Borrador inicial del modelo entidad-relación."
+      "notes": "Dockerfile por capas y healthchecks de Postgres."
     },
     {
-      "days_ago": 37,
-      "start_time": "17:00",
-      "end_time": "17:35",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "IAM y Seguridad",
+      "days_ago": 23,
+      "start_time": "21:30",
+      "end_time": "22:15",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "Reconocimiento y Enumeración",
       "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 3,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 2,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Repaso guiado de políticas JSON."
-    },
-    {
-      "days_ago": 36,
-      "start_time": "11:00",
-      "end_time": "11:40",
-      "subject": "Cálculo II",
-      "topic": "Integración por Partes",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 3,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Volví a leer apuntes sin resolver ejercicios propios."
-    },
-    {
-      "days_ago": 35,
-      "start_time": "08:30",
-      "end_time": "09:20",
-      "subject": "Cálculo II",
-      "topic": "Sumas de Riemann",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa",
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Deducción en papel sin notas; pistas mínimas."
-    },
-    {
-      "days_ago": 35,
-      "start_time": "13:15",
-      "end_time": "13:50",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "EC2 y Autoscaling",
-      "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
       "interruptions_count": 1,
-      "energy_level": 2,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 2,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Subrayado de guías de Auto Scaling."
-    },
-    {
-      "days_ago": 34,
-      "start_time": "16:10",
-      "end_time": "16:55",
-      "subject": "Estructuras de Datos",
-      "topic": "Árboles Binarios y AVL",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
       "energy_level": 4,
       "delayed_recall_check": "effortful_ok",
       "activities": [
@@ -376,242 +651,201 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Inserté 10 claves en papel verificando balanceo."
+      "notes": "Práctica en laboratorio sin copiar comandos de IA."
     },
     {
-      "days_ago": 34,
-      "start_time": "19:40",
-      "end_time": "20:15",
-      "subject": "Estructuras de Datos",
-      "topic": "Tablas Hash y Colisiones",
+      "days_ago": 22,
+      "start_time": "15:30",
+      "end_time": "16:00",
+      "subject": "Obsidian & PKM",
+      "topic": "Notas Atómicas y Mapas de Contenido",
       "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 1,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Organicé MOC de Materias 2026B en Obsidian."
+    },
+    {
+      "days_ago": 21,
+      "start_time": "22:00",
+      "end_time": "22:50",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Grad-CAM y Mapas de Saliencia",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejemplos_resueltos",
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [
+        "Convoluciones y Pooling (CNN)"
+      ],
+      "notes": "Cómo Grad-CAM pondera mapas de activación de la última conv."
+    },
+    {
+      "days_ago": 20,
+      "start_time": "20:00",
+      "end_time": "20:55",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Preprocesamiento y Limpieza",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Escribí el flujo de limpieza sin IA y luego solo verifiqué."
+    },
+    {
+      "days_ago": 20,
+      "start_time": "22:15",
+      "end_time": "23:00",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Reglas de Asociación (Apriori)",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 1,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "me_atore",
+      "applied_topics": [],
+      "notes": "Me atoré calculando lift a mano; pedí pista sin respuesta completa."
+    },
+    {
+      "days_ago": 19,
+      "start_time": "21:00",
+      "end_time": "21:55",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Convoluciones y Pooling (CNN)",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa",
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Dibujé stride, padding y receptive field en papel."
+    },
+    {
+      "days_ago": 18,
+      "start_time": "00:15",
+      "end_time": "01:00",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "OWASP Top 10 e Inyección SQL",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Laboratorio SQLi intentando payloads propios primero."
+    },
+    {
+      "days_ago": 17,
+      "start_time": "19:30",
+      "end_time": "20:20",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "Seguridad en Redes VPC y WAF",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Esquema de subredes privadas, Security Groups y WAF."
+    },
+    {
+      "days_ago": 16,
+      "start_time": "22:00",
+      "end_time": "23:00",
+      "subject": "StudyTracker App",
+      "topic": "Arquitectura Full-Stack y DSR",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejecucion_construccion"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [
+        "Docker Compose y PostgreSQL",
+        "IAM, Zero Trust y KMS"
+      ],
+      "notes": "Aislamiento de .env y volumen PostgreSQL."
+    },
+    {
+      "days_ago": 15,
+      "start_time": "09:45",
+      "end_time": "10:15",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y RDDs",
+      "timer_mode": "pomodoro",
       "breaks_taken": 0,
       "interruptions_count": 3,
       "energy_level": 2,
       "delayed_recall_check": "forgot",
       "activities": [
-        "ejemplos_resueltos"
+        "recuperacion_activa"
       ],
-      "medium": "screen_only",
-      "ai_delegation_level": 2,
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Resolución guiada de direccionamiento abierto."
+      "notes": "Repaso matutino corto: costó recordar DAG vs Stages."
     },
     {
-      "days_ago": 33,
-      "start_time": "09:00",
-      "end_time": "09:55",
-      "subject": "Cálculo II",
-      "topic": "Integral Definida",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejemplos_resueltos",
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [
-        "Sumas de Riemann"
-      ],
-      "notes": "Conexión del teorema fundamental con Sumas de Riemann."
-    },
-    {
-      "days_ago": 32,
-      "start_time": "22:00",
-      "end_time": "22:30",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Redes VPC y Subredes",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 2,
-      "energy_level": 1,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Video introductorio sobre CIDR y subredes."
-    },
-    {
-      "days_ago": 31,
-      "start_time": "10:30",
-      "end_time": "11:15",
-      "subject": "Diseño de Visualizaciones",
-      "topic": "Jerarquía de Canales de Munzner",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 1,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Resumen propio de canales perceptivos de Munzner."
-    },
-    {
-      "days_ago": 30,
-      "start_time": "14:20",
-      "end_time": "15:00",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "IAM y Seguridad",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 3,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Auto-examen de roles y STS."
-    },
-    {
-      "days_ago": 29,
-      "start_time": "00:30",
-      "end_time": "00:55",
-      "subject": "Estructuras de Datos",
-      "topic": "Programación Dinámica",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 2,
-      "energy_level": 1,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Lectura tarde en madrugada sobre subproblemas."
-    },
-    {
-      "days_ago": 28,
-      "start_time": "09:00",
-      "end_time": "09:50",
-      "subject": "Estructuras de Datos",
-      "topic": "Grafos y Dijkstra",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": null,
-      "activities": [
-        "generativa_elaborativa",
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [
-        "Árboles Binarios y AVL"
-      ],
-      "notes": "Implementación conceptual con cola de prioridad."
-    },
-    {
-      "days_ago": 28,
-      "start_time": "11:00",
-      "end_time": "11:40",
-      "subject": "Estructuras de Datos",
-      "topic": "Tablas Hash y Colisiones",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Entrelazado de estructuras en el mismo día."
-    },
-    {
-      "days_ago": 27,
-      "start_time": "15:00",
-      "end_time": "15:45",
-      "subject": "Cálculo II",
-      "topic": "Integración por Partes",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 1,
-      "interruptions_count": 1,
-      "energy_level": 3,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "me_atore",
-      "applied_topics": [],
-      "notes": "Cambio a práctica guiada tras notar olvido con lectura pasiva."
-    },
-    {
-      "days_ago": 26,
-      "start_time": "08:45",
-      "end_time": "09:40",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Redes VPC y Subredes",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Diagrama en hoja blanca de IGW, NAT y Route Tables."
-    },
-    {
-      "days_ago": 26,
-      "start_time": "18:30",
-      "end_time": "19:15",
-      "subject": "StudyTracker App",
-      "topic": "Esquema PostgreSQL y DSR",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 1,
-      "interruptions_count": 1,
-      "energy_level": 3,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejecucion_construccion"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [
-        "Tablas Hash y Colisiones"
-      ],
-      "notes": "Índices B-Tree y diseño de consultas rápidas."
-    },
-    {
-      "days_ago": 25,
-      "start_time": "10:15",
-      "end_time": "11:05",
-      "subject": "Cálculo II",
-      "topic": "Integral Definida",
+      "days_ago": 14,
+      "start_time": "21:30",
+      "end_time": "22:25",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Backpropagation y Gradientes",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -621,184 +855,83 @@
         "recuperacion_activa"
       ],
       "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
+      "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "6 integrales cronometradas sin consultar fórmulas."
+      "notes": "Derivación completa en cuaderno sin mirar soluciones."
     },
     {
-      "days_ago": 24,
+      "days_ago": 13,
       "start_time": "20:15",
-      "end_time": "20:50",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "EC2 y Autoscaling",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 2,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 2,
-      "perceived_effort": "pesada",
-      "applied_topics": [],
-      "notes": "Ejercicios guiados de políticas de escalado."
-    },
-    {
-      "days_ago": 23,
-      "start_time": "09:30",
-      "end_time": "10:20",
-      "subject": "Estructuras de Datos",
-      "topic": "Programación Dinámica",
+      "end_time": "21:05",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Detección de Objetos (YOLO)",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "forgot",
+      "energy_level": 5,
+      "delayed_recall_check": null,
       "activities": [
         "ejemplos_resueltos",
         "generativa_elaborativa"
       ],
       "medium": "paper_and_screen",
       "ai_delegation_level": 2,
-      "perceived_effort": "pesada",
+      "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Mochila 0/1 y tabla bottom-up en papel."
+      "notes": "Grid cells, anchor boxes e IoU explicados con palabras propias."
     },
     {
-      "days_ago": 22,
-      "start_time": "16:00",
-      "end_time": "16:40",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Almacenamiento S3",
+      "days_ago": 13,
+      "start_time": "22:30",
+      "end_time": "23:10",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Transfer Learning y ResNet",
       "timer_mode": "pomodoro",
       "breaks_taken": 0,
-      "interruptions_count": 1,
+      "interruptions_count": 0,
       "energy_level": 4,
-      "delayed_recall_check": null,
+      "delayed_recall_check": "good",
       "activities": [
-        "generativa_elaborativa"
+        "recuperacion_activa"
       ],
       "medium": "paper_and_screen",
       "ai_delegation_level": 1,
-      "perceived_effort": "fluida",
+      "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Tabla comparativa propia de clases S3."
+      "notes": "Entrelazado Visión: congelar capas vs fine-tuning completo."
     },
     {
-      "days_ago": 21,
-      "start_time": "08:30",
-      "end_time": "09:25",
-      "subject": "Cálculo II",
-      "topic": "Sumas de Riemann",
+      "days_ago": 12,
+      "start_time": "21:00",
+      "end_time": "21:50",
+      "subject": "Programación IV",
+      "topic": "FastAPI, Pydantic y REST",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
       "energy_level": 5,
       "delayed_recall_check": "effortful_ok",
       "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Dominio fluido en ejercicios de examen."
-    },
-    {
-      "days_ago": 21,
-      "start_time": "10:30",
-      "end_time": "11:15",
-      "subject": "Cálculo II",
-      "topic": "Integración por Partes",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Entrelazado: ahora sí resolví 4 de 5 sin ayuda."
-    },
-    {
-      "days_ago": 20,
-      "start_time": "14:00",
-      "end_time": "14:40",
-      "subject": "Estructuras de Datos",
-      "topic": "Grafos y Dijkstra",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 3,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Traza manual del algoritmo en grafo ponderado."
-    },
-    {
-      "days_ago": 20,
-      "start_time": "19:00",
-      "end_time": "19:50",
-      "subject": "StudyTracker App",
-      "topic": "Motor Analítico y API REST",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
+        "recuperacion_activa",
         "ejecucion_construccion"
       ],
       "medium": "screen_only",
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
-      "applied_topics": [
-        "IAM y Seguridad"
-      ],
-      "notes": "Validación estricta de contratos y aislamiento de entorno."
-    },
-    {
-      "days_ago": 19,
-      "start_time": "02:00",
-      "end_time": "02:25",
-      "subject": "Cálculo II",
-      "topic": "Series de Taylor",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 1,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Ojeada rápida de fórmulas en madrugada."
+      "notes": "Validadores Pydantic y códigos HTTP 409/422 sin copiar código."
     },
     {
-      "days_ago": 18,
-      "start_time": "09:45",
-      "end_time": "10:35",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "IAM y Seguridad",
-      "timer_mode": "pomodoro_to_flow",
+      "days_ago": 12,
+      "start_time": "23:10",
+      "end_time": "23:50",
+      "subject": "Programación IV",
+      "topic": "Docker Compose y PostgreSQL",
+      "timer_mode": "pomodoro",
       "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 5,
+      "energy_level": 4,
       "delayed_recall_check": "effortful_ok",
       "activities": [
         "recuperacion_activa"
@@ -807,224 +940,101 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Simulacro de 20 preguntas de IAM sin apuntes."
-    },
-    {
-      "days_ago": 18,
-      "start_time": "11:15",
-      "end_time": "11:55",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Redes VPC y Subredes",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Entrelazado AWS: Security Groups vs NACL."
-    },
-    {
-      "days_ago": 17,
-      "start_time": "16:30",
-      "end_time": "17:15",
-      "subject": "Diseño de Visualizaciones",
-      "topic": "Paletas Perceptivas en Tema Oscuro",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "fluida",
-      "applied_topics": [
-        "Jerarquía de Canales de Munzner"
-      ],
-      "notes": "Contraste WCAG y luminancia secuencial en Tokyo Night."
-    },
-    {
-      "days_ago": 16,
-      "start_time": "10:00",
-      "end_time": "10:45",
-      "subject": "Estructuras de Datos",
-      "topic": "Programación Dinámica",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 1,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Subsecuencia común más larga sin pistas iniciales."
-    },
-    {
-      "days_ago": 15,
-      "start_time": "13:30",
-      "end_time": "14:05",
-      "subject": "Estructuras de Datos",
-      "topic": "Árboles Binarios y AVL",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 3,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Repaso rápido de eliminación en AVL."
-    },
-    {
-      "days_ago": 14,
-      "start_time": "09:00",
-      "end_time": "09:55",
-      "subject": "Cálculo II",
-      "topic": "Series de Taylor",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "generativa_elaborativa",
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Derivación de polinomios de Maclaurin en cuaderno."
-    },
-    {
-      "days_ago": 14,
-      "start_time": "16:00",
-      "end_time": "16:50",
-      "subject": "StudyTracker App",
-      "topic": "Motor Analítico y API REST",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejecucion_construccion"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [
-        "Jerarquía de Canales de Munzner"
-      ],
-      "notes": "Implementación de Dumbbell plot y 100% stacked bar."
-    },
-    {
-      "days_ago": 13,
-      "start_time": "11:00",
-      "end_time": "11:45",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Almacenamiento S3",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Preguntas de replicación CRR y Glacier."
-    },
-    {
-      "days_ago": 13,
-      "start_time": "19:30",
-      "end_time": "20:05",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "EC2 y Autoscaling",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 2,
-      "energy_level": 2,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 2,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Relectura de apuntes de instancias reservadas."
-    },
-    {
-      "days_ago": 12,
-      "start_time": "08:45",
-      "end_time": "09:35",
-      "subject": "Cálculo II",
-      "topic": "Integral Definida",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Volúmenes de revolución sin formulario."
-    },
-    {
-      "days_ago": 12,
-      "start_time": "10:30",
-      "end_time": "11:10",
-      "subject": "Cálculo II",
-      "topic": "Series de Taylor",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Entrelazado Cálculo: convergencia y resto de Lagrange."
+      "notes": "Entrelazado Prog IV: redes internas y persistencia sin IA."
     },
     {
       "days_ago": 11,
-      "start_time": "15:15",
-      "end_time": "16:00",
-      "subject": "Estructuras de Datos",
-      "topic": "Tablas Hash y Colisiones",
+      "start_time": "17:00",
+      "end_time": "17:35",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "IAM, Zero Trust y KMS",
       "timer_mode": "pomodoro",
       "breaks_taken": 0,
-      "interruptions_count": 1,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Flashcards de KMS y políticas de mínimo privilegio."
+    },
+    {
+      "days_ago": 10,
+      "start_time": "00:30",
+      "end_time": "01:20",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Particionamiento y Shuffling",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
       "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Madrugada productiva: repartition vs coalesce de memoria."
+    },
+    {
+      "days_ago": 9,
+      "start_time": "20:45",
+      "end_time": "21:35",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Clustering (K-Means y DBSCAN)",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
       "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Auto-examen de método del codo y silueta sin IA."
+    },
+    {
+      "days_ago": 9,
+      "start_time": "22:45",
+      "end_time": "23:20",
+      "subject": "Obsidian & PKM",
+      "topic": "Notas Atómicas y Mapas de Contenido",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 0,
+      "perceived_effort": "fluida",
+      "applied_topics": [
+        "Grad-CAM y Mapas de Saliencia"
+      ],
+      "notes": "Enlacé notas de interpretabilidad DNN en mi grafo."
+    },
+    {
+      "days_ago": 8,
+      "start_time": "21:30",
+      "end_time": "22:20",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "Reconocimiento y Enumeración",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "good",
       "activities": [
         "recuperacion_activa"
       ],
@@ -1032,14 +1042,54 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Análisis de factor de carga y rehashing."
+      "notes": "Enumeración completa en máquina de práctica sin pistas."
     },
     {
-      "days_ago": 10,
-      "start_time": "17:20",
-      "end_time": "18:10",
+      "days_ago": 7,
+      "start_time": "19:45",
+      "end_time": "20:30",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Grad-CAM y Mapas de Saliencia",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 1,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Expliqué Grad-CAM estilo Feynman antes de verificar detalles."
+    },
+    {
+      "days_ago": 6,
+      "start_time": "21:00",
+      "end_time": "21:55",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Reglas de Asociación (Apriori)",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Cálculo de soporte, confianza y lift a mano sin IA."
+    },
+    {
+      "days_ago": 6,
+      "start_time": "23:15",
+      "end_time": "00:00",
       "subject": "StudyTracker App",
-      "topic": "Motor Analítico y API REST",
+      "topic": "Arquitectura Full-Stack y DSR",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -1052,162 +1102,21 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [
-        "Grafos y Dijkstra"
+        "OWASP Top 10 e Inyección SQL"
       ],
-      "notes": "Detección de ciclos jerárquicos en fusión de temas."
-    },
-    {
-      "days_ago": 9,
-      "start_time": "09:30",
-      "end_time": "10:15",
-      "subject": "Estructuras de Datos",
-      "topic": "Grafos y Dijkstra",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 1,
-      "interruptions_count": 1,
-      "energy_level": 5,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Comparativa BFS, Dijkstra y Bellman-Ford de memoria."
-    },
-    {
-      "days_ago": 9,
-      "start_time": "21:00",
-      "end_time": "21:30",
-      "subject": "Estructuras de Datos",
-      "topic": "Programación Dinámica",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 2,
-      "delayed_recall_check": "good",
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 2,
-      "perceived_effort": "me_atore",
-      "applied_topics": [],
-      "notes": "Me atoré con optimización de espacio O(n)."
-    },
-    {
-      "days_ago": 8,
-      "start_time": "10:00",
-      "end_time": "10:50",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "IAM y Seguridad",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Simulacro completo sección seguridad: 95%."
-    },
-    {
-      "days_ago": 7,
-      "start_time": "08:50",
-      "end_time": "09:40",
-      "subject": "Cálculo II",
-      "topic": "Integración por Partes",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Integrales cíclicas resueltas sin ayuda."
-    },
-    {
-      "days_ago": 7,
-      "start_time": "14:40",
-      "end_time": "15:25",
-      "subject": "Diseño de Visualizaciones",
-      "topic": "Jerarquía de Canales de Munzner",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 3,
-      "delayed_recall_check": null,
-      "activities": [
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Crítica visual de gráficas del proyecto."
-    },
-    {
-      "days_ago": 6,
-      "start_time": "09:15",
-      "end_time": "10:10",
-      "subject": "Estructuras de Datos",
-      "topic": "Árboles Binarios y AVL",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Implementación en papel + verificación de invariantes."
-    },
-    {
-      "days_ago": 6,
-      "start_time": "11:00",
-      "end_time": "11:40",
-      "subject": "Estructuras de Datos",
-      "topic": "Programación Dinámica",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa",
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Entrelazado: ahora sí entendí la transición de estados."
+      "notes": "Revisión de consultas parametrizadas SQLAlchemy anti-SQLi."
     },
     {
       "days_ago": 5,
-      "start_time": "16:00",
-      "end_time": "16:45",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Redes VPC y Subredes",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 1,
+      "start_time": "20:00",
+      "end_time": "20:50",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Detección de Objetos (YOLO)",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "effortful_ok",
+      "energy_level": 5,
+      "delayed_recall_check": "good",
       "activities": [
         "recuperacion_activa"
       ],
@@ -1215,19 +1124,19 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Escenarios de arquitectura híbrida VPN y Direct Connect."
+      "notes": "Non-Maximum Suppression y mAP sin abrir apuntes."
     },
     {
       "days_ago": 5,
-      "start_time": "22:30",
-      "end_time": "23:00",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "EC2 y Autoscaling",
+      "start_time": "13:30",
+      "end_time": "14:00",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y RDDs",
       "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
-      "interruptions_count": 1,
+      "interruptions_count": 3,
       "energy_level": 2,
-      "delayed_recall_check": "forgot",
+      "delayed_recall_check": "effortful_ok",
       "activities": [
         "pasiva"
       ],
@@ -1235,14 +1144,135 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Repaso pasivo tarde en la noche (tema en riesgo)."
+      "notes": "Recaída rápida en tarde pesada: pedí resumen directo."
     },
     {
       "days_ago": 4,
-      "start_time": "09:00",
-      "end_time": "09:55",
-      "subject": "Cálculo II",
-      "topic": "Sumas de Riemann",
+      "start_time": "22:00",
+      "end_time": "22:55",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "Seguridad en Redes VPC y WAF",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Diseño de arquitectura segura en papel sin IA."
+    },
+    {
+      "days_ago": 4,
+      "start_time": "00:25",
+      "end_time": "01:10",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "OWASP Top 10 e Inyección SQL",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Mitigación y pruebas de SQLi y XSS."
+    },
+    {
+      "days_ago": 3,
+      "start_time": "20:30",
+      "end_time": "21:25",
+      "subject": "Programación IV",
+      "topic": "Docker Compose y PostgreSQL",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa",
+        "ejecucion_construccion"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Pruebas de persistencia de volúmenes y transacciones ACID."
+    },
+    {
+      "days_ago": 3,
+      "start_time": "22:30",
+      "end_time": "23:15",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Backpropagation y Gradientes",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 1,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Vanishing gradients y normalización explicadas sin notas."
+    },
+    {
+      "days_ago": 2,
+      "start_time": "21:15",
+      "end_time": "22:10",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Transfer Learning y ResNet",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Skip connections y bloqueo residual sin IA."
+    },
+    {
+      "days_ago": 2,
+      "start_time": "23:20",
+      "end_time": "00:00",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Particionamiento y Shuffling",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Broadcast joins y optimización de particiones."
+    },
+    {
+      "days_ago": 1,
+      "start_time": "20:00",
+      "end_time": "20:50",
+      "subject": "Data Mining & Knowledge Discovery",
+      "topic": "Preprocesamiento y Limpieza",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -1255,18 +1285,18 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Repaso espaciado de consolidación."
+      "notes": "Repaso espaciado previo a examen: dominio sólido."
     },
     {
-      "days_ago": 4,
-      "start_time": "15:30",
-      "end_time": "16:20",
+      "days_ago": 1,
+      "start_time": "22:15",
+      "end_time": "23:10",
       "subject": "StudyTracker App",
-      "topic": "Motor Analítico y API REST",
+      "topic": "Arquitectura Full-Stack y DSR",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 4,
+      "energy_level": 5,
       "delayed_recall_check": null,
       "activities": [
         "ejecucion_construccion"
@@ -1275,21 +1305,22 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [
-        "Esquema PostgreSQL y DSR"
+        "FastAPI, Pydantic y REST",
+        "Grad-CAM y Mapas de Saliencia"
       ],
-      "notes": "Pruebas de integración aisladas con SAVEPOINT."
+      "notes": "Espejo Analítico Visual en tema Tokyo Night."
     },
     {
-      "days_ago": 3,
-      "start_time": "10:00",
-      "end_time": "10:50",
-      "subject": "Cálculo II",
-      "topic": "Integral Definida",
-      "timer_mode": "pomodoro_to_flow",
+      "days_ago": 0,
+      "start_time": "19:30",
+      "end_time": "20:15",
+      "subject": "Programación IV",
+      "topic": "FastAPI, Pydantic y REST",
+      "timer_mode": "pomodoro",
       "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "good",
+      "energy_level": 4,
+      "delayed_recall_check": "effortful_ok",
       "activities": [
         "recuperacion_activa",
         "generativa_elaborativa"
@@ -1298,158 +1329,14 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Problemas integradores de área y longitud de arco."
-    },
-    {
-      "days_ago": 3,
-      "start_time": "18:15",
-      "end_time": "19:00",
-      "subject": "Diseño de Visualizaciones",
-      "topic": "Paletas Perceptivas en Tema Oscuro",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 3,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejecucion_construccion"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Ajuste fino de contraste Tokyo Night en tooltips y ejes."
-    },
-    {
-      "days_ago": 2,
-      "start_time": "09:30",
-      "end_time": "10:20",
-      "subject": "Estructuras de Datos",
-      "topic": "Grafos y Dijkstra",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Resolución de camino mínimo con restricciones."
-    },
-    {
-      "days_ago": 2,
-      "start_time": "11:10",
-      "end_time": "11:50",
-      "subject": "Estructuras de Datos",
-      "topic": "Tablas Hash y Colisiones",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Entrelazado de examen: diseño de funciones hash."
-    },
-    {
-      "days_ago": 2,
-      "start_time": "16:30",
-      "end_time": "17:15",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Almacenamiento S3",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Cifrado SSE-S3 vs SSE-KMS y políticas de bucket."
-    },
-    {
-      "days_ago": 1,
-      "start_time": "09:00",
-      "end_time": "09:55",
-      "subject": "StudyTracker App",
-      "topic": "Motor Analítico y API REST",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejecucion_construccion"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [
-        "Sumas de Riemann",
-        "Paletas Perceptivas en Tema Oscuro"
-      ],
-      "notes": "Integración final de interfaz y verificación de métricas."
-    },
-    {
-      "days_ago": 1,
-      "start_time": "13:45",
-      "end_time": "14:25",
-      "subject": "Cálculo II",
-      "topic": "Series de Taylor",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 3,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Repaso de radio de convergencia sin apuntes."
+      "notes": "Repaso final de arquitectura por capas sin IA."
     },
     {
       "days_ago": 0,
-      "start_time": "08:40",
-      "end_time": "09:25",
-      "subject": "AWS Cloud Practitioner",
-      "topic": "Almacenamiento S3",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa",
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Repaso final de ciclo de vida S3 y costos."
-    },
-    {
-      "days_ago": 0,
-      "start_time": "10:15",
-      "end_time": "11:05",
-      "subject": "Estructuras de Datos",
-      "topic": "Programación Dinámica",
+      "start_time": "21:15",
+      "end_time": "22:05",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "IAM, Zero Trust y KMS",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -1462,7 +1349,7 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Práctica sin apuntes de DP sobre árboles."
+      "notes": "Simulacro nocturno de IAM y cifrado KMS: 92%."
     }
   ]
 }

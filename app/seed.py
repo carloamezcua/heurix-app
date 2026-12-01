@@ -53,7 +53,7 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
     if not seed_path.exists():
         return False
 
-    raw = json.loads(seed_path.read_text(encoding="utf-8"))
+    raw = json.loads(seed_path.read_text(encoding="utf-8-sig"))
     today_utc = datetime.now(timezone.utc).date()
 
     # 1. Materias
