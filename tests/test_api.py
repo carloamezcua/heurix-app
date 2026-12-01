@@ -1,0 +1,620 @@
+"""Pruebas de integración de la API REST contra PostgreSQL 16 (aisladas por rollback)."""
+
+from __future__ import annotations
+
+from collections.abc import Generator
+from datetime import date, timedelta
+
+from fastapi.testclient import TestClient
+import pytest
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
+
+from app.config import APP_VERSION
+from app.database import Base, engine, get_db
+from app.main import app
+from app.models import SessionAppliedTopic, StudySession, Subject, Topic
+
+
+@pytest.fixture(scope="session", autouse=True)
+def ensure_schema() -> None:
+    """Garantiza que las tablas existan antes de ejecutar la suite de integración."""
+    Base.metadata.create_all(bind=engine)
+
+
+@pytest.fixture()
+def client() -> Generator[TestClient, None, None]:
+    """Cliente FastAPI respaldado por una transacción PostgreSQL con rollback automático."""
+    connection = engine.connect()
+    outer_tx = connection.begin()
+    db_session = Session(bind=connection, join_transaction_mode="create_savepoint")
+
+    # Partir siempre de un estado vacío sin alterar datos persistentes fuera de la transacción
+    db_session.execute(delete(SessionAppliedTopic))
+    db_session.execute(delete(StudySession))
+    db_session.execute(delete(Topic))
+    db_session.execute(delete(Subject))
+    db_session.flush()
+
+    def override_get_db() -> Generator[Session, None, None]:
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+        db_session.close()
+        outer_tx.rollback()
+        connection.close()
+
+
+# ---------------------------------------------------------------------------
+# Salud del sistema
+# ---------------------------------------------------------------------------
+
+
+def test_health_endpoint(client: TestClient) -> None:
+    res = client.get("/api/health")
+    assert res.status_code == 200
+    assert res.json() == {
+        "status": "ok",
+        "database": "connected",
+        "version": APP_VERSION,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Materias (/api/subjects)
+# ---------------------------------------------------------------------------
+
+
+def test_subjects_crud_and_duplicate_conflict(client: TestClient) -> None:
+    # Color inválido -> 422
+    bad_color = client.post(
+        "/api/subjects",
+        json={"name": "Cálculo", "context": "Escuela", "color": "azul", "weekly_goal_hours": 5},
+    )
+    assert bad_color.status_code == 422
+
+    # Crear materia
+    created = client.post(
+        "/api/subjects",
+        json={
+            "name": "Cálculo Integral",
+            "context": "Escuela",
+            "color": "#4F46E5",
+            "weekly_goal_hours": 6,
+        },
+    )
+    assert created.status_code == 201
+    subj = created.json()
+    assert subj["color"] == "#4f46e5"
+    subj_id = subj["id"]
+
+    # Duplicado -> 409
+    dup = client.post(
+        "/api/subjects",
+        json={
+            "name": "Cálculo Integral",
+            "context": "Escuela",
+            "color": "#4f46e5",
+            "weekly_goal_hours": 4,
+        },
+    )
+    assert dup.status_code == 409
+
+    # Listar con agregaciones iniciales
+    listed = client.get("/api/subjects")
+    assert listed.status_code == 200
+    items = listed.json()
+    assert len(items) == 1
+    assert items[0]["topic_count"] == 0
+    assert items[0]["session_count"] == 0
+    assert items[0]["brain_first_rate_pct"] is None
+
+    # Obtener detalle y actualizar
+    detail = client.get(f"/api/subjects/{subj_id}")
+    assert detail.status_code == 200
+    assert detail.json()["name"] == "Cálculo Integral"
+
+    updated = client.put(f"/api/subjects/{subj_id}", json={"weekly_goal_hours": 8.5})
+    assert updated.status_code == 200
+    assert updated.json()["weekly_goal_hours"] == 8.5
+
+    # Eliminar -> 204 y luego 404
+    deleted = client.delete(f"/api/subjects/{subj_id}")
+    assert deleted.status_code == 204
+    assert client.get(f"/api/subjects/{subj_id}").status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Temas (/api/topics): jerarquía, ciclos, recall-status y merge
+# ---------------------------------------------------------------------------
+
+
+def test_topics_crud_hierarchy_cycles_and_recall_status(client: TestClient) -> None:
+    s1 = client.post(
+        "/api/subjects",
+        json={"name": "Álgebra Lineal", "context": "Escuela", "color": "#2563eb", "weekly_goal_hours": 5},
+    ).json()
+    s2 = client.post(
+        "/api/subjects",
+        json={"name": "Proyecto Web", "context": "Proyecto Personal", "color": "#10b981", "weekly_goal_hours": 4},
+    ).json()
+
+    t1 = client.post("/api/topics", json={"subject_id": s1["id"], "name": "Espacios Vectoriales"}).json()
+    t2 = client.post(
+        "/api/topics",
+        json={"subject_id": s1["id"], "name": "Bases y Dimensión", "parent_topic_id": t1["id"]},
+    ).json()
+    t3 = client.post(
+        "/api/topics",
+        json={"subject_id": s1["id"], "name": "Cambio de Base", "parent_topic_id": t2["id"]},
+    ).json()
+
+    # Mismo nombre en misma materia -> 409, en distinta materia -> 201
+    assert (
+        client.post("/api/topics", json={"subject_id": s1["id"], "name": "Espacios Vectoriales"}).status_code
+        == 409
+    )
+    assert (
+        client.post("/api/topics", json={"subject_id": s2["id"], "name": "Espacios Vectoriales"}).status_code
+        == 201
+    )
+
+    # Auto-ciclo y ciclo indirecto (t1 -> t3 -> t2 -> t1) -> 400
+    assert client.put(f"/api/topics/{t1['id']}", json={"parent_topic_id": t1["id"]}).status_code == 400
+    assert client.put(f"/api/topics/{t1['id']}", json={"parent_topic_id": t3["id"]}).status_code == 400
+
+    # Recall-status en tema nuevo -> False
+    rc_new = client.get(f"/api/topics/{t1['id']}/recall-status")
+    assert rc_new.status_code == 200
+    assert rc_new.json()["show_recall_check"] is False
+    assert rc_new.json()["days_since_last_touch"] is None
+
+    # Tras una sesión hace 2 días -> recall-status True
+    two_days_ago = (date.today() - timedelta(days=2)).isoformat()
+    res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": s1["id"],
+            "topic_id": t1["id"],
+            "session_date": two_days_ago,
+            "start_time": "09:00",
+            "end_time": "09:45",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert res.status_code == 201
+
+    rc_revisit = client.get(f"/api/topics/{t1['id']}/recall-status").json()
+    assert rc_revisit["show_recall_check"] is True
+    assert rc_revisit["days_since_last_touch"] >= 1.0
+
+
+def test_topics_merge_transactional(client: TestClient) -> None:
+    s1 = client.post(
+        "/api/subjects",
+        json={"name": "Cálculo", "context": "Escuela", "color": "#4f46e5", "weekly_goal_hours": 6},
+    ).json()
+    s2 = client.post(
+        "/api/subjects",
+        json={"name": "Simulador Física", "context": "Proyecto Personal", "color": "#0ea5e9", "weekly_goal_hours": 3},
+    ).json()
+
+    src = client.post("/api/topics", json={"subject_id": s1["id"], "name": "Riemann"}).json()
+    dst = client.post("/api/topics", json={"subject_id": s1["id"], "name": "Sumas de Riemann"}).json()
+
+    # Sesiones en ambos temas
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": s1["id"],
+            "topic_id": src["id"],
+            "session_date": "2026-11-10",
+            "start_time": "09:00",
+            "end_time": "09:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": s1["id"],
+            "topic_id": dst["id"],
+            "session_date": "2026-11-11",
+            "start_time": "10:00",
+            "end_time": "10:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["generativa_elaborativa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+        },
+    )
+    # Sesión de proyecto que enlaza AMBOS temas (prueba colisión de PK en merge)
+    proj_sess = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": s2["id"],
+            "session_date": "2026-11-12",
+            "start_time": "16:00",
+            "end_time": "16:45",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 3,
+            "activities": ["ejecucion_construccion"],
+            "medium": "screen_only",
+            "ai_delegation_level": 1,
+            "perceived_effort": "retadora",
+            "applied_topic_ids": [src["id"], dst["id"]],
+        },
+    )
+    assert proj_sess.status_code == 201
+
+    merged = client.post(f"/api/topics/{dst['id']}/merge", json={"source_topic_id": src["id"]})
+    assert merged.status_code == 200
+    data = merged.json()
+    assert "Riemann" in data["merged_aliases"]
+    assert data["review_count"] == 2
+    assert data["applied_sessions_count"] == 1
+    assert client.get(f"/api/topics/{src['id']}").status_code == 404
+
+    # Todas las sesiones de s1 ahora pertenecen a dst
+    s1_sessions = client.get("/api/sessions", params={"subject_id": s1["id"]}).json()
+    assert len(s1_sessions) == 2
+    assert all(sess["topic_id"] == dst["id"] for sess in s1_sessions)
+
+
+# ---------------------------------------------------------------------------
+# Sesiones (/api/sessions): validaciones, secuencia, DSR, transferencia, CSV
+# ---------------------------------------------------------------------------
+
+
+def test_sessions_lifecycle_dsr_transfer_preview_and_csv(client: TestClient) -> None:
+    school = client.post(
+        "/api/subjects",
+        json={"name": "Estructuras de Datos", "context": "Escuela", "color": "#6366f1", "weekly_goal_hours": 6},
+    ).json()
+    project = client.post(
+        "/api/subjects",
+        json={"name": "Compilador Toy", "context": "Proyecto Personal", "color": "#14b8a6", "weekly_goal_hours": 4},
+    ).json()
+
+    t_trees = client.post("/api/topics", json={"subject_id": school["id"], "name": "Árboles B+"}).json()
+    t_graphs = client.post("/api/topics", json={"subject_id": school["id"], "name": "Grafos Dirigidos"}).json()
+
+    # Escuela exige topic_id -> 422
+    no_topic = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "session_date": "2026-11-15",
+            "start_time": "09:00",
+            "end_time": "09:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert no_topic.status_code == 422
+
+    # Actividades fuera de rango (0 o 3) o start == end -> 422
+    assert (
+        client.post(
+            "/api/sessions",
+            json={
+                "subject_id": school["id"],
+                "topic_id": t_trees["id"],
+                "session_date": "2026-11-15",
+                "start_time": "09:00",
+                "end_time": "09:00",
+                "timer_mode": "pomodoro",
+                "energy_level": 4,
+                "activities": ["recuperacion_activa"],
+                "medium": "screen_only",
+                "ai_delegation_level": 0,
+                "perceived_effort": "fluida",
+            },
+        ).status_code
+        == 422
+    )
+
+    # Preview no persiste
+    preview = client.post(
+        "/api/sessions/preview",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t_trees["id"],
+            "session_date": "2026-11-15",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "pomodoro_to_flow",
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 1,
+        },
+    )
+    assert preview.status_code == 200
+    assert preview.json()["duration_minutes"] == 50
+    assert preview.json()["progress_layer"] == "consolidado_generativo"
+    assert client.get("/api/sessions").json() == []
+
+    # Sesión 1 (Día 1, Árboles B+) -> blocked
+    s1 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t_trees["id"],
+            "session_date": "2026-11-15",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 1,
+            "perceived_effort": "retadora",
+            "notes": "Árboles B+ sin apuntes",
+        },
+    )
+    assert s1.status_code == 201
+    assert s1.json()["daily_sequence_type"] == "blocked"
+
+    # Sesión 2 (Día 1, Grafos Dirigidos) -> interleaved_related
+    s2 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t_graphs["id"],
+            "session_date": "2026-11-15",
+            "start_time": "11:00",
+            "end_time": "11:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["generativa_elaborativa"],
+            "medium": "screen_only",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert s2.status_code == 201
+    assert s2.json()["daily_sequence_type"] == "interleaved_related"
+
+    # Sesión 3 (Día 3, revisita de Árboles B+ con effortful_ok -> crece S)
+    t_before_revisit = client.get(f"/api/topics/{t_trees['id']}").json()
+    s3 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t_trees["id"],
+            "session_date": "2026-11-17",
+            "start_time": "09:00",
+            "end_time": "09:40",
+            "timer_mode": "pomodoro",
+            "energy_level": 5,
+            "delayed_recall_check": "effortful_ok",
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert s3.status_code == 201
+    assert s3.json()["days_since_last_touch"] == 2.0
+    t_after_revisit = client.get(f"/api/topics/{t_trees['id']}").json()
+    assert t_after_revisit["estimated_stability_days"] > t_before_revisit["estimated_stability_days"]
+
+    # Sesión 4 (Proyecto Personal con Transferencia Aplicada hacia Árboles B+)
+    s4 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": project["id"],
+            "session_date": "2026-11-18",
+            "start_time": "19:00",
+            "end_time": "20:00",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["ejecucion_construccion"],
+            "medium": "screen_only",
+            "ai_delegation_level": 1,
+            "perceived_effort": "retadora",
+            "applied_topic_ids": [t_trees["id"]],
+        },
+    )
+    assert s4.status_code == 201
+    t_after_transfer = client.get(f"/api/topics/{t_trees['id']}").json()
+    assert t_after_transfer["mastery_xp"] == t_after_revisit["mastery_xp"] + 40
+    assert t_after_transfer["estimated_stability_days"] == round(
+        t_after_revisit["estimated_stability_days"] * 2.0, 2
+    )
+
+    # PUT recalcula duración y capa
+    edited = client.put(
+        f"/api/sessions/{s2.json()['id']}",
+        json={"end_time": "12:00", "ai_delegation_level": 3},
+    )
+    assert edited.status_code == 200
+    assert edited.json()["duration_minutes"] == 60
+    assert edited.json()["progress_layer"] == "pasivo_delegado"
+    assert edited.json()["mastery_xp_earned"] == 0
+
+    # Exportación CSV con BOM UTF-8 y filtro de búsqueda
+    csv_res = client.get("/api/sessions/export/csv", params={"search": "sin apuntes"})
+    assert csv_res.status_code == 200
+    assert csv_res.content.startswith(b"\xef\xbb\xbf")
+    decoded = csv_res.content.decode("utf-8-sig")
+    assert "Árboles B+ sin apuntes" in decoded
+    assert len(decoded.strip().splitlines()) == 2  # encabezado + 1 fila filtrada
+
+    # Eliminar sesión
+    assert client.delete(f"/api/sessions/{s4.json()['id']}").status_code == 204
+
+
+# ---------------------------------------------------------------------------
+# Analítica (/api/analytics/summary): BD vacía y poblada
+# ---------------------------------------------------------------------------
+
+
+def test_analytics_summary_empty_db(client: TestClient) -> None:
+    res = client.get("/api/analytics/summary")
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["kpis"]["total_hours"] == 0.0
+    assert data["kpis"]["consolidated_hours"] == 0.0
+    assert data["kpis"]["total_sessions"] == 0
+    assert data["kpis"]["brain_first_rate_pct"] is None
+    assert data["kpis"]["delayed_retention_rate_pct"] is None
+    assert data["kpis"]["avatar_progress"]["level"] == 1
+    assert data["heatmap_time_energy"] == []
+    assert data["optimal_review_map"] == []
+    assert data["fluency_vs_retention_by_method"] == []
+    assert data["ai_agency_by_subject"] == []
+    assert data["ai_agency_weekly"] == []
+    assert data["progress_accumulation_weekly"] == []
+    assert data["sequence_and_medium_summary"] == {"by_sequence": [], "by_medium": []}
+
+
+def test_analytics_summary_populated_illusion_gap_and_ai_proportions(client: TestClient) -> None:
+    subj = client.post(
+        "/api/subjects",
+        json={"name": "Probabilidad", "context": "Escuela", "color": "#8b5cf6", "weekly_goal_hours": 5},
+    ).json()
+    t_passive = client.post("/api/topics", json={"subject_id": subj["id"], "name": "Teorema de Bayes"}).json()
+    t_active = client.post("/api/topics", json={"subject_id": subj["id"], "name": "Variables Aleatorias"}).json()
+
+    # Día 1: Tema pasivo (fluida + Nivel 3 + solo pantalla) -> revisita Día 3: forgot
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": subj["id"],
+            "topic_id": t_passive["id"],
+            "session_date": "2026-11-10",
+            "start_time": "21:00",
+            "end_time": "21:30",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 2,
+            "activities": ["pasiva"],
+            "medium": "screen_only",
+            "ai_delegation_level": 3,
+            "perceived_effort": "fluida",
+        },
+    )
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": subj["id"],
+            "topic_id": t_passive["id"],
+            "session_date": "2026-11-12",
+            "start_time": "10:00",
+            "end_time": "10:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 3,
+            "delayed_recall_check": "forgot",
+            "activities": ["ejemplos_resueltos"],
+            "medium": "screen_only",
+            "ai_delegation_level": 2,
+            "perceived_effort": "pesada",
+        },
+    )
+
+    # Día 1: Tema activo (retadora + Nivel 0 + papel+pantalla) -> revisita Día 3: effortful_ok
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": subj["id"],
+            "topic_id": t_active["id"],
+            "session_date": "2026-11-10",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 5,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": subj["id"],
+            "topic_id": t_active["id"],
+            "session_date": "2026-11-12",
+            "start_time": "09:00",
+            "end_time": "09:40",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 4,
+            "delayed_recall_check": "effortful_ok",
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 1,
+            "perceived_effort": "retadora",
+        },
+    )
+
+    res = client.get("/api/analytics/summary")
+    assert res.status_code == 200
+    data = res.json()
+
+    # KPIs
+    assert data["kpis"]["total_sessions"] == 4
+    assert data["kpis"]["total_hours"] == 2.5  # 30 + 30 + 50 + 40 = 150 min
+    assert data["kpis"]["consolidated_hours"] == 1.5  # 50 + 40 = 90 min
+    assert data["kpis"]["brain_first_rate_pct"] == 50.0  # 2 de 4 sesiones en Niveles 0-1
+    assert data["kpis"]["delayed_retention_rate_pct"] == 50.0  # 1 effortful_ok, 1 forgot
+
+    # Gráfica 3 (Dumbbell): Ilusión de Competencia claramente revelada
+    dumbbell = {item["activity"]: item for item in data["fluency_vs_retention_by_method"]}
+    assert dumbbell["pasiva"]["fluency_rate_pct"] == 100.0
+    assert dumbbell["pasiva"]["delayed_retention_rate_pct"] == 0.0
+    assert dumbbell["recuperacion_activa"]["fluency_rate_pct"] == 0.0
+    assert dumbbell["recuperacion_activa"]["delayed_retention_rate_pct"] == 100.0
+
+    # Gráfica 4 (100% Stacked Bar): proporciones IA suman 100.0% exacto por materia y semana
+    assert len(data["ai_agency_by_subject"]) == 1
+    ai_subj = data["ai_agency_by_subject"][0]
+    total_pct_subj = round(
+        ai_subj["level_0_pct"] + ai_subj["level_1_pct"] + ai_subj["level_2_pct"] + ai_subj["level_3_pct"],
+        1,
+    )
+    assert total_pct_subj == 100.0
+    assert ai_subj["total_minutes"] == 150
+
+    for wk in data["ai_agency_weekly"]:
+        total_pct_wk = round(
+            wk["level_0_pct"] + wk["level_1_pct"] + wk["level_2_pct"] + wk["level_3_pct"],
+            1,
+        )
+        assert total_pct_wk == 100.0
+
+    # Gráfica 2 (Ventana Óptima): ambos temas activos de Escuela aparecen
+    assert len(data["optimal_review_map"]) == 2
+
+    # Gráfica 5 (Capas semanales)
+    assert len(data["progress_accumulation_weekly"]) == 1
+    wk_layers = data["progress_accumulation_weekly"][0]
+    assert wk_layers["consolidado_generativo_hours"] == 1.5
+    assert wk_layers["construccion_andamiaje_hours"] == 0.5
+    assert wk_layers["pasivo_delegado_hours"] == 0.5
+
+    # Resumen por soporte físico: paper_and_screen (100%) vs screen_only (0%)
+    by_medium = {item["category"]: item for item in data["sequence_and_medium_summary"]["by_medium"]}
+    assert by_medium["paper_and_screen"]["delayed_retention_rate_pct"] == 100.0
+    assert by_medium["screen_only"]["delayed_retention_rate_pct"] == 0.0
