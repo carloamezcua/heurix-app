@@ -166,7 +166,7 @@ const optimalWindowBandPlugin = {
     },
 };
 
-export function renderOptimalReviewMap(items = []) {
+export function renderOptimalReviewMap(items = [], onSelectTopic = null) {
     destroyChart("optimalReview");
     const canvas = document.getElementById("chart-optimal-review");
     const badge = document.getElementById("badge-optimal-count");
@@ -208,7 +208,7 @@ export function renderOptimalReviewMap(items = []) {
                     ),
                     borderWidth: points.map((p) => (p.meta.in_optimal_window ? 2.2 : 1.5)),
                     pointRadius: points.map((p) => (p.meta.in_optimal_window ? 6.5 : 5)),
-                    pointHoverRadius: 8,
+                    pointHoverRadius: 8.5,
                 },
             ],
         },
@@ -216,6 +216,19 @@ export function renderOptimalReviewMap(items = []) {
             responsive: true,
             maintainAspectRatio: false,
             animation: { duration: 220 },
+            onHover(event, elements) {
+                const target = event?.native?.target;
+                if (target) {
+                    target.style.cursor = elements.length > 0 && onSelectTopic ? "pointer" : "default";
+                }
+            },
+            onClick(_event, elements) {
+                if (!onSelectTopic || elements.length === 0) return;
+                const point = points[elements[0].index];
+                if (point?.meta) {
+                    onSelectTopic(point.meta);
+                }
+            },
             plugins: {
                 legend: { display: false },
                 tooltip: {
@@ -237,6 +250,7 @@ export function renderOptimalReviewMap(items = []) {
                                 `Accesibilidad R: ${m.retrievability_pct}%`,
                                 `Estabilidad S: ${m.stability_days} d · Δt: ${m.days_since_last_touch} d`,
                                 `Insignia: ${m.mastery_tier}${m.in_optimal_window ? " · EN VENTANA" : ""}`,
+                                "→ Clic para iniciar repaso de este tema",
                             ];
                         },
                     },

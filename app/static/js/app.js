@@ -273,7 +273,12 @@ function renderHeaderAndKpis() {
 function renderDashboard() {
     if (!state.analytics) return;
     renderHeatmap(state.analytics.heatmap_time_energy);
-    renderOptimalReviewMap(state.analytics.optimal_review_map);
+    renderOptimalReviewMap(state.analytics.optimal_review_map, (topicMeta) => {
+        openPreSessionModal({
+            subjectId: topicMeta.subject_id,
+            topicId: topicMeta.topic_id,
+        });
+    });
     renderDumbbellChart(state.analytics.fluency_vs_retention_by_method);
     renderAiAgencyChart(
         state.aiChartView === "weekly"
@@ -281,7 +286,121 @@ function renderDashboard() {
             : state.analytics.ai_agency_by_subject,
     );
     renderProgressLayersChart(state.analytics.progress_accumulation_weekly);
+    renderChartInsights(state.analytics);
     renderStrategySummary(state.analytics.sequence_and_medium_summary);
+}
+
+function renderChartInsights(analytics) {
+    // 1. Ventana Óptima -> hasta 3 píldoras accionables en 1 clic
+    const optBar = document.getElementById("insight-optimal");
+    if (optBar) {
+        const candidates = (analytics.optimal_review_map || []).filter(
+            (t) => t.in_optimal_window || (t.retrievability_pct !== null && t.retrievability_pct < 65),
+        );
+        if (candidates.length === 0) {
+            optBar.classList.add("hidden");
+        } else {
+            const top = candidates.slice(0, 3);
+            const pills = top
+                .map((t) => {
+                    const riskCls = t.in_optimal_window ? "" : "is-risk";
+                    return `<button type="button" class="st-quick-review-pill ${riskCls}" data-quick-study-subject="${t.subject_id}" data-quick-study-topic="${t.topic_id}" title="Iniciar sesión de repaso para ${escapeHtml(t.topic_name)} (${escapeHtml(t.subject_name)})">` +
+                        `<span>${escapeHtml(t.topic_name)}</span>` +
+                        `<span class="font-mono-num opacity-80">R ${t.retrievability_pct}%</span>` +
+                    "</button>";
+                })
+                .join("");
+            optBar.innerHTML = `<span class="text-gray-400 shrink-0">Repasar hoy (1 clic):</span>${pills}`;
+            optBar.classList.remove("hidden");
+        }
+    }
+
+    // 2. Dumbbell -> mayor brecha de Ilusión de Competencia vs mejor retención
+    const dumbBar = document.getElementById("insight-dumbbell");
+    if (dumbBar) {
+        const withRev = (analytics.fluency_vs_retention_by_method || []).filter(
+            (i) => i.delayed_retention_rate_pct !== null && i.fluency_rate_pct !== null,
+        );
+        if (withRev.length === 0) {
+            dumbBar.classList.add("hidden");
+        } else {
+            const biggestGap = [...withRev].sort(
+                (a, b) => (b.fluency_rate_pct - b.delayed_retention_rate_pct) - (a.fluency_rate_pct - a.delayed_retention_rate_pct),
+            )[0];
+            const bestRet = [...withRev].sort(
+                (a, b) => b.delayed_retention_rate_pct - a.delayed_retention_rate_pct,
+            )[0];
+            const parts = [];
+            if (biggestGap.fluency_rate_pct - biggestGap.delayed_retention_rate_pct > 15) {
+                parts.push(
+                    `<span>Mayor brecha: <strong class="text-rose-600">${ACTIVITY_LABELS[biggestGap.activity] || biggestGap.activity}</strong> <span class="font-mono-num">(${biggestGap.fluency_rate_pct}% fluida → ${biggestGap.delayed_retention_rate_pct}% ret.)</span></span>`,
+                );
+            }
+            parts.push(
+                `<span>Mayor retención: <strong class="text-emerald-700">${ACTIVITY_LABELS[bestRet.activity] || bestRet.activity}</strong> <span class="font-mono-num">(${bestRet.delayed_retention_rate_pct}%)</span></span>`,
+            );
+            dumbBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            dumbBar.classList.remove("hidden");
+        }
+    }
+
+    // 3. Circadiano -> celda pico real del usuario
+    const heatBar = document.getElementById("insight-heatmap");
+    if (heatBar) {
+        const cells = analytics.heatmap_time_energy || [];
+        if (cells.length === 0) {
+            heatBar.classList.add("hidden");
+        } else {
+            const sorted = [...cells].sort(
+                (a, b) =>
+                    b.avg_duration_minutes * Math.min(b.session_count, 5) -
+                    a.avg_duration_minutes * Math.min(a.session_count, 5),
+            );
+            const peak = sorted[0];
+            heatBar.innerHTML =
+                `<span>Pico real: <strong class="text-indigo-700">${escapeHtml(peak.time_slot)} · E${peak.energy_level}</strong></span>` +
+                `<span class="font-mono-num text-gray-400">(${Math.round(peak.avg_duration_minutes)}m media · ${Math.round(peak.flow_rate_pct)}% Flow · n=${peak.session_count})</span>`;
+            heatBar.classList.remove("hidden");
+        }
+    }
+
+    // 4. Agencia IA -> última semana vs acumulado (ipsativo)
+    const aiBar = document.getElementById("insight-ai");
+    if (aiBar) {
+        const weeks = analytics.ai_agency_weekly || [];
+        const globalBf = analytics.kpis?.brain_first_rate_pct;
+        if (weeks.length === 0) {
+            aiBar.classList.add("hidden");
+        } else {
+            const latest = weeks[weeks.length - 1];
+            const latestBf = Math.round((latest.level_0_pct + latest.level_1_pct) * 10) / 10;
+            const cls = latestBf >= 60 ? "text-emerald-700" : "text-amber-700";
+            aiBar.innerHTML =
+                `<span>Última semana (<span class="font-mono-num">${escapeHtml(latest.label)}</span>): <strong class="font-mono-num ${cls}">${latestBf}% Brain-First</strong></span>` +
+                (globalBf !== null ? `<span class="font-mono-num text-gray-400">(acumulado: ${globalBf}%)</span>` : "");
+            aiBar.classList.remove("hidden");
+        }
+    }
+
+    // 5. Capas Semanales -> % consolidado en la última semana
+    const layersBar = document.getElementById("insight-layers");
+    if (layersBar) {
+        const weeks = analytics.progress_accumulation_weekly || [];
+        if (weeks.length === 0) {
+            layersBar.classList.add("hidden");
+        } else {
+            const latest = weeks[weeks.length - 1];
+            const totalW =
+                latest.consolidado_generativo_hours +
+                latest.construccion_andamiaje_hours +
+                latest.pasivo_delegado_hours;
+            const pct = totalW > 0 ? Math.round((latest.consolidado_generativo_hours / totalW) * 100) : 0;
+            layersBar.innerHTML =
+                `<span>Última semana (<span class="font-mono-num">${escapeHtml(latest.iso_week)}</span>): <strong class="font-mono-num text-emerald-700">${pct}% consolidadas</strong></span>` +
+                `<span class="font-mono-num text-gray-400">(${latest.consolidado_generativo_hours.toFixed(1)}h / ${totalW.toFixed(1)}h)</span>`;
+            layersBar.classList.remove("hidden");
+        }
+    }
 }
 
 function renderStrategySummary(summary) {
@@ -511,7 +630,7 @@ function renderCatalog() {
 // Modal Pre-sesión (con micro-chequeo condicional de 30 s)
 // ---------------------------------------------------------------------------
 
-async function openPreSessionModal() {
+async function openPreSessionModal(prefill = {}) {
     if (state.subjects.length === 0) {
         showToast("Primero crea al menos una materia o proyecto.", "info");
         openSubjectModal();
@@ -523,15 +642,19 @@ async function openPreSessionModal() {
         .map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.context)})</option>`)
         .join("");
 
+    if (prefill.subjectId) {
+        subjSelect.value = String(prefill.subjectId);
+    }
+
     state.preSession = { energy: 4, recall: null };
     document.getElementById("pre-quick-topic-row")?.classList.add("hidden");
     syncPreEnergyChips();
     syncPreRecallChips();
-    await updatePreTopicOptions();
+    await updatePreTopicOptions(prefill.topicId || null);
     openModal("modal-presession");
 }
 
-async function updatePreTopicOptions() {
+async function updatePreTopicOptions(preferredTopicId = null) {
     const subjId = Number(document.getElementById("pre-subject").value);
     const subj = getSubjectById(subjId);
     const requiresTopic = subj && CONTEXTS_REQUIRING_TOPIC.has(subj.context);
@@ -544,7 +667,9 @@ async function updatePreTopicOptions() {
         .concat(topics.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`))
         .join("");
 
-    if (requiresTopic && topics.length > 0) {
+    if (preferredTopicId && topics.some((t) => t.id === Number(preferredTopicId))) {
+        topicSelect.value = String(preferredTopicId);
+    } else if (requiresTopic && topics.length > 0) {
         topicSelect.value = String(topics[0].id);
     }
 
@@ -1008,6 +1133,16 @@ function bindEvents() {
         });
     });
 
+    // Acción en 1 clic desde las píldoras de "Repasar hoy"
+    document.getElementById("insight-optimal")?.addEventListener("click", (e) => {
+        const pill = e.target.closest("[data-quick-study-topic]");
+        if (!pill) return;
+        openPreSessionModal({
+            subjectId: Number(pill.dataset.quickStudySubject),
+            topicId: Number(pill.dataset.quickStudyTopic),
+        });
+    });
+
     // Cerrar modales por botón, backdrop o Escape
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
@@ -1126,7 +1261,7 @@ function bindEvents() {
     });
 
     // Pre-sesión eventos
-    document.getElementById("pre-subject")?.addEventListener("change", updatePreTopicOptions);
+    document.getElementById("pre-subject")?.addEventListener("change", () => updatePreTopicOptions());
     document.getElementById("pre-topic")?.addEventListener("change", checkPreRecallStatus);
     document.getElementById("pre-energy-group")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-energy]");

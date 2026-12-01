@@ -130,6 +130,47 @@ body {
     font-weight: 600;
 }
 
+/* Línea compacta de lectura ipsativa al pie de cada gráfica */
+.st-insight-bar {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.71rem;
+    color: var(--text-secondary);
+    background: var(--bg-surface-2);
+    border-top: 1px solid var(--border-hairline);
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.st-quick-review-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.18rem 0.5rem;
+    font-size: 0.69rem;
+    font-weight: 500;
+    color: var(--emerald-text);
+    background: var(--emerald-soft);
+    border: 1px solid var(--emerald-soft-border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 110ms ease, filter 120ms ease;
+}
+
+.st-quick-review-pill:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+}
+
+.st-quick-review-pill.is-risk {
+    color: var(--amber-text);
+    background: var(--amber-soft);
+    border-color: var(--amber-soft-border);
+}
+
 .st-btn-ghost {
     background-color: var(--bg-surface);
     color: var(--text-secondary);
