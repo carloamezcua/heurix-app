@@ -57,6 +57,11 @@ function toggleEmpty(emptyId, isEmpty) {
     el.classList.toggle("hidden", !isEmpty);
 }
 
+function truncateLabel(text, maxLen = 22) {
+    if (!text || text.length <= maxLen) return text || "";
+    return `${text.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
 // ---------------------------------------------------------------------------
 // 1. Mapa de Calor Circadiano (Energía 1–5 × Franja Horaria)
 // ---------------------------------------------------------------------------
@@ -263,7 +268,7 @@ export function renderOptimalReviewMap(items = []) {
                         stepSize: 1,
                         callback(val) {
                             const idx = Math.round(val);
-                            return Math.abs(val - idx) < 0.01 ? subjectNames[idx] || "" : "";
+                            return Math.abs(val - idx) < 0.01 ? truncateLabel(subjectNames[idx] || "", 24) : "";
                         },
                         font: { family: FONT_FAMILY, size: 10, weight: "500" },
                         color: t.label,
@@ -481,12 +486,13 @@ export function renderAiAgencyChart(rows = []) {
     if (!canvas || !rows || rows.length === 0) return;
 
     const t = getThemeTokens();
-    const labels = rows.map((r) => r.label);
+    const fullLabels = rows.map((r) => r.label);
+    const shortLabels = fullLabels.map((l) => truncateLabel(l, 20));
 
     instances.aiAgency = new Chart(canvas, {
         type: "bar",
         data: {
-            labels,
+            labels: shortLabels,
             datasets: [
                 {
                     label: "Nv. 0 Sin IA",
@@ -537,6 +543,7 @@ export function renderAiAgencyChart(rows = []) {
                     borderWidth: 1,
                     bodyFont: { family: MONO_FAMILY, size: 11 },
                     callbacks: {
+                        title: (ctx) => fullLabels[ctx[0].dataIndex] || ctx[0].label,
                         label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x}%`,
                     },
                 },

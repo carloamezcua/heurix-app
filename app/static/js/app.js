@@ -998,6 +998,16 @@ function bindEvents() {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    // Guías "?" de interpretación en cada gráfica del Dashboard
+    document.querySelectorAll("[data-toggle-guide]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const target = document.getElementById(btn.dataset.toggleGuide);
+            if (!target) return;
+            const isNowHidden = target.classList.toggle("hidden");
+            btn.classList.toggle("is-open", !isNowHidden);
+        });
+    });
+
     // Cerrar modales por botón, backdrop o Escape
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));

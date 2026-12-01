@@ -240,9 +240,15 @@
                             <h2 class="st-card-title">Mapa de Ventana Óptima de Repaso</h2>
                             <p class="st-card-subtitle">Accesibilidad estimada R(Δt, S) · Franja verde 65%–90% = zona productiva de repaso</p>
                         </div>
-                        <span id="badge-optimal-count" class="font-mono-num text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            0 en ventana
-                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <span id="badge-optimal-count" class="font-mono-num text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                0 en ventana
+                            </span>
+                            <button type="button" class="st-help-btn" data-toggle-guide="guide-optimal" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Mapa de Ventana Óptima">?</button>
+                        </div>
+                    </div>
+                    <div id="guide-optimal" class="st-chart-guide hidden">
+                        <strong>Cómo leerla:</strong> cada punto es un tema que avanza de izquierda (<strong>100%</strong>, recién visto) hacia la derecha (<strong>0%</strong>, olvidado). Los puntos dentro de la <strong>franja verde (65%–90%)</strong> son tu prioridad de repaso hoy; a la derecha de 65% están en riesgo de olvido y a la izquierda de 90% siguen demasiado frescos.
                     </div>
                     <div class="p-3 flex-1">
                         <div class="chart-wrap-md">
@@ -260,6 +266,10 @@
                             <h2 class="st-card-title">Sensación Inmediata vs. Retención Real</h2>
                             <p class="st-card-subtitle">Dumbbell pareado: ○ % Fluida hoy → ● % Retención ≥ 24h (zona 60%–75%)</p>
                         </div>
+                        <button type="button" class="st-help-btn" data-toggle-guide="guide-dumbbell" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Dumbbell">?</button>
+                    </div>
+                    <div id="guide-dumbbell" class="st-chart-guide hidden">
+                        <strong>Cómo leerla:</strong> compara el círculo hueco <strong>○</strong> (% veces que la sesión se sintió fluida ese día) contra el punto sólido <strong>●</strong> (% veces que realmente lo recordaste ≥ 24h después). Una <strong>línea roja hacia la izquierda</strong> delata <em>Ilusión de Competencia</em> (se sintió fácil pero se olvidó); una <strong>línea verde hacia la derecha</strong> muestra esfuerzo productivo que sí fija memoria.
                     </div>
                     <div class="p-3 flex-1">
                         <div class="chart-wrap-md">
@@ -280,6 +290,10 @@
                             <h2 class="st-card-title">Mapa Circadiano: Energía × Franja</h2>
                             <p class="st-card-subtitle">Luminancia = duración media · etiqueta inferior = % Flow</p>
                         </div>
+                        <button type="button" class="st-help-btn" data-toggle-guide="guide-heatmap" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Mapa Circadiano">?</button>
+                    </div>
+                    <div id="guide-heatmap" class="st-chart-guide hidden">
+                        <strong>Cómo leerla:</strong> cruza tu energía inicial (<strong>E1</strong> agotado a <strong>E5</strong> despejado) con la franja horaria. Cuanto más iluminada la celda, más largos son tus bloques; <strong>% Fl</strong> indica con qué frecuencia pasas de Pomodoro a Flow. Te revela tu cronotipo real (ej. si rindes mejor en Noche/Madrugada que en Mañana).
                     </div>
                     <div class="p-3 flex-1 flex flex-col justify-center">
                         <div id="chart-heatmap-container"></div>
@@ -292,14 +306,20 @@
                             <h2 class="st-card-title">Radiografía de Agencia e IA</h2>
                             <p class="st-card-subtitle">Proporción de tiempo en Niveles 0–3 · línea en 60% Brain-First</p>
                         </div>
-                        <div class="inline-flex rounded-md bg-gray-100 p-0.5 text-[11px] border border-gray-200">
-                            <button type="button" id="ai-view-subject" class="px-2 py-0.5 rounded font-medium bg-white text-gray-900 shadow-2xs">
-                                Materia
-                            </button>
-                            <button type="button" id="ai-view-weekly" class="px-2 py-0.5 rounded font-medium text-gray-500 hover:text-gray-900">
-                                Semanal
-                            </button>
+                        <div class="flex items-center gap-1.5">
+                            <div class="inline-flex rounded-md bg-gray-100 p-0.5 text-[11px] border border-gray-200">
+                                <button type="button" id="ai-view-subject" class="px-2 py-0.5 rounded font-medium bg-white text-gray-900 shadow-2xs">
+                                    Materia
+                                </button>
+                                <button type="button" id="ai-view-weekly" class="px-2 py-0.5 rounded font-medium text-gray-500 hover:text-gray-900">
+                                    Semanal
+                                </button>
+                            </div>
+                            <button type="button" class="st-help-btn" data-toggle-guide="guide-ai" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Radiografía de IA">?</button>
                         </div>
+                    </div>
+                    <div id="guide-ai" class="st-chart-guide hidden">
+                        <strong>Cómo leerla:</strong> cada barra suma 100% de tu tiempo. <strong>Turquesa/Verde (Nv. 0–1)</strong> = trabajo autónomo y <em>Brain-First</em>; <strong>Ámbar (Nv. 2)</strong> = guía; <strong>Rojo (Nv. 3)</strong> = delegación directa. La línea punteada en <strong>60%</strong> es tu meta mínima de verde; cambia a <strong>Semanal</strong> para ver si estás reduciendo tu dependencia de IA con el tiempo.
                     </div>
                     <div class="p-3 flex-1">
                         <div class="chart-wrap-sm">
@@ -317,6 +337,10 @@
                             <h2 class="st-card-title">Volumen Bruto vs. Consolidado</h2>
                             <p class="st-card-subtitle">Horas semanales por capa de progreso cognitivo</p>
                         </div>
+                        <button type="button" class="st-help-btn" data-toggle-guide="guide-layers" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Capas de Progreso">?</button>
+                    </div>
+                    <div id="guide-layers" class="st-chart-guide hidden">
+                        <strong>Cómo leerla:</strong> separa tus horas totales en 3 calidades: <strong>Verde</strong> (recuperación activa/generativa con IA Nv. 0–1, aprendizaje real), <strong>Ámbar</strong> (construcción o andamiaje guiado) y <strong>Rojo</strong> (lectura pasiva o IA Nv. 3). Busca que la porción verde gane terreno semana a semana.
                     </div>
                     <div class="p-3 flex-1">
                         <div class="chart-wrap-sm">
@@ -330,15 +354,21 @@
             </div>
 
             <!-- Fila 3: Franja compacta de evidencia por Secuencia y Soporte -->
-            <article class="st-card px-3.5 py-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-xs font-semibold text-gray-900">Evidencia por Estrategia (Retención Diferida y muestra n)</h3>
-                        <p class="text-[11px] text-gray-500">Contraste automático entre secuencia diaria y soporte físico</p>
+            <article class="st-card overflow-hidden">
+                <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <div>
+                            <h3 class="text-xs font-semibold text-gray-900">Evidencia por Estrategia (Retención Diferida y muestra n)</h3>
+                            <p class="text-[11px] text-gray-500">Contraste automático entre secuencia diaria y soporte físico</p>
+                        </div>
+                        <button type="button" class="st-help-btn" data-toggle-guide="guide-strategy" title="¿Cómo leer estas métricas?" aria-label="Cómo leer Evidencia por Estrategia">?</button>
                     </div>
                     <div id="strategy-summary-strip" class="flex flex-wrap items-center gap-2 text-xs">
                         <span class="text-gray-400">Sin datos suficientes todavía.</span>
                     </div>
+                </div>
+                <div id="guide-strategy" class="st-chart-guide hidden border-t border-gray-200 border-b-0">
+                    <strong>Cómo leerla:</strong> muestra qué porcentaje recuerdas ≥ 24h después según cómo organizaste el día (<strong>Bloqueado</strong> = 1 solo tema vs. <strong>Entrelazado</strong> = 2+ temas de la misma materia) y qué soporte usaste (<strong>Papel + pantalla</strong> vs. <strong>Solo pantalla</strong>). Fíjate en <strong>(n)</strong> para saber cuánta evidencia respalda cada porcentaje.
                 </div>
             </article>
         </section>

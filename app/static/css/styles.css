@@ -90,6 +90,46 @@ body {
     color: var(--text-muted);
 }
 
+/* Botón "?" y guía inline de interpretación por gráfica */
+.st-help-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-hairline);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 120ms ease;
+}
+
+.st-help-btn:hover,
+.st-help-btn.is-open {
+    color: var(--accent);
+    border-color: var(--accent-soft-border);
+    background: var(--accent-soft);
+}
+
+.st-chart-guide {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    background: var(--bg-surface-2);
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+.st-chart-guide strong {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
 .st-btn-ghost {
     background-color: var(--bg-surface);
     color: var(--text-secondary);
