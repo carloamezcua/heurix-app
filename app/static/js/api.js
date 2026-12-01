@@ -1,0 +1,157 @@
+/**
+ * Cliente HTTP centralizado para StudyTracker API.
+ * Ningún otro módulo JS construye rutas /api/* directamente.
+ */
+
+function buildQueryString(params = {}) {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== "") {
+            search.set(key, String(value));
+        }
+    }
+    const qs = search.toString();
+    return qs ? `?${qs}` : "";
+}
+
+function extractErrorMessage(payload, fallback) {
+    if (!payload) return fallback;
+    if (typeof payload.detail === "string") return payload.detail;
+    if (Array.isArray(payload.detail) && payload.detail.length > 0) {
+        return payload.detail
+            .map((item) => {
+                const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+                return field ? `${field}: ${item.msg}` : item.msg;
+            })
+            .join(" · ");
+    }
+    return fallback;
+}
+
+async function request(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (options.body !== undefined && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    const response = await fetch(path, { ...options, headers });
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+    const isJson = contentType.includes("application/json");
+    const data = isJson ? await response.json() : await response.text();
+
+    if (!response.ok) {
+        const msg = extractErrorMessage(
+            isJson ? data : null,
+            `Error HTTP ${response.status}`,
+        );
+        const error = new Error(msg);
+        error.status = response.status;
+        error.payload = data;
+        throw error;
+    }
+
+    return data;
+}
+
+export const api = {
+    getHealth() {
+        return request("/api/health");
+    },
+
+    // Materias
+    listSubjects() {
+        return request("/api/subjects");
+    },
+    getSubject(subjectId) {
+        return request(`/api/subjects/${subjectId}`);
+    },
+    createSubject(payload) {
+        return request("/api/subjects", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+    updateSubject(subjectId, payload) {
+        return request(`/api/subjects/${subjectId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+    deleteSubject(subjectId) {
+        return request(`/api/subjects/${subjectId}`, { method: "DELETE" });
+    },
+
+    // Temas
+    listTopics(subjectId = null) {
+        return request(`/api/topics${buildQueryString({ subject_id: subjectId })}`);
+    },
+    getTopic(topicId) {
+        return request(`/api/topics/${topicId}`);
+    },
+    createTopic(payload) {
+        return request("/api/topics", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+    updateTopic(topicId, payload) {
+        return request(`/api/topics/${topicId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+    deleteTopic(topicId) {
+        return request(`/api/topics/${topicId}`, { method: "DELETE" });
+    },
+    getTopicRecallStatus(topicId) {
+        return request(`/api/topics/${topicId}/recall-status`);
+    },
+    mergeTopics(targetTopicId, sourceTopicId) {
+        return request(`/api/topics/${targetTopicId}/merge`, {
+            method: "POST",
+            body: JSON.stringify({ source_topic_id: sourceTopicId }),
+        });
+    },
+
+    // Sesiones
+    listSessions(filters = {}) {
+        return request(`/api/sessions${buildQueryString(filters)}`);
+    },
+    getSession(sessionId) {
+        return request(`/api/sessions/${sessionId}`);
+    },
+    previewSession(payload) {
+        return request("/api/sessions/preview", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+    createSession(payload) {
+        return request("/api/sessions", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+    updateSession(sessionId, payload) {
+        return request(`/api/sessions/${sessionId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+    deleteSession(sessionId) {
+        return request(`/api/sessions/${sessionId}`, { method: "DELETE" });
+    },
+    getSessionsCsvUrl(filters = {}) {
+        return `/api/sessions/export/csv${buildQueryString(filters)}`;
+    },
+
+    // Analítica
+    getAnalyticsSummary(filters = {}) {
+        return request(`/api/analytics/summary${buildQueryString(filters)}`);
+    },
+};
