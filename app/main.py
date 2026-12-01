@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 import app.models  # noqa: F401  # Registra modelos en Base.metadata antes de create_all
 from app.config import APP_VERSION
 from app.database import Base, engine, get_db
-from app.routers import topics
+from app.routers import subjects, topics
 
 
 @asynccontextmanager
@@ -29,6 +29,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.include_router(subjects.router)
 app.include_router(topics.router)
 
 
