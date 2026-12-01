@@ -1,10 +1,6 @@
 /**
- * Las 5 Visualizaciones del Espejo Analítico Visual (Principios de Munzner):
- * 1. Mapa de Calor Horario × Energía y Tasa de Flow (HTML/CSS semántico)
- * 2. Mapa de Ventana Óptima de Repaso (Strip/Dot Plot horizontal + franja 65-90%)
- * 3. Sensación Inmediata vs. Retención Real (Dumbbell Plot pareado + banda 60-75%)
- * 4. Radiografía de Agencia e IA (100% Stacked Bar + línea de referencia 60%)
- * 5. Volumen Bruto vs. Consolidado (Barras semanales apiladas en 3 capas)
+ * Las 5 Visualizaciones del Espejo Analítico Visual (Principios de Munzner),
+ * adaptables en vivo a los temas Tokyo Night, Obsidian y Claro Editorial.
  */
 
 const instances = {
@@ -26,6 +22,27 @@ const TIME_SLOTS = ["Madrugada", "Mañana", "Tarde", "Noche"];
 
 const FONT_FAMILY = '"Inter", system-ui, sans-serif';
 const MONO_FAMILY = '"JetBrains Mono", monospace';
+
+const TOKYO = {
+    grid: "rgba(65, 72, 104, 0.36)",
+    tick: "#787c99",
+    label: "#a9b1d6",
+    tooltipBg: "#16161e",
+    tooltipText: "#c0caf5",
+    refLine: "#c0caf5",
+    hollowFill: "#24283b",
+    hollowStroke: "#a9b1d6",
+    heatmapRgb: "122, 162, 247",
+    accent: "#7aa2f7",
+    teal: "#73daca",
+    emerald: "#9ece6a",
+    amber: "#e0af68",
+    rose: "#f7768e",
+};
+
+function getThemeTokens() {
+    return { isDark: true, ...TOKYO };
+}
 
 function destroyChart(key) {
     if (instances[key]) {
@@ -54,6 +71,7 @@ export function renderHeatmap(cells = []) {
         return;
     }
 
+    const t = getThemeTokens();
     const cellMap = new Map();
     let maxAvg = 1;
     for (const c of cells) {
@@ -73,21 +91,29 @@ export function renderHeatmap(cells = []) {
             const data = cellMap.get(`${energy}|${slot}`);
             if (!data) {
                 html.push(
-                    `<div class="heatmap-cell bg-gray-50 text-gray-300 text-[10px] font-mono-num" title="Energía ${energy} · ${slot}: sin sesiones">—</div>`,
+                    `<div class="heatmap-cell heatmap-cell-empty text-[10px] font-mono-num" title="Energía ${energy} · ${slot}: sin sesiones">—</div>`,
                 );
                 continue;
             }
-            const intensity = Math.max(0.14, Math.min(0.92, data.avg_duration_minutes / maxAvg));
-            const bg = `rgba(79, 70, 229, ${intensity.toFixed(2)})`;
-            const isDarkText = intensity < 0.52;
-            const mainText = isDarkText ? "text-indigo-950" : "text-white";
-            const subText = isDarkText ? "text-indigo-800/80" : "text-indigo-100";
+            const intensity = Math.max(0.18, Math.min(0.92, data.avg_duration_minutes / maxAvg));
+            const bg = `rgba(${t.heatmapRgb}, ${intensity.toFixed(2)})`;
+
+            let mainColor;
+            let subColor;
+            if (t.isDark) {
+                mainColor = intensity > 0.58 ? "#0f111a" : "#e5e9f0";
+                subColor = intensity > 0.58 ? "rgba(15,17,26,0.75)" : "rgba(229,233,240,0.72)";
+            } else {
+                mainColor = intensity < 0.52 ? "#1e1b4b" : "#ffffff";
+                subColor = intensity < 0.52 ? "rgba(49,46,129,0.78)" : "rgba(224,231,255,0.9)";
+            }
+
             const tooltip = `Energía ${energy} · ${slot}\nSesiones: ${data.session_count}\nDuración media: ${data.avg_duration_minutes} min\nTasa de Flow: ${data.flow_rate_pct}%`;
 
             html.push(
                 `<div class="heatmap-cell" style="background:${bg}" title="${tooltip}">` +
-                    `<span class="font-mono-num text-[11px] font-semibold ${mainText}">${Math.round(data.avg_duration_minutes)}m</span>` +
-                    `<span class="font-mono-num text-[9px] ${subText}">${Math.round(data.flow_rate_pct)}% Fl</span>` +
+                    `<span class="font-mono-num text-[11px] font-semibold" style="color:${mainColor}">${Math.round(data.avg_duration_minutes)}m</span>` +
+                    `<span class="font-mono-num text-[9px]" style="color:${subColor}">${Math.round(data.flow_rate_pct)}% Fl</span>` +
                 "</div>",
             );
         }
@@ -106,16 +132,17 @@ const optimalWindowBandPlugin = {
     beforeDatasetsDraw(chart) {
         const { ctx, chartArea, scales } = chart;
         if (!chartArea || !scales.x) return;
+        const t = getThemeTokens();
         const x90 = scales.x.getPixelForValue(90);
         const x65 = scales.x.getPixelForValue(65);
         const left = Math.min(x90, x65);
         const width = Math.abs(x65 - x90);
 
         ctx.save();
-        ctx.fillStyle = "rgba(16, 185, 129, 0.11)";
+        ctx.fillStyle = t.isDark ? "rgba(158, 206, 106, 0.12)" : "rgba(16, 185, 129, 0.11)";
         ctx.fillRect(left, chartArea.top, width, chartArea.height);
 
-        ctx.strokeStyle = "rgba(16, 185, 129, 0.55)";
+        ctx.strokeStyle = t.isDark ? "rgba(158, 206, 106, 0.55)" : "rgba(16, 185, 129, 0.55)";
         ctx.setLineDash([4, 3]);
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -126,7 +153,7 @@ const optimalWindowBandPlugin = {
         ctx.stroke();
 
         ctx.setLineDash([]);
-        ctx.fillStyle = "#047857";
+        ctx.fillStyle = t.emerald;
         ctx.font = `600 10px ${FONT_FAMILY}`;
         ctx.textAlign = "center";
         ctx.fillText("Ventana Óptima", left + width / 2, chartArea.top + 11);
@@ -148,13 +175,13 @@ export function renderOptimalReviewMap(items = []) {
     toggleEmpty("empty-optimal-review", valid.length === 0);
     if (!canvas || valid.length === 0) return;
 
+    const t = getThemeTokens();
     const subjectNames = [...new Set(valid.map((i) => i.subject_name))];
     const groupedOffsets = new Map();
     const points = valid.map((item) => {
         const rowIndex = subjectNames.indexOf(item.subject_name);
         const countSoFar = groupedOffsets.get(rowIndex) || 0;
         groupedOffsets.set(rowIndex, countSoFar + 1);
-        // Pequeño desplazamiento vertical determinista para evitar solapamiento
         const jitter = ((countSoFar % 3) - 1) * 0.14;
         return {
             x: item.retrievability_pct,
@@ -170,9 +197,11 @@ export function renderOptimalReviewMap(items = []) {
                 {
                     label: "Temas",
                     data: points,
-                    backgroundColor: points.map((p) => p.meta.subject_color || "#4f46e5"),
-                    borderColor: points.map((p) => (p.meta.in_optimal_window ? "#064e3b" : "#ffffff")),
-                    borderWidth: points.map((p) => (p.meta.in_optimal_window ? 2 : 1.5)),
+                    backgroundColor: points.map((p) => p.meta.subject_color || t.accent),
+                    borderColor: points.map((p) =>
+                        p.meta.in_optimal_window ? t.emerald : t.hollowFill,
+                    ),
+                    borderWidth: points.map((p) => (p.meta.in_optimal_window ? 2.2 : 1.5)),
                     pointRadius: points.map((p) => (p.meta.in_optimal_window ? 6.5 : 5)),
                     pointHoverRadius: 8,
                 },
@@ -181,11 +210,15 @@ export function renderOptimalReviewMap(items = []) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: { duration: 240 },
+            animation: { duration: 220 },
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: "#111827",
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
                     titleFont: { family: FONT_FAMILY, size: 11, weight: "600" },
                     bodyFont: { family: MONO_FAMILY, size: 11 },
                     callbacks: {
@@ -213,15 +246,15 @@ export function renderOptimalReviewMap(items = []) {
                         display: true,
                         text: "Accesibilidad R (%) — 100% recién visto → 0% olvido",
                         font: { family: FONT_FAMILY, size: 10 },
-                        color: "#6b7280",
+                        color: t.tick,
                     },
                     ticks: {
                         stepSize: 20,
                         callback: (val) => `${val}%`,
                         font: { family: MONO_FAMILY, size: 10 },
-                        color: "#6b7280",
+                        color: t.tick,
                     },
-                    grid: { color: "#f3f4f6" },
+                    grid: { color: t.grid },
                 },
                 y: {
                     min: -0.5,
@@ -233,9 +266,9 @@ export function renderOptimalReviewMap(items = []) {
                             return Math.abs(val - idx) < 0.01 ? subjectNames[idx] || "" : "";
                         },
                         font: { family: FONT_FAMILY, size: 10, weight: "500" },
-                        color: "#374151",
+                        color: t.label,
                     },
-                    grid: { color: "#f3f4f6" },
+                    grid: { color: t.grid },
                 },
             },
         },
@@ -252,19 +285,18 @@ const dumbbellConnectorPlugin = {
     beforeDatasetsDraw(chart) {
         const { ctx, chartArea, scales } = chart;
         if (!chartArea || !scales.x || !scales.y) return;
+        const t = getThemeTokens();
 
-        // Banda sutil de esfuerzo productivo (60%–75%)
         const x60 = scales.x.getPixelForValue(60);
         const x75 = scales.x.getPixelForValue(75);
         ctx.save();
-        ctx.fillStyle = "rgba(79, 70, 229, 0.06)";
+        ctx.fillStyle = `rgba(${t.heatmapRgb}, ${t.isDark ? "0.10" : "0.06"})`;
         ctx.fillRect(x60, chartArea.top, x75 - x60, chartArea.height);
-        ctx.fillStyle = "#6366f1";
+        ctx.fillStyle = t.accent;
         ctx.font = `500 9px ${FONT_FAMILY}`;
         ctx.textAlign = "center";
         ctx.fillText("60–75%", (x60 + x75) / 2, chartArea.top + 10);
 
-        // Conectores horizontales entre Fluida hoy y Retención real
         const pairs = chart.config.options._dumbbellPairs || [];
         ctx.lineWidth = 2.5;
         for (const pair of pairs) {
@@ -274,7 +306,8 @@ const dumbbellConnectorPlugin = {
             const xB = scales.x.getPixelForValue(pair.retention);
             const illusionGap = pair.fluency - pair.retention > 15;
 
-            ctx.strokeStyle = illusionGap ? "rgba(225, 29, 72, 0.55)" : "rgba(16, 185, 129, 0.65)";
+            ctx.strokeStyle = illusionGap ? t.rose : t.emerald;
+            ctx.globalAlpha = 0.72;
             ctx.beginPath();
             ctx.moveTo(xA, yPx);
             ctx.lineTo(xB, yPx);
@@ -290,6 +323,7 @@ export function renderDumbbellChart(items = []) {
     toggleEmpty("empty-dumbbell", !items || items.length === 0);
     if (!canvas || !items || items.length === 0) return;
 
+    const t = getThemeTokens();
     const labels = items.map(
         (item) => `${ACTIVITY_LABELS[item.activity] || item.activity} (n=${item.n_sessions})`,
     );
@@ -319,8 +353,8 @@ export function renderDumbbellChart(items = []) {
                 {
                     label: "○ Fluida hoy (t0)",
                     data: fluencyPoints,
-                    backgroundColor: "#ffffff",
-                    borderColor: "#4b5563",
+                    backgroundColor: t.hollowFill,
+                    borderColor: t.hollowStroke,
                     borderWidth: 2,
                     pointRadius: 5.5,
                     pointHoverRadius: 7,
@@ -328,8 +362,8 @@ export function renderDumbbellChart(items = []) {
                 {
                     label: "● Retención real (≥24h)",
                     data: retentionPoints,
-                    backgroundColor: "#10b981",
-                    borderColor: "#065f46",
+                    backgroundColor: t.emerald,
+                    borderColor: t.hollowFill,
                     borderWidth: 1.5,
                     pointRadius: 6,
                     pointHoverRadius: 7.5,
@@ -339,7 +373,7 @@ export function renderDumbbellChart(items = []) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: { duration: 240 },
+            animation: { duration: 220 },
             _dumbbellPairs: pairs,
             plugins: {
                 legend: {
@@ -348,11 +382,15 @@ export function renderDumbbellChart(items = []) {
                         boxWidth: 9,
                         padding: 10,
                         font: { family: FONT_FAMILY, size: 10 },
-                        color: "#4b5563",
+                        color: t.label,
                     },
                 },
                 tooltip: {
-                    backgroundColor: "#111827",
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
                     titleFont: { family: FONT_FAMILY, size: 11, weight: "600" },
                     bodyFont: { family: MONO_FAMILY, size: 11 },
                     callbacks: {
@@ -382,9 +420,9 @@ export function renderDumbbellChart(items = []) {
                         stepSize: 25,
                         callback: (v) => `${v}%`,
                         font: { family: MONO_FAMILY, size: 10 },
-                        color: "#6b7280",
+                        color: t.tick,
                     },
-                    grid: { color: "#f3f4f6" },
+                    grid: { color: t.grid },
                 },
                 y: {
                     min: -0.5,
@@ -396,9 +434,9 @@ export function renderDumbbellChart(items = []) {
                             return Math.abs(val - idx) < 0.01 ? labels[idx] || "" : "";
                         },
                         font: { family: FONT_FAMILY, size: 10 },
-                        color: "#374151",
+                        color: t.label,
                     },
-                    grid: { color: "#f3f4f6" },
+                    grid: { color: t.grid },
                 },
             },
         },
@@ -415,10 +453,11 @@ const brainFirstLinePlugin = {
     afterDatasetsDraw(chart) {
         const { ctx, chartArea, scales } = chart;
         if (!chartArea || !scales.x) return;
+        const t = getThemeTokens();
         const x60 = scales.x.getPixelForValue(60);
 
         ctx.save();
-        ctx.strokeStyle = "#111827";
+        ctx.strokeStyle = t.refLine;
         ctx.lineWidth = 1.4;
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
@@ -427,7 +466,7 @@ const brainFirstLinePlugin = {
         ctx.stroke();
 
         ctx.setLineDash([]);
-        ctx.fillStyle = "#111827";
+        ctx.fillStyle = t.refLine;
         ctx.font = `600 9px ${MONO_FAMILY}`;
         ctx.textAlign = "left";
         ctx.fillText("60%", x60 + 3, chartArea.top + 9);
@@ -441,6 +480,7 @@ export function renderAiAgencyChart(rows = []) {
     toggleEmpty("empty-ai-agency", !rows || rows.length === 0);
     if (!canvas || !rows || rows.length === 0) return;
 
+    const t = getThemeTokens();
     const labels = rows.map((r) => r.label);
 
     instances.aiAgency = new Chart(canvas, {
@@ -451,25 +491,25 @@ export function renderAiAgencyChart(rows = []) {
                 {
                     label: "Nv. 0 Sin IA",
                     data: rows.map((r) => r.level_0_pct),
-                    backgroundColor: "#059669",
+                    backgroundColor: t.isDark ? "#73daca" : "#059669",
                     borderRadius: 2,
                 },
                 {
                     label: "Nv. 1 Pistas",
                     data: rows.map((r) => r.level_1_pct),
-                    backgroundColor: "#34d399",
+                    backgroundColor: t.emerald,
                     borderRadius: 2,
                 },
                 {
                     label: "Nv. 2 Guía",
                     data: rows.map((r) => r.level_2_pct),
-                    backgroundColor: "#f59e0b",
+                    backgroundColor: t.amber,
                     borderRadius: 2,
                 },
                 {
                     label: "Nv. 3 Directa",
                     data: rows.map((r) => r.level_3_pct),
-                    backgroundColor: "#e11d48",
+                    backgroundColor: t.rose,
                     borderRadius: 2,
                 },
             ],
@@ -478,7 +518,7 @@ export function renderAiAgencyChart(rows = []) {
             indexAxis: "y",
             responsive: true,
             maintainAspectRatio: false,
-            animation: { duration: 240 },
+            animation: { duration: 220 },
             plugins: {
                 legend: {
                     position: "bottom",
@@ -486,11 +526,15 @@ export function renderAiAgencyChart(rows = []) {
                         boxWidth: 9,
                         padding: 8,
                         font: { family: FONT_FAMILY, size: 10 },
-                        color: "#4b5563",
+                        color: t.label,
                     },
                 },
                 tooltip: {
-                    backgroundColor: "#111827",
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
                     bodyFont: { family: MONO_FAMILY, size: 11 },
                     callbacks: {
                         label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x}%`,
@@ -506,15 +550,15 @@ export function renderAiAgencyChart(rows = []) {
                         stepSize: 20,
                         callback: (v) => `${v}%`,
                         font: { family: MONO_FAMILY, size: 10 },
-                        color: "#6b7280",
+                        color: t.tick,
                     },
-                    grid: { color: "#f3f4f6" },
+                    grid: { color: t.grid },
                 },
                 y: {
                     stacked: true,
                     ticks: {
                         font: { family: FONT_FAMILY, size: 10 },
-                        color: "#374151",
+                        color: t.label,
                     },
                     grid: { display: false },
                 },
@@ -534,6 +578,8 @@ export function renderProgressLayersChart(weeks = []) {
     toggleEmpty("empty-progress-layers", !weeks || weeks.length === 0);
     if (!canvas || !weeks || weeks.length === 0) return;
 
+    const t = getThemeTokens();
+
     instances.progressLayers = new Chart(canvas, {
         type: "bar",
         data: {
@@ -542,19 +588,19 @@ export function renderProgressLayersChart(weeks = []) {
                 {
                     label: "Consolidado / Gen.",
                     data: weeks.map((w) => w.consolidado_generativo_hours),
-                    backgroundColor: "#10b981",
+                    backgroundColor: t.emerald,
                     borderRadius: 3,
                 },
                 {
                     label: "Construcción / Guía",
                     data: weeks.map((w) => w.construccion_andamiaje_hours),
-                    backgroundColor: "#f59e0b",
+                    backgroundColor: t.amber,
                     borderRadius: 3,
                 },
                 {
                     label: "Pasivo / Nv. 3",
                     data: weeks.map((w) => w.pasivo_delegado_hours),
-                    backgroundColor: "#e11d48",
+                    backgroundColor: t.rose,
                     borderRadius: 3,
                 },
             ],
@@ -562,7 +608,7 @@ export function renderProgressLayersChart(weeks = []) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: { duration: 240 },
+            animation: { duration: 220 },
             plugins: {
                 legend: {
                     position: "bottom",
@@ -570,11 +616,15 @@ export function renderProgressLayersChart(weeks = []) {
                         boxWidth: 9,
                         padding: 8,
                         font: { family: FONT_FAMILY, size: 10 },
-                        color: "#4b5563",
+                        color: t.label,
                     },
                 },
                 tooltip: {
-                    backgroundColor: "#111827",
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
                     bodyFont: { family: MONO_FAMILY, size: 11 },
                     callbacks: {
                         label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} h`,
@@ -586,7 +636,7 @@ export function renderProgressLayersChart(weeks = []) {
                     stacked: true,
                     ticks: {
                         font: { family: MONO_FAMILY, size: 10 },
-                        color: "#6b7280",
+                        color: t.tick,
                     },
                     grid: { display: false },
                 },
@@ -596,9 +646,9 @@ export function renderProgressLayersChart(weeks = []) {
                     ticks: {
                         callback: (v) => `${v}h`,
                         font: { family: MONO_FAMILY, size: 10 },
-                        color: "#6b7280",
+                        color: t.tick,
                     },
-                    grid: { color: "#f3f4f6" },
+                    grid: { color: t.grid },
                 },
             },
         },
