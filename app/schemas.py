@@ -1,0 +1,463 @@
+"""Contratos Pydantic v2 de entrada, actualización y salida para StudyTracker API."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, time
+import re
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.domain import (
+    ActivityType,
+    DailySequenceType,
+    DelayedRecallCheck,
+    MasteryTier,
+    PerceivedEffort,
+    ProgressLayer,
+    StudyMedium,
+    SubjectContext,
+    TimerMode,
+)
+
+HEX_COLOR_REGEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def _validate_hex_color(value: str) -> str:
+    if not HEX_COLOR_REGEX.match(value):
+        raise ValueError("El color debe ser un valor hexadecimal válido (#RRGGBB).")
+    return value.lower()
+
+
+def _validate_non_empty_name(value: str) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("El nombre no puede estar vacío.")
+    return cleaned
+
+
+def _validate_activities(activities: list[ActivityType]) -> list[ActivityType]:
+    if not (1 <= len(activities) <= 2):
+        raise ValueError("Debe seleccionar entre 1 y 2 actividades por sesión.")
+    if len(set(activities)) != len(activities):
+        raise ValueError("No se permiten actividades duplicadas en la misma sesión.")
+    return activities
+
+
+# ---------------------------------------------------------------------------
+# Materias / Proyectos
+# ---------------------------------------------------------------------------
+
+
+class SubjectCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    context: SubjectContext
+    color: str = Field(default="#6366f1")
+    weekly_goal_hours: float = Field(..., gt=0, le=168)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        return _validate_non_empty_name(value)
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, value: str) -> str:
+        return _validate_hex_color(value)
+
+
+class SubjectUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    context: SubjectContext | None = None
+    color: str | None = None
+    weekly_goal_hours: float | None = Field(default=None, gt=0, le=168)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str | None:
+        return _validate_non_empty_name(value) if value is not None else None
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, value: str | None) -> str | None:
+        return _validate_hex_color(value) if value is not None else None
+
+
+class TopicResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    subject_id: int
+    subject_name: str | None = None
+    subject_context: SubjectContext | None = None
+    subject_color: str | None = None
+    name: str
+    parent_topic_id: int | None
+    merged_aliases: list[str]
+    target_exam_date: date | None
+    last_reviewed_at: datetime | None
+    estimated_stability_days: float
+    empirical_difficulty: float
+    review_count: int
+    mastery_xp: int
+    mastery_tier: MasteryTier
+    days_since_last_touch: float | None = None
+    retrievability_pct: float | None = None
+    in_optimal_window: bool = False
+    applied_sessions_count: int = 0
+    created_at: datetime
+
+
+class SubjectResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    context: SubjectContext
+    color: str
+    weekly_goal_hours: float
+    created_at: datetime
+    topics: list[TopicResponse] = Field(default_factory=list)
+
+
+class SubjectSummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    context: SubjectContext
+    color: str
+    weekly_goal_hours: float
+    created_at: datetime
+    topic_count: int
+    session_count: int
+    total_hours: float
+    consolidated_hours: float
+    brain_first_rate_pct: float | None
+
+
+# ---------------------------------------------------------------------------
+# Temas / Hitos
+# ---------------------------------------------------------------------------
+
+
+class TopicCreate(BaseModel):
+    subject_id: int = Field(..., ge=1)
+    name: str = Field(..., min_length=1, max_length=160)
+    parent_topic_id: int | None = Field(default=None, ge=1)
+    target_exam_date: date | None = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        return _validate_non_empty_name(value)
+
+
+class TopicUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    parent_topic_id: int | None = Field(default=None, ge=1)
+    target_exam_date: date | None = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str | None:
+        return _validate_non_empty_name(value) if value is not None else None
+
+
+class TopicMergeRequest(BaseModel):
+    source_topic_id: int = Field(..., ge=1)
+
+
+class TopicRecallStatusResponse(BaseModel):
+    topic_id: int
+    topic_name: str
+    subject_id: int
+    subject_context: SubjectContext
+    show_recall_check: bool
+    days_since_last_touch: float | None
+    retrievability_pct: float | None
+    in_optimal_window: bool
+    estimated_stability_days: float
+    review_count: int
+
+
+# ---------------------------------------------------------------------------
+# Sesiones de Estudio
+# ---------------------------------------------------------------------------
+
+
+class SessionCreate(BaseModel):
+    subject_id: int = Field(..., ge=1)
+    topic_id: int | None = Field(default=None, ge=1)
+    session_date: date
+    start_time: time
+    end_time: time
+    timer_mode: TimerMode
+    breaks_taken: int = Field(default=0, ge=0)
+    interruptions_count: int = Field(default=0, ge=0)
+    energy_level: int = Field(..., ge=1, le=5)
+    delayed_recall_check: DelayedRecallCheck | None = None
+    activities: list[ActivityType]
+    medium: StudyMedium
+    ai_delegation_level: int = Field(..., ge=0, le=3)
+    perceived_effort: PerceivedEffort
+    applied_topic_ids: list[int] = Field(default_factory=list)
+    notes: str | None = Field(default=None, max_length=2000)
+    experimental_modules: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("activities")
+    @classmethod
+    def validate_activities(cls, value: list[ActivityType]) -> list[ActivityType]:
+        return _validate_activities(value)
+
+    @field_validator("applied_topic_ids")
+    @classmethod
+    def validate_applied_topic_ids(cls, value: list[int]) -> list[int]:
+        if any(topic_id < 1 for topic_id in value):
+            raise ValueError("Todos los IDs en applied_topic_ids deben ser >= 1.")
+        return list(dict.fromkeys(value))
+
+    @model_validator(mode="after")
+    def validate_times_and_transfers(self) -> SessionCreate:
+        if self.start_time.hour == self.end_time.hour and self.start_time.minute == self.end_time.minute:
+            raise ValueError("start_time y end_time no pueden ser iguales (duración > 0 min).")
+        if self.topic_id is not None and self.topic_id in self.applied_topic_ids:
+            raise ValueError("Un tema no puede enlazarse a sí mismo en applied_topic_ids.")
+        return self
+
+
+class SessionUpdate(BaseModel):
+    subject_id: int | None = Field(default=None, ge=1)
+    topic_id: int | None = Field(default=None, ge=1)
+    session_date: date | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    timer_mode: TimerMode | None = None
+    breaks_taken: int | None = Field(default=None, ge=0)
+    interruptions_count: int | None = Field(default=None, ge=0)
+    energy_level: int | None = Field(default=None, ge=1, le=5)
+    delayed_recall_check: DelayedRecallCheck | None = None
+    activities: list[ActivityType] | None = None
+    medium: StudyMedium | None = None
+    ai_delegation_level: int | None = Field(default=None, ge=0, le=3)
+    perceived_effort: PerceivedEffort | None = None
+    applied_topic_ids: list[int] | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+    experimental_modules: dict[str, Any] | None = None
+
+    @field_validator("activities")
+    @classmethod
+    def validate_activities(cls, value: list[ActivityType] | None) -> list[ActivityType] | None:
+        return _validate_activities(value) if value is not None else None
+
+    @field_validator("applied_topic_ids")
+    @classmethod
+    def validate_applied_topic_ids(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if any(topic_id < 1 for topic_id in value):
+            raise ValueError("Todos los IDs en applied_topic_ids deben ser >= 1.")
+        return list(dict.fromkeys(value))
+
+    @model_validator(mode="after")
+    def validate_times(self) -> SessionUpdate:
+        if (
+            self.start_time is not None
+            and self.end_time is not None
+            and self.start_time.hour == self.end_time.hour
+            and self.start_time.minute == self.end_time.minute
+        ):
+            raise ValueError("start_time y end_time no pueden ser iguales (duración > 0 min).")
+        return self
+
+
+class SessionPreviewRequest(BaseModel):
+    subject_id: int = Field(..., ge=1)
+    topic_id: int | None = Field(default=None, ge=1)
+    session_date: date
+    start_time: time
+    end_time: time
+    timer_mode: TimerMode
+    delayed_recall_check: DelayedRecallCheck | None = None
+    activities: list[ActivityType]
+    medium: StudyMedium
+    ai_delegation_level: int = Field(..., ge=0, le=3)
+    perceived_effort: PerceivedEffort | None = None
+    applied_topic_ids: list[int] = Field(default_factory=list)
+
+    @field_validator("activities")
+    @classmethod
+    def validate_activities(cls, value: list[ActivityType]) -> list[ActivityType]:
+        return _validate_activities(value)
+
+    @field_validator("applied_topic_ids")
+    @classmethod
+    def validate_applied_topic_ids(cls, value: list[int]) -> list[int]:
+        if any(topic_id < 1 for topic_id in value):
+            raise ValueError("Todos los IDs en applied_topic_ids deben ser >= 1.")
+        return list(dict.fromkeys(value))
+
+    @model_validator(mode="after")
+    def validate_times(self) -> SessionPreviewRequest:
+        if self.start_time.hour == self.end_time.hour and self.start_time.minute == self.end_time.minute:
+            raise ValueError("start_time y end_time no pueden ser iguales (duración > 0 min).")
+        if self.topic_id is not None and self.topic_id in self.applied_topic_ids:
+            raise ValueError("Un tema no puede enlazarse a sí mismo en applied_topic_ids.")
+        return self
+
+
+class SessionPreviewResponse(BaseModel):
+    duration_minutes: int
+    time_slot: str
+    daily_sequence_type: DailySequenceType
+    same_topic_daily_block_index: int
+    progress_layer: ProgressLayer
+    days_since_last_touch: float | None
+    was_in_optimal_window: bool
+    avatar_xp_earned: int
+    mastery_xp_earned: int
+
+
+class AppliedTopicBrief(BaseModel):
+    id: int
+    name: str
+    subject_id: int
+    subject_name: str | None = None
+
+
+class SessionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    subject_id: int
+    subject_name: str | None = None
+    subject_context: SubjectContext | None = None
+    subject_color: str | None = None
+    topic_id: int | None
+    topic_name: str | None = None
+    session_date: date
+    start_time: time
+    end_time: time
+    duration_minutes: int
+    time_slot: str
+    timer_mode: TimerMode
+    breaks_taken: int
+    interruptions_count: int
+    energy_level: int
+    delayed_recall_check: DelayedRecallCheck | None
+    days_since_last_touch: float | None
+    was_in_optimal_window: bool
+    activities: list[ActivityType]
+    medium: StudyMedium
+    ai_delegation_level: int
+    perceived_effort: PerceivedEffort
+    daily_sequence_type: DailySequenceType
+    same_topic_daily_block_index: int
+    progress_layer: ProgressLayer
+    avatar_xp_earned: int
+    mastery_xp_earned: int
+    notes: str | None
+    experimental_modules: dict[str, Any]
+    applied_topics: list[AppliedTopicBrief] = Field(default_factory=list)
+    created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Analítica del Espejo Visual (/api/analytics/summary)
+# ---------------------------------------------------------------------------
+
+
+class WeeklyConsistencySchema(BaseModel):
+    active_days_this_week: int
+    weekly_days_goal: int = 4
+    goal_met: bool
+
+
+class AvatarProgressSchema(BaseModel):
+    level: int
+    total_xp: int
+    current_level_xp: int
+    xp_for_next_level: int
+    xp_into_level: int
+    progress_pct: float
+
+
+class AnalyticsKpisSchema(BaseModel):
+    total_hours: float
+    consolidated_hours: float
+    total_sessions: int
+    brain_first_rate_pct: float | None
+    delayed_retention_rate_pct: float | None
+    weekly_consistency: WeeklyConsistencySchema
+    avatar_progress: AvatarProgressSchema
+    total_mastery_xp: int
+
+
+class HeatmapCellSchema(BaseModel):
+    energy_level: int
+    time_slot: str
+    avg_duration_minutes: float
+    flow_rate_pct: float
+    session_count: int
+
+
+class OptimalReviewTopicSchema(BaseModel):
+    topic_id: int
+    topic_name: str
+    subject_id: int
+    subject_name: str
+    subject_color: str
+    days_since_last_touch: float | None
+    stability_days: float
+    retrievability_pct: float | None
+    in_optimal_window: bool
+    mastery_tier: MasteryTier
+
+
+class FluencyVsRetentionItemSchema(BaseModel):
+    activity: ActivityType
+    fluency_rate_pct: float | None
+    delayed_retention_rate_pct: float | None
+    n_sessions: int
+    n_revisits: int
+
+
+class AiAgencyBreakdownSchema(BaseModel):
+    label: str
+    subject_id: int | None = None
+    level_0_pct: float
+    level_1_pct: float
+    level_2_pct: float
+    level_3_pct: float
+    total_minutes: int
+    session_count: int
+
+
+class WeeklyProgressLayerSchema(BaseModel):
+    iso_week: str
+    consolidado_generativo_hours: float
+    construccion_andamiaje_hours: float
+    pasivo_delegado_hours: float
+
+
+class StrategyRetentionMetricSchema(BaseModel):
+    category: str
+    delayed_retention_rate_pct: float | None
+    n_revisits: int
+    n_sessions: int
+
+
+class SequenceAndMediumSummarySchema(BaseModel):
+    by_sequence: list[StrategyRetentionMetricSchema]
+    by_medium: list[StrategyRetentionMetricSchema]
+
+
+class AnalyticsSummaryResponse(BaseModel):
+    kpis: AnalyticsKpisSchema
+    heatmap_time_energy: list[HeatmapCellSchema]
+    optimal_review_map: list[OptimalReviewTopicSchema]
+    fluency_vs_retention_by_method: list[FluencyVsRetentionItemSchema]
+    ai_agency_by_subject: list[AiAgencyBreakdownSchema]
+    ai_agency_weekly: list[AiAgencyBreakdownSchema]
+    progress_accumulation_weekly: list[WeeklyProgressLayerSchema]
+    sequence_and_medium_summary: SequenceAndMediumSummarySchema
