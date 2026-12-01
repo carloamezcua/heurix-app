@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -14,6 +17,8 @@ import app.models  # noqa: F401  # Registra modelos en Base.metadata antes de cr
 from app.config import APP_VERSION
 from app.database import Base, engine, get_db
 from app.routers import analytics, sessions, subjects, topics
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 @asynccontextmanager
@@ -33,6 +38,14 @@ app.include_router(subjects.router)
 app.include_router(topics.router)
 app.include_router(sessions.router)
 app.include_router(analytics.router)
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def serve_frontend() -> FileResponse:
+    """Sirve la interfaz principal del Espejo Analítico Visual."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/api/health")

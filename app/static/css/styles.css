@@ -1,0 +1,334 @@
+/* StudyTracker — Estilo editorial minimalista y científico limpio */
+
+:root {
+    --bg-canvas: #f7f8fa;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f1f3f7;
+    --border-hairline: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --accent-indigo: #4f46e5;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-rose: #e11d48;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-num {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tarjetas editoriales con borde fino */
+.st-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
+}
+
+.st-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid #f1f3f7;
+}
+
+.st-card-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+}
+
+.st-card-subtitle {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+/* Pestañas principales */
+.st-tab {
+    position: relative;
+    padding: 0.45rem 0.8rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-radius: 7px;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.st-tab:hover {
+    color: var(--text-primary);
+    background-color: #eef0f4;
+}
+
+.st-tab.is-active {
+    color: var(--text-primary);
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.06);
+    border: 1px solid var(--border-hairline);
+}
+
+/* Controles compactos */
+.st-input {
+    height: 2rem;
+    padding: 0 0.6rem;
+    font-size: 0.78rem;
+    color: var(--text-primary);
+    background-color: #ffffff;
+    border: 1px solid var(--border-hairline);
+    border-radius: 7px;
+    outline: none;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.st-input:focus {
+    border-color: var(--accent-indigo);
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+}
+
+.st-input-md {
+    height: 2.25rem;
+    padding: 0 0.7rem;
+    font-size: 0.83rem;
+}
+
+/* Chips táctiles de selección rápida (< 15 s) */
+.st-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.65rem;
+    font-size: 0.77rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background-color: #ffffff;
+    border: 1px solid var(--border-hairline);
+    border-radius: 7px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 120ms ease;
+}
+
+.st-chip:hover {
+    border-color: var(--border-strong);
+    background-color: #f9fafb;
+    color: var(--text-primary);
+}
+
+.st-chip.is-selected {
+    color: #3730a3;
+    background-color: #eef2ff;
+    border-color: #6366f1;
+    box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.18);
+}
+
+.st-chip.is-selected-emerald {
+    color: #065f46;
+    background-color: #ecfdf5;
+    border-color: #10b981;
+}
+
+.st-chip.is-selected-amber {
+    color: #92400e;
+    background-color: #fffbeb;
+    border-color: #f59e0b;
+}
+
+.st-chip.is-selected-rose {
+    color: #9f1239;
+    background-color: #fff1f2;
+    border-color: #f43f5e;
+}
+
+/* Matriz de Calor Circadiano (Energía 1-5 × 4 Franjas) */
+.heatmap-grid {
+    display: grid;
+    grid-template-columns: 3.1rem repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    align-items: stretch;
+}
+
+.heatmap-header {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 2px 0;
+}
+
+.heatmap-row-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 6px;
+}
+
+.heatmap-cell {
+    min-height: 2.15rem;
+    border-radius: 6px;
+    border: 1px solid rgba(17, 24, 39, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 3px;
+    line-height: 1.1;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.heatmap-cell:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(17, 24, 39, 0.08);
+    z-index: 2;
+}
+
+/* Insignias sobrias de Maestría */
+.tier-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.12rem 0.48rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    border-radius: 999px;
+    border: 1px solid transparent;
+}
+
+.tier-Sin_Iniciar {
+    background: #f3f4f6;
+    color: #6b7280;
+    border-color: #e5e7eb;
+}
+
+.tier-Bronce {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fde68a;
+}
+
+.tier-Plata {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+.tier-Oro {
+    background: #fef9c3;
+    color: #854d0e;
+    border-color: #facc15;
+}
+
+.tier-Cristal {
+    background: #ecfeff;
+    color: #155e75;
+    border-color: #67e8f9;
+}
+
+/* Modales */
+.st-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: rgba(17, 24, 39, 0.36);
+    backdrop-filter: blur(2px);
+}
+
+.st-modal-backdrop.hidden {
+    display: none;
+}
+
+.st-modal-panel {
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    box-shadow: 0 20px 40px -12px rgba(17, 24, 39, 0.18);
+}
+
+/* Contenedores de gráficas con altura compacta fija */
+.chart-wrap-md {
+    position: relative;
+    height: 215px;
+    width: 100%;
+}
+
+.chart-wrap-sm {
+    position: relative;
+    height: 195px;
+    width: 100%;
+}
+
+/* Pulso sutil para temporizador en modo Flow */
+@keyframes flowPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0);
+    }
+}
+
+.timer-flow-active {
+    animation: flowPulse 2.2s infinite;
+    border-color: #10b981 !important;
+    background-color: #ecfdf5 !important;
+}
+
+/* Toast editorial */
+.st-toast {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    background: #111827;
+    color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(17, 24, 39, 0.25);
+    animation: toastIn 160ms ease-out;
+}
+
+.st-toast.is-error {
+    background: #be123c;
+}
+
+.st-toast.is-success {
+    background: #065f46;
+}
+
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
