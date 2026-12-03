@@ -1,142 +1,191 @@
 {
   "subjects": [
     {
-      "name": "Data Mining & Knowledge Discovery",
+      "name": "Data Mining y Knowledge Discovery",
       "context": "Escuela",
       "color": "#7aa2f7",
-      "weekly_goal_hours": 5.0
+      "weekly_goal_hours": 5
     },
     {
       "name": "Deep Learning para Visión de Computadoras",
       "context": "Escuela",
       "color": "#bb9af7",
-      "weekly_goal_hours": 6.0
+      "weekly_goal_hours": 6
     },
     {
       "name": "Diseño, Visualización y Comprensión de Deep Neural Networks",
       "context": "Escuela",
       "color": "#2ac3de",
-      "weekly_goal_hours": 5.0
+      "weekly_goal_hours": 6
     },
     {
       "name": "Manejo de Grandes Volúmenes de Datos",
       "context": "Escuela",
       "color": "#ff9e64",
-      "weekly_goal_hours": 5.0
+      "weekly_goal_hours": 5
     },
     {
       "name": "Programación IV",
       "context": "Escuela",
       "color": "#9ece6a",
-      "weekly_goal_hours": 6.0
+      "weekly_goal_hours": 6
     },
     {
       "name": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
       "context": "Certificación",
       "color": "#e0af68",
-      "weekly_goal_hours": 4.0
+      "weekly_goal_hours": 4
     },
     {
       "name": "Hacking Ético y Seguridad Ofensiva",
       "context": "Certificación",
       "color": "#f7768e",
-      "weekly_goal_hours": 4.0
+      "weekly_goal_hours": 4
     },
     {
       "name": "StudyTracker App",
       "context": "Proyecto Personal",
       "color": "#73daca",
-      "weekly_goal_hours": 5.0
+      "weekly_goal_hours": 5
     },
     {
       "name": "Obsidian & PKM",
       "context": "Interés Libre",
       "color": "#c0caf5",
-      "weekly_goal_hours": 2.0
+      "weekly_goal_hours": 2
     }
   ],
   "topics": [
     {
-      "subject": "Data Mining & Knowledge Discovery",
-      "name": "Preprocesamiento y Limpieza",
+      "subject": "Data Mining y Knowledge Discovery",
+      "name": "Charter Analítico (CRISP-DM)",
       "parent_topic": null,
       "merged_aliases": [
-        "ETL Datos"
+        "Preprocesamiento y Limpieza"
       ],
       "target_exam_days_ahead": 14
     },
     {
-      "subject": "Data Mining & Knowledge Discovery",
-      "name": "Clustering (K-Means y DBSCAN)",
-      "parent_topic": "Preprocesamiento y Limpieza",
+      "subject": "Data Mining y Knowledge Discovery",
+      "name": "Data Science Cheatsheet",
+      "parent_topic": "Charter Analítico (CRISP-DM)",
       "merged_aliases": [
-        "K-Means"
+        "Apuntes DS a Mano"
       ],
       "target_exam_days_ahead": 14
     },
     {
-      "subject": "Data Mining & Knowledge Discovery",
-      "name": "Reglas de Asociación (Apriori)",
-      "parent_topic": null,
-      "merged_aliases": [],
-      "target_exam_days_ahead": 21
+      "subject": "Data Mining y Knowledge Discovery",
+      "name": "Pipeline de Indicadores (Banco Mundial)",
+      "parent_topic": "Charter Analítico (CRISP-DM)",
+      "merged_aliases": [
+        "Indicadores"
+      ],
+      "target_exam_days_ahead": 18
     },
     {
       "subject": "Deep Learning para Visión de Computadoras",
-      "name": "Convoluciones y Pooling (CNN)",
+      "name": "Arquitectura GAN",
       "parent_topic": null,
       "merged_aliases": [
-        "Redes CNN"
+        "Mesa Redonda - GANs"
       ],
       "target_exam_days_ahead": 12
     },
     {
       "subject": "Deep Learning para Visión de Computadoras",
-      "name": "Transfer Learning y ResNet",
-      "parent_topic": "Convoluciones y Pooling (CNN)",
-      "merged_aliases": [],
+      "name": "DCGAN",
+      "parent_topic": "Arquitectura GAN",
+      "merged_aliases": [
+        "Práctica DCGAN"
+      ],
       "target_exam_days_ahead": 12
     },
     {
       "subject": "Deep Learning para Visión de Computadoras",
-      "name": "Detección de Objetos (YOLO)",
-      "parent_topic": "Transfer Learning y ResNet",
+      "name": "Práctica RAG",
+      "parent_topic": null,
       "merged_aliases": [
-        "YOLO"
+        "RAG"
       ],
       "target_exam_days_ahead": 19
     },
     {
       "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "name": "Backpropagation y Gradientes",
+      "name": "MNIST y Fundamentos PyTorch",
       "parent_topic": null,
-      "merged_aliases": [],
+      "merged_aliases": [
+        "MNIST"
+      ],
       "target_exam_days_ahead": 15
     },
     {
       "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "name": "Grad-CAM y Mapas de Saliencia",
-      "parent_topic": "Backpropagation y Gradientes",
+      "name": "Examen de Práctica DNN",
+      "parent_topic": "MNIST y Fundamentos PyTorch",
       "merged_aliases": [
-        "Saliency Maps"
+        "Examen de práctica",
+        "Examen de práctica - Correcciones"
       ],
       "target_exam_days_ahead": 15
     },
     {
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "name": "Paper: Attention Is All You Need",
+      "parent_topic": "Examen de Práctica DNN",
+      "merged_aliases": [
+        "Attention Is All You Need"
+      ],
+      "target_exam_days_ahead": 15
+    },
+    {
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "name": "Transformers y Fine-Tuning",
+      "parent_topic": "Paper: Attention Is All You Need",
+      "merged_aliases": [
+        "Transformers LLMs QWEN",
+        "Fine-Tunning",
+        "Transformers"
+      ],
+      "target_exam_days_ahead": 17
+    },
+    {
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "name": "Trading Algorítmico (Proyecto)",
+      "parent_topic": "Transformers y Fine-Tuning",
+      "merged_aliases": [
+        "Trading Algorítmico"
+      ],
+      "target_exam_days_ahead": 21
+    },
+    {
       "subject": "Manejo de Grandes Volúmenes de Datos",
-      "name": "Arquitectura Spark y RDDs",
+      "name": "Escalabilidad Horizontal y Vertical",
       "parent_topic": null,
       "merged_aliases": [
-        "PySpark RDD"
+        "Escalabilidad"
       ],
       "target_exam_days_ahead": 16
     },
     {
       "subject": "Manejo de Grandes Volúmenes de Datos",
-      "name": "Particionamiento y Shuffling",
-      "parent_topic": "Arquitectura Spark y RDDs",
-      "merged_aliases": [],
+      "name": "Arquitectura Spark y Particionamiento",
+      "parent_topic": "Escalabilidad Horizontal y Vertical",
+      "merged_aliases": [
+        "PySpark RDD",
+        "Particionamiento y Shuffling"
+      ],
       "target_exam_days_ahead": 16
+    },
+    {
+      "subject": "Programación IV",
+      "name": "GPU Computing: CUDA y RAPIDS",
+      "parent_topic": null,
+      "merged_aliases": [
+        "CUDA",
+        "RAPIDS"
+      ],
+      "target_exam_days_ahead": 10
     },
     {
       "subject": "Programación IV",
@@ -209,51 +258,11 @@
   ],
   "sessions": [
     {
-      "days_ago": 41,
-      "start_time": "21:15",
-      "end_time": "22:00",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Preprocesamiento y Limpieza",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Le pedí a la IA el pipeline completo de limpieza en pandas."
-    },
-    {
-      "days_ago": 40,
-      "start_time": "23:10",
-      "end_time": "00:00",
-      "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Convoluciones y Pooling (CNN)",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Vi clase grabada y pedí resumen + código PyTorch directo."
-    },
-    {
-      "days_ago": 39,
-      "start_time": "00:30",
-      "end_time": "01:10",
-      "subject": "Manejo de Grandes Volúmenes de Datos",
-      "topic": "Arquitectura Spark y RDDs",
+      "days_ago": 46,
+      "start_time": "15:19",
+      "end_time": "15:32",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "MNIST y Fundamentos PyTorch",
       "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
       "interruptions_count": 1,
@@ -266,12 +275,433 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Lectura rápida de Spark RDDs con ejemplos generados por IA."
+      "notes": "MNIST: tenía prisa por acabarlo y entregarlo (95% delegado a IA)."
+    },
+    {
+      "days_ago": 46,
+      "start_time": "19:27",
+      "end_time": "20:15",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "MNIST y Fundamentos PyTorch",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 2,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "MNIST: segunda sesión con baja energía; delegué el código completo para entregar."
+    },
+    {
+      "days_ago": 45,
+      "start_time": "12:31",
+      "end_time": "13:22",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Charter Analítico (CRISP-DM)",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Charter Analítico (CRISP-DM): tenía prisa por terminarlo y atender otras actividades."
+    },
+    {
+      "days_ago": 45,
+      "start_time": "17:45",
+      "end_time": "18:04",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Trabajo de escribir a mano los conceptos: se nota mejor retención."
+    },
+    {
+      "days_ago": 45,
+      "start_time": "18:50",
+      "end_time": "19:11",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Apuntes a mano mejor retenidos."
+    },
+    {
+      "days_ago": 45,
+      "start_time": "21:27",
+      "end_time": "21:44",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Hay más retención porque son temas ya vistos y está escrito a mano."
+    },
+    {
+      "days_ago": 45,
+      "start_time": "22:20",
+      "end_time": "22:54",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 1,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Es bastante cansado y lento escribir a mano, más cuando llevas varias sesiones seguidas."
+    },
+    {
+      "days_ago": 44,
+      "start_time": "11:36",
+      "end_time": "11:59",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "good",
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Aunque use IA de apoyo, escribir a mano me deja mejor retención."
+    },
+    {
+      "days_ago": 44,
+      "start_time": "23:30",
+      "end_time": "23:59",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": null,
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Primera parte del examen de práctica sin IA."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "01:19",
+      "end_time": "01:50",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Hay conceptos que se mencionan y no entendí del todo; los apunté para estudiarlos después."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "02:20",
+      "end_time": "03:04",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "No esperaba hacer tantas derivadas a mano en esta parte."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "15:24",
+      "end_time": "16:42",
+      "subject": "Programación IV",
+      "topic": "GPU Computing: CUDA y RAPIDS",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva",
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 0,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "CUDA: clase y actividad breve en aula."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "19:12",
+      "end_time": "19:35",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Noté que la parte de métricas me cuesta trabajo; me confunde la matriz de confusión."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "19:45",
+      "end_time": "20:04",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "me_atore",
+      "applied_topics": [],
+      "notes": "Se me complica PyTorch porque no me acostumbré a escribir el código, solo a leerlo."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "20:15",
+      "end_time": "20:27",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Parte final del examen de práctica."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "21:27",
+      "end_time": "22:27",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Transformers y Fine-Tuning",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Transformers LLMs QWEN: tenía prisa por acabarlo y ponerme a estudiar para el examen."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "22:47",
+      "end_time": "22:54",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Correcciones del examen de práctica a mano."
+    },
+    {
+      "days_ago": 43,
+      "start_time": "23:01",
+      "end_time": "23:52",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 1,
+      "interruptions_count": 2,
+      "energy_level": 2,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Correcciones a mano: ya estaba muy cansado y tenía que entregar lo que tuviera."
+    },
+    {
+      "days_ago": 42,
+      "start_time": "12:05",
+      "end_time": "12:38",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 1,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Correcciones finales del examen de práctica; tuve que pausar para comer."
+    },
+    {
+      "days_ago": 41,
+      "start_time": "21:18",
+      "end_time": "22:02",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "Reconocimiento y Enumeración",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Práctica nocturna de Nmap y enumeración guiada con IA."
+    },
+    {
+      "days_ago": 40,
+      "start_time": "20:42",
+      "end_time": "21:24",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "IAM, Zero Trust y KMS",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Resumen rápido generado con IA sobre políticas IAM y Zero Trust."
     },
     {
       "days_ago": 39,
-      "start_time": "10:30",
-      "end_time": "10:55",
+      "start_time": "20:51",
+      "end_time": "21:55",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Arquitectura GAN",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Preparación con tutoría IA para la mesa redonda de GANs."
+    },
+    {
+      "days_ago": 38,
+      "start_time": "10:42",
+      "end_time": "11:09",
       "subject": "Programación IV",
       "topic": "FastAPI, Pydantic y REST",
       "timer_mode": "pomodoro",
@@ -286,192 +716,32 @@
       "ai_delegation_level": 2,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Mañana con sueño; seguí tutorial guiado de endpoints."
-    },
-    {
-      "days_ago": 38,
-      "start_time": "20:45",
-      "end_time": "21:35",
-      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "topic": "Backpropagation y Gradientes",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "La IA me explicó la regla de la cadena paso a paso; se sintió fácil."
+      "notes": "Mañana con sueño; seguí tutorial guiado de endpoints FastAPI."
     },
     {
       "days_ago": 37,
-      "start_time": "22:30",
-      "end_time": "23:25",
-      "subject": "Hacking Ético y Seguridad Ofensiva",
-      "topic": "Reconocimiento y Enumeración",
-      "timer_mode": "pomodoro_to_flow",
+      "start_time": "00:18",
+      "end_time": "01:02",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y Particionamiento",
+      "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
+      "interruptions_count": 1,
+      "energy_level": 3,
       "delayed_recall_check": null,
       "activities": [
-        "ejemplos_resueltos"
+        "pasiva"
       ],
       "medium": "screen_only",
-      "ai_delegation_level": 2,
+      "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Práctica nocturna de Nmap guiada con IA."
+      "notes": "Lectura rápida de Spark RDDs con ejemplos generados directo por IA."
     },
     {
       "days_ago": 36,
-      "start_time": "21:00",
-      "end_time": "21:40",
-      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
-      "topic": "IAM, Zero Trust y KMS",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Resumen generado con IA sobre Zero Trust."
-    },
-    {
-      "days_ago": 35,
-      "start_time": "00:15",
-      "end_time": "01:00",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Clustering (K-Means y DBSCAN)",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": null,
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Código de K-Means generado directo sin derivar la distancia."
-    },
-    {
-      "days_ago": 34,
-      "start_time": "21:30",
-      "end_time": "22:20",
-      "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Convoluciones y Pooling (CNN)",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "No recordé cómo calcular el tamaño de salida del kernel sin pedirlo."
-    },
-    {
-      "days_ago": 33,
-      "start_time": "23:00",
-      "end_time": "23:55",
-      "subject": "Programación IV",
-      "topic": "FastAPI, Pydantic y REST",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "ejecucion_construccion"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 2,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Armé modelos Pydantic con andamiaje guiado."
-    },
-    {
-      "days_ago": 32,
-      "start_time": "16:15",
-      "end_time": "16:45",
-      "subject": "Manejo de Grandes Volúmenes de Datos",
-      "topic": "Arquitectura Spark y RDDs",
-      "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 2,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "pasiva"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Tarde pesada; releí apuntes de transformaciones lazy."
-    },
-    {
-      "days_ago": 31,
-      "start_time": "20:00",
-      "end_time": "20:50",
-      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "topic": "Backpropagation y Gradientes",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 2,
-      "perceived_effort": "pesada",
-      "applied_topics": [],
-      "notes": "Intenté derivar un gradiente en papel; necesité guía paso a paso."
-    },
-    {
-      "days_ago": 31,
-      "start_time": "22:00",
-      "end_time": "22:45",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Preprocesamiento y Limpieza",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "ejemplos_resueltos"
-      ],
-      "medium": "screen_only",
-      "ai_delegation_level": 2,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Imputación de nulos y outliers con pistas."
-    },
-    {
-      "days_ago": 30,
-      "start_time": "00:20",
-      "end_time": "01:00",
+      "start_time": "22:14",
+      "end_time": "22:58",
       "subject": "Hacking Ético y Seguridad Ofensiva",
       "topic": "OWASP Top 10 e Inyección SQL",
       "timer_mode": "pomodoro",
@@ -486,12 +756,12 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Lectura de payloads SQLi generados con IA."
+      "notes": "Lectura de payloads SQLi generados con IA sin probar en laboratorio."
     },
     {
-      "days_ago": 29,
-      "start_time": "21:15",
-      "end_time": "22:15",
+      "days_ago": 35,
+      "start_time": "21:08",
+      "end_time": "22:12",
       "subject": "StudyTracker App",
       "topic": "Arquitectura Full-Stack y DSR",
       "timer_mode": "pomodoro_to_flow",
@@ -508,19 +778,119 @@
       "applied_topics": [
         "FastAPI, Pydantic y REST"
       ],
-      "notes": "Prototipo del backend y contenedores en la noche."
+      "notes": "Primer boceto del nuevo StudyTracker en FastAPI para migrar el tracker anterior."
     },
     {
-      "days_ago": 28,
-      "start_time": "11:00",
-      "end_time": "11:25",
-      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
-      "topic": "IAM, Zero Trust y KMS",
+      "days_ago": 34,
+      "start_time": "21:20",
+      "end_time": "22:37",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Paper: Attention Is All You Need",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 1,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Leí el paper en inglés y respondí preguntas del profesor con pistas mínimas; no acabé."
+    },
+    {
+      "days_ago": 33,
+      "start_time": "22:54",
+      "end_time": "23:48",
+      "subject": "Programación IV",
+      "topic": "FastAPI, Pydantic y REST",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejecucion_construccion"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Armé esquemas Pydantic v2 y validadores con andamiaje guiado."
+    },
+    {
+      "days_ago": 32,
+      "start_time": "17:48",
+      "end_time": "18:14",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Paper: Attention Is All You Need",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Segunda parte del cuestionario del paper con IA como tutor (extracción esforzada)."
+    },
+    {
+      "days_ago": 32,
+      "start_time": "18:46",
+      "end_time": "19:36",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Paper: Attention Is All You Need",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Tercera parte del cuestionario del paper."
+    },
+    {
+      "days_ago": 32,
+      "start_time": "22:41",
+      "end_time": "23:17",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Paper: Attention Is All You Need",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Realicé dos secciones consecutivas del cuestionario porque eran pequeñas."
+    },
+    {
+      "days_ago": 32,
+      "start_time": "23:37",
+      "end_time": "23:51",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Paper: Attention Is All You Need",
       "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
-      "interruptions_count": 2,
-      "energy_level": 2,
-      "delayed_recall_check": "forgot",
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
       "activities": [
         "pasiva"
       ],
@@ -528,95 +898,313 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Mañana con poca energía; solo lectura pasiva."
+      "notes": "Última parte de la tarea: se me acababa el tiempo y se la tuve que delegar a la IA."
     },
     {
-      "days_ago": 27,
-      "start_time": "20:30",
-      "end_time": "21:25",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Clustering (K-Means y DBSCAN)",
+      "days_ago": 31,
+      "start_time": "16:42",
+      "end_time": "17:38",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 5,
+      "energy_level": 3,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Continuación del cheatsheet a mano y en español (copiando síntesis generada por IA)."
+    },
+    {
+      "days_ago": 31,
+      "start_time": "23:22",
+      "end_time": "23:49",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Continuación nocturna del cheatsheet a mano (90% generación automática)."
+    },
+    {
+      "days_ago": 30,
+      "start_time": "00:28",
+      "end_time": "01:00",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Madrugada continuando el cheatsheet a mano con apoyo automático de IA."
+    },
+    {
+      "days_ago": 30,
+      "start_time": "13:15",
+      "end_time": "13:46",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Arquitectura GAN",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Repasamos en clase lo estudiado de tarea sobre GANs (lucha productiva sin IA)."
+    },
+    {
+      "days_ago": 30,
+      "start_time": "15:34",
+      "end_time": "15:51",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Transformers y Fine-Tuning",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
       "delayed_recall_check": "forgot",
       "activities": [
-        "ejemplos_resueltos",
-        "recuperacion_activa"
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 0,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Fine-Tuning: revisamos en clase el concepto y detalles que lo componen."
+    },
+    {
+      "days_ago": 30,
+      "start_time": "17:27",
+      "end_time": "17:45",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Escalabilidad Horizontal y Vertical",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 0,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Clase de Big Data: revisamos conceptos de escalabilidad horizontal y vertical."
+    },
+    {
+      "days_ago": 29,
+      "start_time": "18:07",
+      "end_time": "18:51",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Práctica RAG",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 0,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Práctica de RAGs en la que solo corrimos un notebook; en realidad no fue un RAG real."
+    },
+    {
+      "days_ago": 29,
+      "start_time": "23:05",
+      "end_time": "00:39",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Pipeline de Indicadores (Banco Mundial)",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 1,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Se armó un pipeline completo para analizar indicadores del Banco Mundial (100% IA por entrega)."
+    },
+    {
+      "days_ago": 28,
+      "start_time": "11:35",
+      "end_time": "12:27",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Continuación del cheatsheet a mano; costó recordar lo copiado días atrás."
+    },
+    {
+      "days_ago": 28,
+      "start_time": "13:30",
+      "end_time": "14:40",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "DCGAN",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "recuperacion_activa",
+        "ejemplos_resueltos"
       ],
       "medium": "paper_and_screen",
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Comparé K-Means vs DBSCAN en cuaderno antes de preguntar."
+      "notes": "Clase de DCGAN donde seguimos profundizando la arquitectura GAN."
     },
     {
-      "days_ago": 27,
-      "start_time": "22:30",
-      "end_time": "23:10",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Reglas de Asociación (Apriori)",
-      "timer_mode": "pomodoro",
+      "days_ago": 28,
+      "start_time": "15:32",
+      "end_time": "16:23",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Transformers y Fine-Tuning",
+      "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 4,
+      "energy_level": 3,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 1,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Transformers: realizamos una práctica guiada en Google Colab."
+    },
+    {
+      "days_ago": 28,
+      "start_time": "17:32",
+      "end_time": "18:21",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Trading Algorítmico (Proyecto)",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
       "delayed_recall_check": null,
       "activities": [
         "pasiva"
       ],
       "medium": "screen_only",
-      "ai_delegation_level": 3,
+      "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Entrelazado nocturno; pedí resumen rápido de soporte y confianza."
+      "notes": "En clase vimos Trading Algorítmico; de esto tratará el proyecto final de DNN."
     },
     {
-      "days_ago": 26,
-      "start_time": "21:00",
-      "end_time": "21:50",
-      "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Transfer Learning y ResNet",
+      "days_ago": 28,
+      "start_time": "20:23",
+      "end_time": "21:07",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
+      "interruptions_count": 1,
+      "energy_level": 3,
       "delayed_recall_check": null,
       "activities": [
         "ejemplos_resueltos"
       ],
-      "medium": "screen_only",
+      "medium": "paper_and_screen",
       "ai_delegation_level": 2,
-      "perceived_effort": "retadora",
-      "applied_topics": [
-        "Convoluciones y Pooling (CNN)"
-      ],
-      "notes": "Fine-tuning de ResNet50 con guía de arquitectura."
+      "perceived_effort": "me_atore",
+      "applied_topics": [],
+      "notes": "Continuación del cheatsheet: de repente veo cosas que no recuerdo muy bien y otras que sí."
     },
     {
-      "days_ago": 25,
-      "start_time": "00:40",
-      "end_time": "01:25",
-      "subject": "Manejo de Grandes Volúmenes de Datos",
-      "topic": "Particionamiento y Shuffling",
+      "days_ago": 28,
+      "start_time": "22:06",
+      "end_time": "23:41",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 1,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": null,
+      "activities": [
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Ya lo tenía que entregar, no lo acabé a tiempo y se registró con entrega tardía."
+    },
+    {
+      "days_ago": 27,
+      "start_time": "20:14",
+      "end_time": "20:58",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "IAM, Zero Trust y KMS",
       "timer_mode": "pomodoro",
       "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": null,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": "forgot",
       "activities": [
         "ejemplos_resueltos"
       ],
-      "medium": "screen_only",
+      "medium": "paper_and_screen",
       "ai_delegation_level": 2,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Análisis de cuellos de botella por shuffle en Spark."
+      "notes": "No recordaba la diferencia entre políticas basadas en identidad y en recursos; anoté esquema."
     },
     {
-      "days_ago": 24,
-      "start_time": "19:45",
-      "end_time": "20:35",
+      "days_ago": 26,
+      "start_time": "19:38",
+      "end_time": "20:32",
       "subject": "Programación IV",
       "topic": "Docker Compose y PostgreSQL",
       "timer_mode": "pomodoro_to_flow",
@@ -631,32 +1219,12 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Dockerfile por capas y healthchecks de Postgres."
+      "notes": "Dockerfile por capas, volumen studytracker_pgdata y healthchecks en PostgreSQL 16."
     },
     {
-      "days_ago": 23,
-      "start_time": "21:30",
-      "end_time": "22:15",
-      "subject": "Hacking Ético y Seguridad Ofensiva",
-      "topic": "Reconocimiento y Enumeración",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Práctica en laboratorio sin copiar comandos de IA."
-    },
-    {
-      "days_ago": 22,
-      "start_time": "15:30",
-      "end_time": "16:00",
+      "days_ago": 25,
+      "start_time": "16:12",
+      "end_time": "16:48",
       "subject": "Obsidian & PKM",
       "topic": "Notas Atómicas y Mapas de Contenido",
       "timer_mode": "free_stopwatch",
@@ -670,42 +1238,21 @@
       "medium": "screen_only",
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Organicé MOC de Materias 2026B en Obsidian."
-    },
-    {
-      "days_ago": 21,
-      "start_time": "22:00",
-      "end_time": "22:50",
-      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "topic": "Grad-CAM y Mapas de Saliencia",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejemplos_resueltos",
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 2,
-      "perceived_effort": "retadora",
       "applied_topics": [
-        "Convoluciones y Pooling (CNN)"
+        "Paper: Attention Is All You Need"
       ],
-      "notes": "Cómo Grad-CAM pondera mapas de activación de la última conv."
+      "notes": "Pasé el cuestionario de Attention Is All You Need a notas atómicas en Obsidian."
     },
     {
-      "days_ago": 20,
-      "start_time": "20:00",
-      "end_time": "20:55",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Preprocesamiento y Limpieza",
+      "days_ago": 24,
+      "start_time": "21:22",
+      "end_time": "22:08",
+      "subject": "Hacking Ético y Seguridad Ofensiva",
+      "topic": "Reconocimiento y Enumeración",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
-      "energy_level": 5,
+      "energy_level": 4,
       "delayed_recall_check": "effortful_ok",
       "activities": [
         "recuperacion_activa"
@@ -714,16 +1261,16 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Escribí el flujo de limpieza sin IA y luego solo verifiqué."
+      "notes": "Enumeración en laboratorio escribiendo flags de Nmap sin copiar de IA."
     },
     {
-      "days_ago": 20,
-      "start_time": "22:15",
-      "end_time": "23:00",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Reglas de Asociación (Apriori)",
+      "days_ago": 23,
+      "start_time": "00:34",
+      "end_time": "01:18",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y Particionamiento",
       "timer_mode": "pomodoro",
-      "breaks_taken": 1,
+      "breaks_taken": 0,
       "interruptions_count": 1,
       "energy_level": 4,
       "delayed_recall_check": "forgot",
@@ -732,16 +1279,139 @@
       ],
       "medium": "paper_and_screen",
       "ai_delegation_level": 2,
-      "perceived_effort": "me_atore",
+      "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Me atoré calculando lift a mano; pedí pista sin respuesta completa."
+      "notes": "Madrugada repasando transformaciones lazy y shuffles después de haberlo visto pasivo."
+    },
+    {
+      "days_ago": 22,
+      "start_time": "15:19",
+      "end_time": "16:29",
+      "subject": "Programación IV",
+      "topic": "GPU Computing: CUDA y RAPIDS",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 0,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "RAPIDS: clase y algunos ejercicios prácticos en GPU."
+    },
+    {
+      "days_ago": 22,
+      "start_time": "21:52",
+      "end_time": "22:54",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "DCGAN",
+      "timer_mode": "free_stopwatch",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "pasiva"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Práctica de DCGAN: le terminé delegando todo a la IA para entregar a tiempo."
+    },
+    {
+      "days_ago": 21,
+      "start_time": "20:16",
+      "end_time": "21:08",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "MNIST y Fundamentos PyTorch",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa",
+        "ejecucion_construccion"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Rehice el training loop de MNIST en PyTorch sin copiar código para corregir la brecha detectada en el examen."
+    },
+    {
+      "days_ago": 21,
+      "start_time": "22:04",
+      "end_time": "22:42",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Examen de Práctica DNN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Repaso entrelazado: matriz de confusión, precisión, recall y F1 explicados en cuaderno sin IA."
+    },
+    {
+      "days_ago": 20,
+      "start_time": "19:44",
+      "end_time": "20:36",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Charter Analítico (CRISP-DM)",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "generativa_elaborativa",
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Al delegarlo al 100% en octubre no recordaba las fases de CRISP-DM; reconstruí el diagrama en papel."
+    },
+    {
+      "days_ago": 20,
+      "start_time": "21:35",
+      "end_time": "22:18",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Pipeline de Indicadores (Banco Mundial)",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejemplos_resueltos",
+        "ejecucion_construccion"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Revisé línea por línea el pipeline del Banco Mundial que había delegado y reescribí agregaciones con guía."
     },
     {
       "days_ago": 19,
-      "start_time": "21:00",
-      "end_time": "21:55",
+      "start_time": "21:12",
+      "end_time": "22:08",
       "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Convoluciones y Pooling (CNN)",
+      "topic": "DCGAN",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -749,18 +1419,39 @@
       "delayed_recall_check": "forgot",
       "activities": [
         "recuperacion_activa",
-        "generativa_elaborativa"
+        "ejecucion_construccion"
       ],
       "medium": "paper_and_screen",
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Dibujé stride, padding y receptive field en papel."
+      "notes": "Efecto real de haber delegado la práctica de DCGAN: rehice generador y discriminador paso a paso."
+    },
+    {
+      "days_ago": 19,
+      "start_time": "22:50",
+      "end_time": "23:32",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Práctica RAG",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "ejecucion_construccion",
+        "generativa_elaborativa"
+      ],
+      "medium": "screen_only",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Armé un RAG real con chunking, embeddings y similitud coseno con andamiaje IA en lugar del notebook pasivo."
     },
     {
       "days_ago": 18,
-      "start_time": "00:15",
-      "end_time": "01:00",
+      "start_time": "00:22",
+      "end_time": "01:08",
       "subject": "Hacking Ético y Seguridad Ofensiva",
       "topic": "OWASP Top 10 e Inyección SQL",
       "timer_mode": "pomodoro",
@@ -775,12 +1466,12 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Laboratorio SQLi intentando payloads propios primero."
+      "notes": "Laboratorio SQLi intentando payloads propios en cuaderno antes de verificar."
     },
     {
       "days_ago": 17,
-      "start_time": "19:30",
-      "end_time": "20:20",
+      "start_time": "19:26",
+      "end_time": "20:19",
       "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
       "topic": "Seguridad en Redes VPC y WAF",
       "timer_mode": "pomodoro_to_flow",
@@ -795,12 +1486,33 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Esquema de subredes privadas, Security Groups y WAF."
+      "notes": "Esquema en papel de subredes privadas, Security Groups, NACLs y reglas WAF."
     },
     {
       "days_ago": 16,
-      "start_time": "22:00",
-      "end_time": "23:00",
+      "start_time": "17:18",
+      "end_time": "17:58",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Escalabilidad Horizontal y Vertical",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 1,
+      "energy_level": 3,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa",
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Clase de noviembre fue muy breve y pasiva; comparé scale-up vs scale-out y cuellos de botella en papel."
+    },
+    {
+      "days_ago": 16,
+      "start_time": "21:48",
+      "end_time": "22:52",
       "subject": "StudyTracker App",
       "topic": "Arquitectura Full-Stack y DSR",
       "timer_mode": "pomodoro_to_flow",
@@ -813,39 +1525,42 @@
       ],
       "medium": "screen_only",
       "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
+      "perceived_effort": "fluida",
       "applied_topics": [
         "Docker Compose y PostgreSQL",
         "IAM, Zero Trust y KMS"
       ],
-      "notes": "Aislamiento de .env y volumen PostgreSQL."
+      "notes": "Aislamiento de credenciales en .env, red interna Docker y persistencia de PostgreSQL."
     },
     {
       "days_ago": 15,
-      "start_time": "09:45",
-      "end_time": "10:15",
-      "subject": "Manejo de Grandes Volúmenes de Datos",
-      "topic": "Arquitectura Spark y RDDs",
-      "timer_mode": "pomodoro",
+      "start_time": "20:08",
+      "end_time": "20:54",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Trading Algorítmico (Proyecto)",
+      "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
-      "interruptions_count": 3,
-      "energy_level": 2,
+      "interruptions_count": 0,
+      "energy_level": 4,
       "delayed_recall_check": "forgot",
       "activities": [
-        "recuperacion_activa"
+        "ejecucion_construccion",
+        "generativa_elaborativa"
       ],
       "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "pesada",
-      "applied_topics": [],
-      "notes": "Repaso matutino corto: costó recordar DAG vs Stages."
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [
+        "Data Science Cheatsheet"
+      ],
+      "notes": "Diseño guiado del pipeline de series de tiempo y validación temporal para Trading Algorítmico."
     },
     {
-      "days_ago": 14,
-      "start_time": "21:30",
-      "end_time": "22:25",
+      "days_ago": 15,
+      "start_time": "22:18",
+      "end_time": "23:05",
       "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "topic": "Backpropagation y Gradientes",
+      "topic": "Paper: Attention Is All You Need",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -855,56 +1570,15 @@
         "recuperacion_activa"
       ],
       "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
+      "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Derivación completa en cuaderno sin mirar soluciones."
+      "notes": "Derivación en papel de Scaled Dot-Product Attention (Q, K, V) y multi-head sin consultar apuntes."
     },
     {
-      "days_ago": 13,
-      "start_time": "20:15",
-      "end_time": "21:05",
-      "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Detección de Objetos (YOLO)",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": null,
-      "activities": [
-        "ejemplos_resueltos",
-        "generativa_elaborativa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 2,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Grid cells, anchor boxes e IoU explicados con palabras propias."
-    },
-    {
-      "days_ago": 13,
-      "start_time": "22:30",
-      "end_time": "23:10",
-      "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Transfer Learning y ResNet",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "good",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Entrelazado Visión: congelar capas vs fine-tuning completo."
-    },
-    {
-      "days_ago": 12,
-      "start_time": "21:00",
-      "end_time": "21:50",
+      "days_ago": 14,
+      "start_time": "20:42",
+      "end_time": "21:34",
       "subject": "Programación IV",
       "topic": "FastAPI, Pydantic y REST",
       "timer_mode": "pomodoro_to_flow",
@@ -920,12 +1594,12 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Validadores Pydantic y códigos HTTP 409/422 sin copiar código."
+      "notes": "Validadores Pydantic, códigos HTTP 409/422 y pruebas SAVEPOINT sin copiar código."
     },
     {
-      "days_ago": 12,
-      "start_time": "23:10",
-      "end_time": "23:50",
+      "days_ago": 14,
+      "start_time": "22:36",
+      "end_time": "23:18",
       "subject": "Programación IV",
       "topic": "Docker Compose y PostgreSQL",
       "timer_mode": "pomodoro",
@@ -940,54 +1614,14 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Entrelazado Prog IV: redes internas y persistencia sin IA."
+      "notes": "Entrelazado Prog IV: redes internas, volúmenes y healthchecks de Postgres sin IA."
     },
     {
-      "days_ago": 11,
-      "start_time": "17:00",
-      "end_time": "17:35",
-      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
-      "topic": "IAM, Zero Trust y KMS",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 3,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Flashcards de KMS y políticas de mínimo privilegio."
-    },
-    {
-      "days_ago": 10,
-      "start_time": "00:30",
-      "end_time": "01:20",
-      "subject": "Manejo de Grandes Volúmenes de Datos",
-      "topic": "Particionamiento y Shuffling",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 4,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Madrugada productiva: repartition vs coalesce de memoria."
-    },
-    {
-      "days_ago": 9,
-      "start_time": "20:45",
-      "end_time": "21:35",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Clustering (K-Means y DBSCAN)",
+      "days_ago": 13,
+      "start_time": "19:52",
+      "end_time": "20:44",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "DCGAN",
       "timer_mode": "pomodoro_to_flow",
       "breaks_taken": 0,
       "interruptions_count": 0,
@@ -1000,12 +1634,112 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Auto-examen de método del codo y silueta sin IA."
+      "notes": "Convoluciones transpuestas, BatchNorm y LeakyReLU en DCGAN reconstruidos de memoria."
     },
     {
-      "days_ago": 9,
-      "start_time": "22:45",
-      "end_time": "23:20",
+      "days_ago": 13,
+      "start_time": "21:40",
+      "end_time": "22:18",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Arquitectura GAN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Entrelazado Visión: función minimax y mode collapse comparados contra DCGAN."
+    },
+    {
+      "days_ago": 12,
+      "start_time": "16:48",
+      "end_time": "17:26",
+      "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
+      "topic": "IAM, Zero Trust y KMS",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 3,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Flashcards de KMS, rotación de llaves y principio de mínimo privilegio."
+    },
+    {
+      "days_ago": 12,
+      "start_time": "23:18",
+      "end_time": "00:08",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y Particionamiento",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "DAGs, stages, repartition vs coalesce explicados en cuaderno verificando con tutor IA."
+    },
+    {
+      "days_ago": 11,
+      "start_time": "20:14",
+      "end_time": "20:50",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Charter Analítico (CRISP-DM)",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Auto-examen de fases CRISP-DM y criterios de éxito del negocio sin IA."
+    },
+    {
+      "days_ago": 11,
+      "start_time": "22:05",
+      "end_time": "22:48",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "La parte que hice con prisa el 5 de noviembre se me olvidó; la reconstruí en limpio sin IA."
+    },
+    {
+      "days_ago": 10,
+      "start_time": "22:28",
+      "end_time": "23:02",
       "subject": "Obsidian & PKM",
       "topic": "Notas Atómicas y Mapas de Contenido",
       "timer_mode": "free_stopwatch",
@@ -1020,14 +1754,35 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [
-        "Grad-CAM y Mapas de Saliencia"
+        "Arquitectura GAN"
       ],
-      "notes": "Enlacé notas de interpretabilidad DNN en mi grafo."
+      "notes": "Enlacé MOC de Visión Computacional (GANs y DCGAN) dentro de mi bóveda de Obsidian."
+    },
+    {
+      "days_ago": 9,
+      "start_time": "20:26",
+      "end_time": "21:02",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Transformers y Fine-Tuning",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa",
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 1,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Contraste entre fine-tuning completo, congelado de capas y LoRA en cuaderno sin abrir apuntes."
     },
     {
       "days_ago": 8,
-      "start_time": "21:30",
-      "end_time": "22:20",
+      "start_time": "21:18",
+      "end_time": "22:09",
       "subject": "Hacking Ético y Seguridad Ofensiva",
       "topic": "Reconocimiento y Enumeración",
       "timer_mode": "pomodoro_to_flow",
@@ -1042,52 +1797,32 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Enumeración completa en máquina de práctica sin pistas."
+      "notes": "Enumeración completa en máquina de práctica sin pistas ni IA."
     },
     {
       "days_ago": 7,
-      "start_time": "19:45",
-      "end_time": "20:30",
-      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "topic": "Grad-CAM y Mapas de Saliencia",
-      "timer_mode": "pomodoro",
-      "breaks_taken": 1,
-      "interruptions_count": 1,
-      "energy_level": 4,
-      "delayed_recall_check": "forgot",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
-      "applied_topics": [],
-      "notes": "Expliqué Grad-CAM estilo Feynman antes de verificar detalles."
-    },
-    {
-      "days_ago": 6,
-      "start_time": "21:00",
-      "end_time": "21:55",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Reglas de Asociación (Apriori)",
-      "timer_mode": "pomodoro_to_flow",
+      "start_time": "14:15",
+      "end_time": "14:47",
+      "subject": "Manejo de Grandes Volúmenes de Datos",
+      "topic": "Arquitectura Spark y Particionamiento",
+      "timer_mode": "free_stopwatch",
       "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "good",
+      "interruptions_count": 2,
+      "energy_level": 2,
+      "delayed_recall_check": "effortful_ok",
       "activities": [
-        "recuperacion_activa"
+        "pasiva"
       ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
+      "medium": "screen_only",
+      "ai_delegation_level": 3,
+      "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Cálculo de soporte, confianza y lift a mano sin IA."
+      "notes": "Tarde pesada con poco tiempo: pedí resumen rápido de broadcast joins a la IA."
     },
     {
-      "days_ago": 6,
-      "start_time": "23:15",
-      "end_time": "00:00",
+      "days_ago": 7,
+      "start_time": "22:32",
+      "end_time": "23:24",
       "subject": "StudyTracker App",
       "topic": "Arquitectura Full-Stack y DSR",
       "timer_mode": "pomodoro_to_flow",
@@ -1100,56 +1835,139 @@
       ],
       "medium": "screen_only",
       "ai_delegation_level": 1,
-      "perceived_effort": "retadora",
+      "perceived_effort": "fluida",
       "applied_topics": [
         "OWASP Top 10 e Inyección SQL"
       ],
-      "notes": "Revisión de consultas parametrizadas SQLAlchemy anti-SQLi."
+      "notes": "Auditoría de consultas parametrizadas SQLAlchemy y validación Pydantic anti-inyección."
     },
     {
-      "days_ago": 5,
-      "start_time": "20:00",
-      "end_time": "20:50",
+      "days_ago": 6,
+      "start_time": "19:48",
+      "end_time": "20:26",
       "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Detección de Objetos (YOLO)",
-      "timer_mode": "pomodoro_to_flow",
+      "topic": "Práctica RAG",
+      "timer_mode": "pomodoro",
       "breaks_taken": 0,
       "interruptions_count": 0,
       "energy_level": 5,
       "delayed_recall_check": "good",
       "activities": [
-        "recuperacion_activa"
+        "recuperacion_activa",
+        "ejecucion_construccion"
       ],
       "medium": "paper_and_screen",
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Non-Maximum Suppression y mAP sin abrir apuntes."
+      "notes": "Evaluación de recuperación top-k y chunk overlap de memoria sin depender del notebook."
+    },
+    {
+      "days_ago": 6,
+      "start_time": "22:14",
+      "end_time": "22:58",
+      "subject": "Programación IV",
+      "topic": "GPU Computing: CUDA y RAPIDS",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "forgot",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "pesada",
+      "applied_topics": [],
+      "notes": "Después de 16 días olvidé cómo mapear bloques e hilos CUDA; rehice diagramas y comparé con cuDF."
     },
     {
       "days_ago": 5,
-      "start_time": "13:30",
-      "end_time": "14:00",
+      "start_time": "17:20",
+      "end_time": "17:58",
       "subject": "Manejo de Grandes Volúmenes de Datos",
-      "topic": "Arquitectura Spark y RDDs",
-      "timer_mode": "free_stopwatch",
+      "topic": "Escalabilidad Horizontal y Vertical",
+      "timer_mode": "pomodoro",
       "breaks_taken": 0,
-      "interruptions_count": 3,
-      "energy_level": 2,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Sharding, replicación y teorema CAP esquematizados en papel sin consultar notas."
+    },
+    {
+      "days_ago": 5,
+      "start_time": "20:06",
+      "end_time": "20:54",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Pipeline de Indicadores (Banco Mundial)",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
       "delayed_recall_check": "effortful_ok",
       "activities": [
-        "pasiva"
+        "recuperacion_activa",
+        "ejecucion_construccion"
       ],
-      "medium": "screen_only",
-      "ai_delegation_level": 3,
-      "perceived_effort": "fluida",
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Recaída rápida en tarde pesada: pedí resumen directo."
+      "notes": "Reconstruí las transformaciones de limpieza y normalización de indicadores del Banco Mundial sin IA."
+    },
+    {
+      "days_ago": 5,
+      "start_time": "22:10",
+      "end_time": "22:58",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Paper: Attention Is All You Need",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "recuperacion_activa",
+        "generativa_elaborativa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Expliqué estilo Feynman el codificador-decodificador, masking causal y positional encoding sin notas."
     },
     {
       "days_ago": 4,
-      "start_time": "22:00",
-      "end_time": "22:55",
+      "start_time": "18:36",
+      "end_time": "19:18",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "Arquitectura GAN",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Repaso espaciado de GANs: pérdida adversarial y equilibrio Nash dominados sin apuntes."
+    },
+    {
+      "days_ago": 4,
+      "start_time": "20:22",
+      "end_time": "21:14",
       "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
       "topic": "Seguridad en Redes VPC y WAF",
       "timer_mode": "pomodoro_to_flow",
@@ -1164,12 +1982,12 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Diseño de arquitectura segura en papel sin IA."
+      "notes": "Diseño de arquitectura de red segura en papel (NAT Gateway, SG, WAF) sin IA."
     },
     {
       "days_ago": 4,
-      "start_time": "00:25",
-      "end_time": "01:10",
+      "start_time": "23:42",
+      "end_time": "00:28",
       "subject": "Hacking Ético y Seguridad Ofensiva",
       "topic": "OWASP Top 10 e Inyección SQL",
       "timer_mode": "pomodoro",
@@ -1184,12 +2002,32 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Mitigación y pruebas de SQLi y XSS."
+      "notes": "Mitigación de SQLi, XSS y pruebas de autorización en laboratorio."
     },
     {
       "days_ago": 3,
-      "start_time": "20:30",
-      "end_time": "21:25",
+      "start_time": "19:16",
+      "end_time": "20:04",
+      "subject": "Data Mining y Knowledge Discovery",
+      "topic": "Data Science Cheatsheet",
+      "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "fluida",
+      "applied_topics": [],
+      "notes": "Repaso espaciado previo a cierre: dominio sólido de los conceptos escritos a mano."
+    },
+    {
+      "days_ago": 3,
+      "start_time": "20:42",
+      "end_time": "21:37",
       "subject": "Programación IV",
       "topic": "Docker Compose y PostgreSQL",
       "timer_mode": "pomodoro_to_flow",
@@ -1205,16 +2043,16 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Pruebas de persistencia de volúmenes y transacciones ACID."
+      "notes": "Pruebas de persistencia de volúmenes, transacciones ACID y reinicio limpio en Docker."
     },
     {
       "days_ago": 3,
-      "start_time": "22:30",
-      "end_time": "23:15",
+      "start_time": "22:18",
+      "end_time": "23:04",
       "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
-      "topic": "Backpropagation y Gradientes",
+      "topic": "Examen de Práctica DNN",
       "timer_mode": "pomodoro",
-      "breaks_taken": 1,
+      "breaks_taken": 0,
       "interruptions_count": 0,
       "energy_level": 4,
       "delayed_recall_check": "good",
@@ -1225,15 +2063,38 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Vanishing gradients y normalización explicadas sin notas."
+      "notes": "Derivadas de backprop y métricas de clasificación resueltas limpiamente en papel sin IA."
     },
     {
       "days_ago": 2,
-      "start_time": "21:15",
-      "end_time": "22:10",
-      "subject": "Deep Learning para Visión de Computadoras",
-      "topic": "Transfer Learning y ResNet",
+      "start_time": "19:50",
+      "end_time": "20:46",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "Trading Algorítmico (Proyecto)",
       "timer_mode": "pomodoro_to_flow",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 5,
+      "delayed_recall_check": "effortful_ok",
+      "activities": [
+        "ejecucion_construccion",
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 2,
+      "perceived_effort": "retadora",
+      "applied_topics": [
+        "Transformers y Fine-Tuning"
+      ],
+      "notes": "Implementación de backtesting y atención temporal sobre velas financieras con apoyo guiado."
+    },
+    {
+      "days_ago": 2,
+      "start_time": "21:38",
+      "end_time": "22:14",
+      "subject": "Deep Learning para Visión de Computadoras",
+      "topic": "DCGAN",
+      "timer_mode": "pomodoro",
       "breaks_taken": 0,
       "interruptions_count": 0,
       "energy_level": 5,
@@ -1245,14 +2106,14 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Skip connections y bloqueo residual sin IA."
+      "notes": "Estabilización de entrenamiento DCGAN (label smoothing y balance G/D) sin IA."
     },
     {
       "days_ago": 2,
-      "start_time": "23:20",
-      "end_time": "00:00",
+      "start_time": "23:16",
+      "end_time": "23:54",
       "subject": "Manejo de Grandes Volúmenes de Datos",
-      "topic": "Particionamiento y Shuffling",
+      "topic": "Arquitectura Spark y Particionamiento",
       "timer_mode": "pomodoro",
       "breaks_taken": 0,
       "interruptions_count": 1,
@@ -1265,32 +2126,12 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Broadcast joins y optimización de particiones."
+      "notes": "Repaso activo de broadcast joins, skew y optimización de particiones."
     },
     {
       "days_ago": 1,
-      "start_time": "20:00",
-      "end_time": "20:50",
-      "subject": "Data Mining & Knowledge Discovery",
-      "topic": "Preprocesamiento y Limpieza",
-      "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
-      "interruptions_count": 0,
-      "energy_level": 5,
-      "delayed_recall_check": "effortful_ok",
-      "activities": [
-        "recuperacion_activa"
-      ],
-      "medium": "paper_and_screen",
-      "ai_delegation_level": 0,
-      "perceived_effort": "fluida",
-      "applied_topics": [],
-      "notes": "Repaso espaciado previo a examen: dominio sólido."
-    },
-    {
-      "days_ago": 1,
-      "start_time": "22:15",
-      "end_time": "23:10",
+      "start_time": "21:12",
+      "end_time": "22:08",
       "subject": "StudyTracker App",
       "topic": "Arquitectura Full-Stack y DSR",
       "timer_mode": "pomodoro_to_flow",
@@ -1306,14 +2147,34 @@
       "perceived_effort": "retadora",
       "applied_topics": [
         "FastAPI, Pydantic y REST",
-        "Grad-CAM y Mapas de Saliencia"
+        "MNIST y Fundamentos PyTorch"
       ],
-      "notes": "Espejo Analítico Visual en tema Tokyo Night."
+      "notes": "Espejo Analítico Visual en tema Tokyo Night y validación de la migración de datos reales."
+    },
+    {
+      "days_ago": 1,
+      "start_time": "23:02",
+      "end_time": "23:44",
+      "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
+      "topic": "MNIST y Fundamentos PyTorch",
+      "timer_mode": "pomodoro",
+      "breaks_taken": 0,
+      "interruptions_count": 0,
+      "energy_level": 4,
+      "delayed_recall_check": "good",
+      "activities": [
+        "recuperacion_activa"
+      ],
+      "medium": "paper_and_screen",
+      "ai_delegation_level": 0,
+      "perceived_effort": "retadora",
+      "applied_topics": [],
+      "notes": "Escribí DataLoader, forward, loss.backward y optimizer.step en PyTorch sin consultar."
     },
     {
       "days_ago": 0,
-      "start_time": "19:30",
-      "end_time": "20:15",
+      "start_time": "18:45",
+      "end_time": "19:32",
       "subject": "Programación IV",
       "topic": "FastAPI, Pydantic y REST",
       "timer_mode": "pomodoro",
@@ -1329,15 +2190,15 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Repaso final de arquitectura por capas sin IA."
+      "notes": "Repaso final de arquitectura por capas, routers y contratos OpenAPI sin IA."
     },
     {
       "days_ago": 0,
-      "start_time": "21:15",
-      "end_time": "22:05",
+      "start_time": "20:52",
+      "end_time": "21:30",
       "subject": "Ciberseguridad en la Nube: Certificaciones y Protección de Infraestructuras",
       "topic": "IAM, Zero Trust y KMS",
-      "timer_mode": "pomodoro_to_flow",
+      "timer_mode": "pomodoro",
       "breaks_taken": 0,
       "interruptions_count": 0,
       "energy_level": 5,
@@ -1349,7 +2210,7 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Simulacro nocturno de IAM y cifrado KMS: 92%."
+      "notes": "Simulacro nocturno de IAM, políticas de confianza y cifrado KMS: 92%."
     }
   ]
 }
