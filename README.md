@@ -74,7 +74,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga automáticamente un conjunto realista de muestra (**9 materias, 18 temas y 56 sesiones** a lo largo de 7 semanas). La carga es **idempotente**: reiniciar los contenedores nunca duplica filas.
+Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga automáticamente un conjunto híbrido de muestra (**9 materias, 22 temas y 96 sesiones** a lo largo de 8 semanas: **41 sesiones reales** migradas del historial anterior + **55 sesiones sintéticas calibradas** a esos patrones). La carga es **idempotente**: reiniciar los contenedores nunca duplica filas.
 
 ### 3. Abrir la aplicación
 
