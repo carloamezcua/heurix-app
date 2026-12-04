@@ -41,7 +41,7 @@ flowchart LR
         VOL[("Volumen Docker<br/>studytracker_pgdata")]
     end
 
-    USER <-->|"HTTP :8000"| UI
+    USER <-->|"HTTP :8080"| UI
     UI <-->|"fetch /api/*"| API
     API --> SCH
     API --> DOM
@@ -78,9 +78,9 @@ Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga 
 
 ### 3. Abrir la aplicación
 
-- **Interfaz Web (Espejo Analítico Visual):** `http://localhost:8000`
-- **Documentación interactiva Swagger (OpenAPI):** `http://localhost:8000/docs`
-- **Verificación de salud y PostgreSQL:** `http://localhost:8000/api/health`
+- **Interfaz Web (Espejo Analítico Visual):** `http://localhost:8080`
+- **Documentación interactiva Swagger (OpenAPI):** `http://localhost:8080/docs`
+- **Verificación de salud y PostgreSQL:** `http://localhost:8080/api/health`
 
 ---
 
