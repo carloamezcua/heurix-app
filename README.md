@@ -4,7 +4,10 @@ Aplicación web contenerizada para el registro y análisis de sesiones de estudi
 
 > **Versión estable:** **`v1.0.0`** — Fase I completada (dominio puro, esquema PostgreSQL 16, API REST completa, motor analítico, interfaz modular Tokyo Night con guías interactivas y carga inicial idempotente).
 >
-> **Video de presentación y demo en vivo:** [Ver en YouTube](https://www.youtube.com/watch?v=RKhZ4_klMK4)
+> **Entregables del proyecto:**
+> - **Video de presentación y demo en vivo:** [Ver en YouTube](https://www.youtube.com/watch?v=RKhZ4_klMK4)
+> - **Informe técnico (PDF):** [`entregables/informe/informe_studytracker.pdf`](entregables/informe/informe_studytracker.pdf)
+> - **Presentación (PDF):** [`entregables/presentacion/presentacion_studytracker.pdf`](entregables/presentacion/presentacion_studytracker.pdf)
 >
 > **Documentación del proyecto:**
 > - **Fase I (`v1.0.0` — Núcleo Analítico y Motor de Estudio):** [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md)

@@ -29,4 +29,12 @@ Thumbs.db
 # Archivos locales no pertenecientes al repositorio
 PIV - Proyecto Final.md
 context/
-entregables/
+
+# Entregables locales (solo se versionan los PDFs finales)
+entregables/*
+!entregables/informe/
+entregables/informe/*
+!entregables/informe/informe_studytracker.pdf
+!entregables/presentacion/
+entregables/presentacion/*
+!entregables/presentacion/presentacion_studytracker.pdf
