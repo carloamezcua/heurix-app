@@ -13,6 +13,7 @@ Aplicación web contenerizada para el registro y análisis de sesiones de estudi
 > - **Fase I (`v1.0.0` — Núcleo Analítico y Motor de Estudio):** [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md)
 > - **Fase II (`v2.0.0` — Gamificación Ética, Cofres, Avatar y Laboratorio):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
 > - **Fundamento Científico y Banco de Referencias:** [`docs/CONTEXTO_FUENTES.md`](docs/CONTEXTO_FUENTES.md)
+> - **Decisión de arquitectura y migración desde `study-tracker`:** [`docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`](docs/DECISION_ARQUITECTURA_Y_MIGRACION.md)
 
 ---
 
