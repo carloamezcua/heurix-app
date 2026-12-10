@@ -1,6 +1,6 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
-**Rama de trabajo:** `dev` (`../studytracker-dev`)  
+**Rama de trabajo:** `dev` (`studytracker/dev/`)  
 **Última actualización:** 2026-12-10  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
@@ -13,8 +13,8 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v1.0.1`) | `studytracker-app/` | `:8080` / `:5432` | `false` | Registro real diario (en blanco; permite usar `Proyecto Personal` como puente) |
-| **Prueba / Desarrollo** | `dev` | `studytracker-dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
+| **Uso diario (Estable)** | `main` (`v1.0.1`) | `studytracker/stable/` | `:8080` / `:5432` | `false` | Registro real diario (en blanco; permite usar `Proyecto Personal` como puente) |
+| **Prueba / Desarrollo** | `dev` | `studytracker/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
 
@@ -27,7 +27,7 @@
 
 - **Criterios de aceptación:**
   - `main` permanece intacto y con `git status` limpio.
-  - `dev` vive en `../studytracker-dev` (`git worktree`) sin `container_name` fijos en `docker-compose.yml`.
+  - `dev` vive en `studytracker/dev/` (`git worktree`) sin `container_name` fijos en `docker-compose.yml`.
   - `main` arranca en blanco (`AUTO_SEED=false`) y `dev` arranca con datos de prueba (`AUTO_SEED=true`).
 
 ---
