@@ -52,7 +52,8 @@
 
 - **Notas de alcance:**
   - Definir primero en papel: propuesta de valor, nombre candidato, tono y terminología neutra de UI.
-  - No renombrar repositorio, contenedores ni tablas internas a la mitad de `v1.1`; planear el renombrado técnico por separado (ver `HU-011`).
+  - Centralizar el nombre visible en `APP_NAME` (`app/config.py`) cuando se aplique la marca.
+  - Ejecutar el cambio técnico en capas separadas y controladas (ver `HU-011`), sin romper `v1.1`.
 
 ---
 
@@ -124,9 +125,16 @@
 
 ---
 
-### `[?]` HU-011 · Aplicación de rebranding y preparación de lanzamiento
+### `[?]` HU-011 · Aplicación de rebranding por capas y preparación de lanzamiento
 **Como** creador del producto,  
-**quiero** aplicar el nuevo nombre/identidad en la interfaz y documentación, y evaluar requisitos de producción (autenticación, multiusuario, backups) solo si se decide abrir a terceros.
+**quiero** aplicar el nuevo nombre/identidad de forma ordenada por capas y evaluar requisitos de producción solo si se abre a terceros,  
+**para** actualizar la marca comercial sin introducir regresiones ni migraciones riesgosas innecesarias.
+
+- **Estrategia por capas:**
+  1. **Capa 1 — Marca visible *(prioritaria y de bajo riesgo)*:** centralizar `APP_NAME` en `app/config.py`, actualizar `<title>`/header/siglas en `app/static/index.html`, título de FastAPI en `app/main.py`, `README.md` y documentación.
+  2. **Capa 2 — Infraestructura y repositorio *(planeada, con respaldo previo)*:** renombrar repositorio en GitHub, `COMPOSE_PROJECT_NAME`, `POSTGRES_DB` y volumen Docker si aplica.
+  3. **Capa 3 — Nombres internos de código y BD *(opcional / solo si aporta claridad real)*:** evaluar si conviene generalizar `study_sessions` / `StudySession` (`app/models.py`), `StudyMedium` (`app/domain.py`) y prefijos CSS `st-*` mediante migración controlada con Alembic, o conservarlos como nombres internos históricos.
+- **Producción / terceros *(solo si se comercializa o abre a otros usuarios)*:** autenticación, multiusuario, permisos y estrategia de respaldos.
 
 ---
 
