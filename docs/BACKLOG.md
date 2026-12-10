@@ -1,0 +1,148 @@
+# Backlog e Historias de Usuario — Evolución del Proyecto
+
+**Rama de trabajo:** `dev` (`../studytracker-dev`)  
+**Última actualización:** 2026-12-10  
+**Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
+
+> **Convención de estados:**  
+> `[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[?]` Por investigar/definir
+
+---
+
+## Entornos de trabajo acordados
+
+| Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
+|---|---|---|---|---|---|
+| **Uso diario (Estable)** | `main` (`v1.0.1`) | `studytracker-app/` | `:8080` / `:5432` | `false` | Registro real diario (en blanco; permite usar `Proyecto Personal` como puente) |
+| **Prueba / Desarrollo** | `dev` | `studytracker-dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
+
+---
+
+## Fase 0 — Cimientos, Investigación e Identidad *(Ahora)*
+
+### `[x]` HU-001 · Entorno `dev` aislado en paralelo al estable
+**Como** usuario y desarrollador del proyecto,  
+**quiero** correr una instancia de prueba aislada (`:8081`, volumen propio de PostgreSQL) separada de mi instancia estable de uso diario (`:8080`),  
+**para** experimentar y construir nuevas versiones sin riesgo de romper ni mezclar mis datos reales.
+
+- **Criterios de aceptación:**
+  - `main` permanece intacto y con `git status` limpio.
+  - `dev` vive en `../studytracker-dev` (`git worktree`) sin `container_name` fijos en `docker-compose.yml`.
+  - `main` arranca en blanco (`AUTO_SEED=false`) y `dev` arranca con datos de prueba (`AUTO_SEED=true`).
+
+---
+
+### `[~]` HU-002 · Investigación de Trabajo intelectual, Energía e IA en proyectos
+**Como** usuario que quiere descubrir patrones reales de su tiempo y energía,  
+**quiero** investigar y documentar en `docs/CONTEXTO_FUENTES_TRABAJO.md` qué preguntas quiero responder y qué indicadores tienen respaldo antes de diseñar tablas nuevas,  
+**para** evitar capturar datos inútiles o aplicar reglas de estudio que no tienen sentido en trabajo/desarrollo.
+
+- **Preguntas centrales a resolver:**
+  1. Qué indicadores miden mejor foco, trabajo profundo vs. superficial, fragmentación/interrupciones y energía en trabajo intelectual.
+  2. Qué diseño de etiquetas (libres, sugeridas o facetadas) ofrece baja fricción y alto valor analítico.
+  3. Cómo distinguir en desarrollo el **uso productivo de IA/agentes** frente a la **deuda técnica o de comprensión**, sin penalizar injustamente la productividad en la gamificación.
+- **Documento asociado:** `docs/CONTEXTO_FUENTES_TRABAJO.md`
+
+---
+
+### `[ ]` HU-003 · Rebranding e identidad comercializable
+**Como** creador del producto,  
+**quiero** explorar y definir un nuevo nombre e identidad propia que no encasille la app solo en "estudio",  
+**para** que refleje su alcance real (estudio + trabajo intelectual/proyectos) y tenga potencial comercial a futuro.
+
+- **Notas de alcance:**
+  - Definir primero en papel: propuesta de valor, nombre candidato, tono y terminología neutra de UI.
+  - No renombrar repositorio, contenedores ni tablas internas a la mitad de `v1.1`; planear el renombrado técnico por separado (ver `HU-011`).
+
+---
+
+## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(tras cerrar HU-002)*
+
+### `[ ]` HU-004 · Migraciones reales con Alembic
+**Como** desarrollador,  
+**quiero** introducir Alembic antes de agregar columnas o tablas nuevas,  
+**para** evolucionar bases de datos existentes de forma segura y reversible sin depender únicamente de `Base.metadata.create_all()`.
+
+- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`, `docs/PROPUESTA_MODO_TRABAJO_GENERAL.md`.
+
+---
+
+### `[ ]` HU-005 · Modo Trabajo por materia/proyecto (`tracking_mode = study | work`)
+**Como** usuario que registra trabajo en proyectos (p. ej. desarrollo de software en vacaciones),  
+**quiero** marcar una materia/proyecto en modo `Trabajo`,  
+**para** capturar sesiones con los indicadores definidos en `HU-002`, sin que me exija métricas de memoria/recall ni me penalice por usar agentes de IA de forma productiva.
+
+- **Dependencias:** `HU-002` (modelo de indicadores y regla de XP/IA) y `HU-004` (Alembic).
+- **Referencia previa:** `docs/PROPUESTA_MODO_TRABAJO_GENERAL.md` (Opción C).
+
+---
+
+### `[ ]` HU-006 · Sistema de Etiquetas y analítica de patrones de tiempo/energía
+**Como** usuario,  
+**quiero** etiquetar mis sesiones y filtrar el dashboard (`Estudio | Trabajo | Todo`),  
+**para** descubrir cómo se distribuyen mi tiempo, energía, flujo e interrupciones a través de proyectos y tipos de actividad.
+
+- **Dependencias:** `HU-002` y `HU-005`.
+
+---
+
+## Horizonte `v1.2` — Migración selectiva y salud del código
+
+### `[ ]` HU-007 · Importación CSV compatible desde `study-tracker` (18/20/22 columnas)
+**Como** usuario con historial en el prototipo anterior (`study-tracker`),  
+**quiero** importar mis registros CSV con vista previa, validación de errores e idempotencia,  
+**para** consolidar mis datos históricos sin duplicados y poder retirar el repositorio antiguo con seguridad.
+
+- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
+
+---
+
+### `[ ]` HU-008 · Rescate selectivo de dimensiones cognitivas y analítica
+**Como** usuario,  
+**quiero** incorporar solo las dimensiones y gráficas del prototipo anterior que sigan aportando valor real (p. ej. deuda cognitiva, modo de diseño IA en estudio, práctica bloqueada/intercalada, ayudas contextuales),  
+**para** conservar lo mejor del prototipo dejando atrás el monolito JS y el almacenamiento local CSV.
+
+- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
+
+---
+
+### `[ ]` HU-009 · Limpieza de deuda técnica y legibilidad del backend
+**Como** desarrollador que está conociendo a fondo una base originalmente vibecodeada,  
+**quiero** dividir los routers grandes (`app/routers/sessions.py` ~839 líneas y `app/routers/analytics.py` ~426 líneas) en servicios pequeños y bien probados,  
+**para** reducir la deuda técnica, facilitar la lectura y hacer más seguros los cambios futuros.
+
+- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
+
+---
+
+## Horizonte `v2.0` / Futuro — Evaluar después
+
+### `[?]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA
+**Como** usuario,  
+**quiero** reevaluar la propuesta de gamificación de `docs/GUIA_DESARROLLO_V2.md` (cofres, logros, cosméticos),  
+**para** asegurar que incentive hábitos sostenibles tanto en estudio como en trabajo sin castigar el uso inteligente de agentes de IA ni fomentar sobretrabajo.
+
+---
+
+### `[?]` HU-011 · Aplicación de rebranding y preparación de lanzamiento
+**Como** creador del producto,  
+**quiero** aplicar el nuevo nombre/identidad en la interfaz y documentación, y evaluar requisitos de producción (autenticación, multiusuario, backups) solo si se decide abrir a terceros.
+
+---
+
+## Inbox — Ideas sueltas por clasificar
+
+> Anota aquí cualquier molestia, bug, pregunta o idea rápida que surja al usar la app o leer el código. No hace falta ordenarla al momento; en cada revisión la promovemos a una HU o la descartamos.
+
+- *(Aún sin elementos nuevos — listo para capturar ideas conforme uses la app en vacaciones).*
+
+---
+
+## Registro de decisiones clave
+
+| Fecha | Decisión | Motivo |
+|---|---|---|
+| 2026-12-10 | Mantener `main` intacto (`:8080`, `AUTO_SEED=false`) y trabajar en `dev` vía `git worktree` (`:8081`, `AUTO_SEED=true`). | Poder usar la versión estable a diario sin riesgo de ensuciar ni romper datos reales. |
+| 2026-12-10 | Investigar primero (`HU-002`) antes de agregar columnas de Trabajo o Etiquetas. | Mantener el mismo rigor basado en preguntas y evidencia que en el núcleo de estudio (`CONTEXTO_FUENTES.md`). |
+| 2026-12-10 | Separar el tratamiento de IA entre Estudio (deuda cognitiva) y Desarrollo/Trabajo (productividad vs. deuda técnica/de comprensión). | Evitar que la gamificación penalice el uso legítimo y productivo de agentes de IA en proyectos. |
+| 2026-12-10 | Explorar un rebranding antes de lanzar, sin renombrar internals prematuramente. | Evitar encasillar el producto en "estudio" sin introducir refactor destructivo en `v1.1`. |
