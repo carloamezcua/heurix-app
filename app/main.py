@@ -60,6 +60,12 @@ def serve_frontend() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon() -> FileResponse:
+    """Sirve el favicon oficial de Heurix para pestañas del navegador y /docs."""
+    return FileResponse(STATIC_DIR / "img" / "heurix-favicon.png", media_type="image/png")
+
+
 @app.get("/api/health")
 def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
     """Verifica que la API esté activa y que PostgreSQL responda a SELECT 1."""

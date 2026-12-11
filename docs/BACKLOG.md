@@ -118,15 +118,12 @@
 
 ---
 
-### `[ ]` HU-012 · Lanzador de escritorio Linux (`HX` en Dock) con arranque bajo demanda (Opción B)
+### `[x]` HU-012 · Lanzador de escritorio Linux (`HX` en Dock) con arranque bajo demanda (Opción B)
 **Como** usuario diario de Heurix en Linux,  
 **quiero** contar con un icono propio (`HX`, tema Tokyo Night) en mi menú de aplicaciones y anclable al Dock que levante `heurix-app/stable/` bajo demanda,  
 **para** abrir Heurix en un clic tras reiniciar la computadora sin usar la terminal ni dejar contenedores consumiendo RAM cuando no la uso.
 
-- **Alcance previsto:**
-  - Script lanzador ligero que verifica si `heurix-app/stable/` responde en `/api/health`; si está apagado ejecuta `docker compose up -d` y espera a que la API esté lista antes de abrir `http://localhost:8080`.
-  - Icono SVG `HX` (*Tokyo Night*) y archivo `~/.local/share/applications/heurix.desktop`.
-  - Evaluar modo ventana dedicada (`--app=http://localhost:8080` en Chrome/Chromium/Brave o apertura directa en Firefox).
+- **Implementado:** Icono oficial `HX` (*Tokyo Night*, PNG con transparencia en `app/static/img/heurix-icon.png`, `heurix-favicon.png` y `heurix-desktop-icon.png`), integración de favicon (`/favicon.ico` + `<link rel="icon">`) y logo en el header de `index.html`, script lanzador bajo demanda (`scripts/desktop/heurix-launcher.sh` con verificación rápida de `/api/health`, candado `flock`, notificaciones `notify-send`, apertura en Firefox y opción `--stop` para liberar RAM) e instalador sin `sudo` (`scripts/desktop/install-desktop-launcher.sh`) con acción de clic derecho *"Detener Heurix (liberar RAM)"* en `~/.local/share/applications/heurix.desktop`.
 
 ---
 

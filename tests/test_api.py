@@ -910,3 +910,20 @@ def test_tags_crud_normalization_session_filtering_and_work_analytics_series(
     del_tag = client.delete(f"/api/tags/{t1.json()['id']}")
     assert del_tag.status_code == 204
     assert len(client.get("/api/sessions").json()) == 2
+
+
+def test_branding_favicon_and_header_icon_assets(client: TestClient) -> None:
+    """Verifica que el favicon y el icono oficial HX estén servidos correctamente."""
+    fav = client.get("/favicon.ico")
+    assert fav.status_code == 200
+    assert fav.headers["content-type"].startswith("image/png")
+    assert fav.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+    icon = client.get("/static/img/heurix-icon.png")
+    assert icon.status_code == 200
+    assert icon.headers["content-type"].startswith("image/png")
+
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "/static/img/heurix-favicon.png" in home.text
+    assert "/static/img/heurix-icon.png" in home.text
