@@ -8,8 +8,9 @@
 
 const POMODORO_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
+const APP_BRAND_NAME = "Heurix";
 const TIMER_STORAGE_KEY = "studytracker_active_timer_v1";
-const DEFAULT_DOC_TITLE = "StudyTracker — Espejo Analítico Visual";
+const DEFAULT_DOC_TITLE = "Heurix — Espejo Analítico para Estudio y Trabajo Intelectual";
 const MAX_RESTORE_GAP_SECONDS = 8 * 3600;
 
 function pad2(num) {
@@ -379,13 +380,13 @@ export class DualStudyTimer {
         if (isIdle) {
             document.title = DEFAULT_DOC_TITLE;
         } else if (this.status === "break") {
-            document.title = `${clockText} · Descanso — StudyTracker`;
+            document.title = `${clockText} · Descanso — ${APP_BRAND_NAME}`;
         } else if (this.status === "paused") {
-            document.title = `⏸ ${clockText} · StudyTracker`;
+            document.title = `⏸ ${clockText} · ${APP_BRAND_NAME}`;
         } else if (isFlow) {
-            document.title = `FLOW ${clockText} · StudyTracker`;
+            document.title = `FLOW ${clockText} · ${APP_BRAND_NAME}`;
         } else {
-            document.title = `${clockText} · StudyTracker`;
+            document.title = `${clockText} · ${APP_BRAND_NAME}`;
         }
 
         // Botones de modo

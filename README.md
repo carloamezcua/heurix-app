@@ -124,6 +124,18 @@ docker compose down && docker compose up -d
 docker compose down -v && docker compose up -d --build
 ```
 
+### Lanzador de escritorio en Linux (GNOME / Dock)
+
+Para abrir la instancia estable en un clic desde el menú de aplicaciones o el Dock (levantando los contenedores bajo demanda solo cuando están apagados):
+
+```bash
+./scripts/desktop/install-desktop-launcher.sh
+```
+
+- Instala el icono oficial `HX` en `~/.local/share/icons/hicolor/`, el script `~/.local/bin/heurix-launch` y el acceso directo `~/.local/share/applications/heurix.desktop` (sin `sudo`).
+- Incluye la acción de clic derecho **"Detener Heurix (liberar RAM)"** para ejecutar `docker compose stop` sin abrir la terminal.
+- Para desinstalar: `./scripts/desktop/install-desktop-launcher.sh --uninstall`.
+
 ---
 
 ## Estructura del repositorio
