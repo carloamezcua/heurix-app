@@ -1,6 +1,6 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
-**Rama de trabajo:** `dev` (`studytracker/dev/`)  
+**Rama de trabajo:** `dev` (`heurix-app/dev/`)  
 **Última actualización:** 2026-12-10  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
@@ -13,8 +13,8 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v1.0.1`) | `studytracker/stable/` | `:8080` / `:5432` | `false` | Registro real diario (en blanco; permite usar `Proyecto Personal` como puente) |
-| **Prueba / Desarrollo** | `dev` | `studytracker/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
+| **Uso diario (Estable)** | `main` (`v1.1.0`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario en blanco (Estudio + Trabajo + Etiquetas) |
+| **Prueba / Desarrollo** | `dev` | `heurix-app/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
 
@@ -56,7 +56,7 @@
 
 ---
 
-## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(Completado en `dev`)*
+## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(Publicado en `main` — `v1.1.0`)*
 
 ### `[x]` HU-004 · Migraciones reales con Alembic
 **Como** desarrollador,  
@@ -115,6 +115,18 @@
 **para** reducir la deuda técnica, facilitar la lectura y hacer más seguros los cambios futuros.
 
 - **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
+
+---
+
+### `[ ]` HU-012 · Lanzador de escritorio Linux (`HX` en Dock) con arranque bajo demanda (Opción B)
+**Como** usuario diario de Heurix en Linux,  
+**quiero** contar con un icono propio (`HX`, tema Tokyo Night) en mi menú de aplicaciones y anclable al Dock que levante `heurix-app/stable/` bajo demanda,  
+**para** abrir Heurix en un clic tras reiniciar la computadora sin usar la terminal ni dejar contenedores consumiendo RAM cuando no la uso.
+
+- **Alcance previsto:**
+  - Script lanzador ligero que verifica si `heurix-app/stable/` responde en `/api/health`; si está apagado ejecuta `docker compose up -d` y espera a que la API esté lista antes de abrir `http://localhost:8080`.
+  - Icono SVG `HX` (*Tokyo Night*) y archivo `~/.local/share/applications/heurix.desktop`.
+  - Evaluar modo ventana dedicada (`--app=http://localhost:8080` en Chrome/Chromium/Brave o apertura directa en Firefox).
 
 ---
 
