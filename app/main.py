@@ -13,9 +13,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-import app.models  # noqa: F401  # Registra modelos en Base.metadata antes de create_all
 from app.config import APP_VERSION
-from app.database import Base, engine, get_db
+from app.database import get_db
+from app.migrations import run_migrations
 from app.routers import analytics, sessions, subjects, topics
 from app.seed import seed_initial_data
 
@@ -24,8 +24,8 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Crea las tablas relacionales y carga datos iniciales idempotentes al arrancar."""
-    Base.metadata.create_all(bind=engine)
+    """Ejecuta migraciones Alembic y carga datos iniciales idempotentes al arrancar."""
+    run_migrations()
     seed_initial_data()
     yield
 

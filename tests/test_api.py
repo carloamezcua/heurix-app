@@ -11,15 +11,16 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.config import APP_VERSION
-from app.database import Base, engine, get_db
+from app.database import engine, get_db
 from app.main import app
+from app.migrations import run_migrations
 from app.models import SessionAppliedTopic, StudySession, Subject, Topic
 
 
 @pytest.fixture(scope="session", autouse=True)
 def ensure_schema() -> None:
-    """Garantiza que las tablas existan antes de ejecutar la suite de integración."""
-    Base.metadata.create_all(bind=engine)
+    """Garantiza que las migraciones Alembic estén aplicadas antes de la suite."""
+    run_migrations(engine)
 
 
 @pytest.fixture()

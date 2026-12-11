@@ -58,11 +58,12 @@
 
 ## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(Ahora)*
 
-### `[ ]` HU-004 · Migraciones reales con Alembic
+### `[x]` HU-004 · Migraciones reales con Alembic
 **Como** desarrollador,  
 **quiero** introducir Alembic antes de agregar columnas o tablas nuevas,  
 **para** evolucionar bases de datos existentes de forma segura y reversible sin depender únicamente de `Base.metadata.create_all()`.
 
+- **Implementado:** `alembic.ini`, `alembic/env.py`, migración base `0001_initial_schema` y `app/migrations.py` (`run_migrations()` con sellado automático `stamp` para bases v1.0 existentes + `upgrade head` al arrancar). Verificado con `alembic check` sin drift, ciclo `downgrade base → upgrade head` y 47/47 pruebas en verde.
 - **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`, `docs/PROPUESTA_MODO_TRABAJO_GENERAL.md`.
 
 ---
