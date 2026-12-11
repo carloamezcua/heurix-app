@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+
+jobs:
+  test:
+    name: Alembic & Pytest (PostgreSQL 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: studytracker
+          POSTGRES_PASSWORD: ci_password_local
+          POSTGRES_DB: studytracker_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U studytracker -d studytracker_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://studytracker:ci_password_local@127.0.0.1:5432/studytracker_db
+      AUTO_SEED: "false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify Alembic migrations and schema drift
+        run: |
+          alembic upgrade head
+          alembic check
+
+      - name: Run unit and integration tests
+        run: pytest -v
+
+      - name: Validate desktop shell scripts syntax
+        run: bash -n scripts/desktop/*.sh
