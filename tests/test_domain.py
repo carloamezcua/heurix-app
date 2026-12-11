@@ -31,6 +31,7 @@ from app.domain import (
     determine_mastery_tier,
     determine_time_slot,
     is_in_optimal_window,
+    normalize_tag_slug,
     should_prompt_recall_check,
     suggest_work_block_type,
     update_topic_memory_state,
@@ -561,3 +562,15 @@ def test_work_session_xp_protected_honesty_zero_mastery_and_daily_cap() -> None:
     )
     assert capped.avatar_xp_earned == 0
     assert capped.mastery_xp_earned == 0
+
+
+def test_normalize_tag_slug() -> None:
+    assert normalize_tag_slug("#Alembic") == "alembic"
+    assert normalize_tag_slug("  Docker Compose  ") == "docker-compose"
+    assert normalize_tag_slug("Programación_IV") == "programacion-iv"
+    assert normalize_tag_slug("  #Diseño---UX! ") == "diseno-ux"
+
+    with pytest.raises(ValueError, match="vacía"):
+        normalize_tag_slug("   ###  ")
+    with pytest.raises(ValueError, match="letra o número"):
+        normalize_tag_slug("!!!")

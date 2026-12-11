@@ -8,6 +8,8 @@ const instances = {
     dumbbell: null,
     aiAgency: null,
     progressLayers: null,
+    workFragmentation: null,
+    workSaturation: null,
 };
 
 const ACTIVITY_LABELS = {
@@ -66,16 +68,17 @@ function truncateLabel(text, maxLen = 22) {
 // 1. Mapa de Calor Circadiano (Energía 1–5 × Franja Horaria)
 // ---------------------------------------------------------------------------
 
-export function renderHeatmap(cells = []) {
+export function renderHeatmap(cells = [], trackingMode = "") {
     const container = document.getElementById("chart-heatmap-container");
     if (!container) return;
 
     if (!cells || cells.length === 0) {
         container.innerHTML =
-            '<div class="py-12 text-center text-xs text-gray-400">Registra sesiones para revelar tu mapa circadiano de energía y Flow.</div>';
+            '<div class="py-12 text-center text-xs text-gray-400">Registra sesiones para revelar tu mapa circadiano de energía y foco.</div>';
         return;
     }
 
+    const isWork = trackingMode === "work";
     const t = getThemeTokens();
     const cellMap = new Map();
     let maxAvg = 1;
@@ -113,12 +116,18 @@ export function renderHeatmap(cells = []) {
                 subColor = intensity < 0.52 ? "rgba(49,46,129,0.78)" : "rgba(224,231,255,0.9)";
             }
 
-            const tooltip = `Energía ${energy} · ${slot}\nSesiones: ${data.session_count}\nDuración media: ${data.avg_duration_minutes} min\nTasa de Flow: ${data.flow_rate_pct}%`;
+            const deltaLine =
+                data.avg_energy_delta !== null && data.avg_energy_delta !== undefined
+                    ? `\nCambio energía (ΔE): ${data.avg_energy_delta > 0 ? `+${data.avg_energy_delta}` : data.avg_energy_delta}`
+                    : "";
+            const rateLabel = isWork ? "Bloques profundos" : "Tasa de Flow";
+            const shortRateTag = isWork ? "Prof" : "Fl";
+            const tooltip = `Energía ${energy} · ${slot}\nSesiones: ${data.session_count}\nDuración media: ${data.avg_duration_minutes} min\n${rateLabel}: ${data.flow_rate_pct}%${deltaLine}`;
 
             html.push(
                 `<div class="heatmap-cell" style="background:${bg}" title="${tooltip}">` +
                     `<span class="font-mono-num text-[11px] font-semibold" style="color:${mainColor}">${Math.round(data.avg_duration_minutes)}m</span>` +
-                    `<span class="font-mono-num text-[9px]" style="color:${subColor}">${Math.round(data.flow_rate_pct)}% Fl</span>` +
+                    `<span class="font-mono-num text-[9px]" style="color:${subColor}">${Math.round(data.flow_rate_pct)}% ${shortRateTag}</span>` +
                 "</div>",
             );
         }
@@ -493,15 +502,16 @@ const brainFirstLinePlugin = {
     },
 };
 
-export function renderAiAgencyChart(rows = []) {
+export function renderAiAgencyChart(rows = [], trackingMode = "") {
     destroyChart("aiAgency");
     const canvas = document.getElementById("chart-ai-agency");
     toggleEmpty("empty-ai-agency", !rows || rows.length === 0);
     if (!canvas || !rows || rows.length === 0) return;
 
+    const isWork = trackingMode === "work";
     const t = getThemeTokens();
-    const fullLabels = rows.map((r) => r.label);
-    const shortLabels = fullLabels.map((l) => truncateLabel(l, 20));
+    const fullLabels = rows.map((r) => `${r.label} (n=${r.session_count})`);
+    const shortLabels = rows.map((r) => truncateLabel(r.label, 20));
 
     instances.aiAgency = new Chart(canvas, {
         type: "bar",
@@ -515,19 +525,19 @@ export function renderAiAgencyChart(rows = []) {
                     borderRadius: 2,
                 },
                 {
-                    label: "Nv. 1 Pistas",
+                    label: isWork ? "Nv. 1 Puntual" : "Nv. 1 Pistas",
                     data: rows.map((r) => r.level_1_pct),
                     backgroundColor: t.emerald,
                     borderRadius: 2,
                 },
                 {
-                    label: "Nv. 2 Guía",
+                    label: isWork ? "Nv. 2 Verificado" : "Nv. 2 Guía",
                     data: rows.map((r) => r.level_2_pct),
-                    backgroundColor: t.amber,
+                    backgroundColor: isWork ? t.accent : t.amber,
                     borderRadius: 2,
                 },
                 {
-                    label: "Nv. 3 Directa",
+                    label: isWork ? "Nv. 3 Opaca" : "Nv. 3 Directa",
                     data: rows.map((r) => r.level_3_pct),
                     backgroundColor: t.rose,
                     borderRadius: 2,
@@ -585,7 +595,7 @@ export function renderAiAgencyChart(rows = []) {
                 },
             },
         },
-        plugins: [brainFirstLinePlugin],
+        plugins: isWork ? [] : [brainFirstLinePlugin],
     });
 }
 
@@ -673,5 +683,288 @@ export function renderProgressLayersChart(weeks = []) {
                 },
             },
         },
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 6. Trabajo — Impacto de la Fragmentación (Barras apiladas al 100%)
+// ---------------------------------------------------------------------------
+
+export function renderWorkFragmentationChart(buckets = []) {
+    destroyChart("workFragmentation");
+    const canvas = document.getElementById("chart-work-fragmentation");
+    toggleEmpty("empty-work-fragmentation", !buckets || buckets.length === 0);
+    if (!canvas || !buckets || buckets.length === 0) return;
+
+    const t = getThemeTokens();
+    const labels = buckets.map((b) => `${b.bucket_label} (n=${b.session_count})`);
+
+    instances.workFragmentation = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: "Fluida",
+                    data: buckets.map((b) => b.fluida_pct),
+                    backgroundColor: t.emerald,
+                    borderRadius: 2,
+                },
+                {
+                    label: "Retadora",
+                    data: buckets.map((b) => b.retadora_pct),
+                    backgroundColor: t.accent,
+                    borderRadius: 2,
+                },
+                {
+                    label: "Pesada",
+                    data: buckets.map((b) => b.pesada_pct),
+                    backgroundColor: t.amber,
+                    borderRadius: 2,
+                },
+                {
+                    label: "Me atoré",
+                    data: buckets.map((b) => b.me_atore_pct),
+                    backgroundColor: t.rose,
+                    borderRadius: 2,
+                },
+            ],
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 220 },
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        boxWidth: 9,
+                        padding: 8,
+                        font: { family: FONT_FAMILY, size: 10 },
+                        color: t.label,
+                    },
+                },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
+                    bodyFont: { family: MONO_FAMILY, size: 11 },
+                    callbacks: {
+                        afterTitle: (ctx) => {
+                            const b = buckets[ctx[0].dataIndex];
+                            if (!b || b.avg_energy_delta === null || b.avg_energy_delta === undefined) {
+                                return "";
+                            }
+                            const sign = b.avg_energy_delta > 0 ? `+${b.avg_energy_delta}` : b.avg_energy_delta;
+                            return `ΔE promedio: ${sign}`;
+                        },
+                        label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x}%`,
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    stacked: true,
+                    min: 0,
+                    max: 100,
+                    ticks: {
+                        stepSize: 20,
+                        callback: (v) => `${v}%`,
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { color: t.grid },
+                },
+                y: {
+                    stacked: true,
+                    ticks: {
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.label,
+                    },
+                    grid: { display: false },
+                },
+            },
+        },
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 7. Trabajo — Curva de Saturación y Drenaje Diario (ref. 4h y 6h)
+// ---------------------------------------------------------------------------
+
+const workSaturationLinesPlugin = {
+    id: "workSaturationLines",
+    beforeDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.x || !scales.y) return;
+        const t = getThemeTokens();
+        ctx.save();
+
+        // Banda de alerta > 6h (saturación neurometabólica lPFC — Wiehler et al., 2022)
+        const x4 = scales.x.getPixelForValue(4);
+        const x6 = scales.x.getPixelForValue(6);
+        if (x6 < chartArea.right) {
+            ctx.fillStyle = "rgba(247, 118, 142, 0.08)";
+            ctx.fillRect(Math.max(x6, chartArea.left), chartArea.top, chartArea.right - Math.max(x6, chartArea.left), chartArea.height);
+        }
+
+        // Línea horizontal en ΔE = 0 (energía estable)
+        const y0 = scales.y.getPixelForValue(0);
+        if (y0 >= chartArea.top && y0 <= chartArea.bottom) {
+            ctx.strokeStyle = "rgba(169, 177, 214, 0.35)";
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(chartArea.left, y0);
+            ctx.lineTo(chartArea.right, y0);
+            ctx.stroke();
+        }
+
+        // Línea vertical en 4h (tope óptimo sostenible)
+        if (x4 >= chartArea.left && x4 <= chartArea.right) {
+            ctx.strokeStyle = t.emerald;
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(x4, chartArea.top);
+            ctx.lineTo(x4, chartArea.bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = t.emerald;
+            ctx.font = `600 9px ${MONO_FAMILY}`;
+            ctx.textAlign = "left";
+            ctx.fillText("4h tope", x4 + 3, chartArea.top + 10);
+        }
+
+        // Línea vertical en 6h (zona de saturación)
+        if (x6 >= chartArea.left && x6 <= chartArea.right) {
+            ctx.strokeStyle = t.rose;
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(x6, chartArea.top);
+            ctx.lineTo(x6, chartArea.bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = t.rose;
+            ctx.font = `600 9px ${MONO_FAMILY}`;
+            ctx.textAlign = "left";
+            ctx.fillText("6h sat.", x6 + 3, chartArea.top + 10);
+        }
+
+        ctx.restore();
+    },
+};
+
+export function renderWorkSaturationChart(days = []) {
+    destroyChart("workSaturation");
+    const canvas = document.getElementById("chart-work-saturation");
+    const valid = (days || []).filter(
+        (d) => d.avg_energy_delta !== null && d.avg_energy_delta !== undefined,
+    );
+    toggleEmpty("empty-work-saturation", valid.length === 0);
+    if (!canvas || valid.length === 0) return;
+
+    const t = getThemeTokens();
+    const maxHours = Math.max(6.5, ...valid.map((d) => d.total_work_hours + 0.5));
+
+    const points = valid.map((d) => ({
+        x: d.total_work_hours,
+        y: d.avg_energy_delta,
+        meta: d,
+    }));
+
+    const pointColors = valid.map((d) => {
+        if (d.drain_or_stuck_rate_pct >= 50 || d.avg_energy_delta <= -1.5) return t.rose;
+        if (d.drain_or_stuck_rate_pct > 0 || d.avg_energy_delta < 0) return t.amber;
+        return t.emerald;
+    });
+
+    instances.workSaturation = new Chart(canvas, {
+        type: "scatter",
+        data: {
+            datasets: [
+                {
+                    label: "Jornadas de trabajo",
+                    data: points,
+                    backgroundColor: pointColors,
+                    borderColor: "#16161e",
+                    borderWidth: 1.2,
+                    pointRadius: valid.map((d) => Math.min(9, 4.5 + d.session_count * 1.1)),
+                    pointHoverRadius: 9,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 220 },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
+                    bodyFont: { family: MONO_FAMILY, size: 11 },
+                    callbacks: {
+                        title: (ctx) => {
+                            const m = ctx[0].raw.meta;
+                            return `${m.session_date} (${m.session_count} ses.)`;
+                        },
+                        label: (ctx) => {
+                            const m = ctx.raw.meta;
+                            const sign = m.avg_energy_delta > 0 ? `+${m.avg_energy_delta}` : m.avg_energy_delta;
+                            return [
+                                `Total trabajo: ${m.total_work_hours}h (${m.deep_hours}h prof.)`,
+                                `ΔE diario promedio: ${sign}`,
+                                `Pesada / Me atoré: ${m.drain_or_stuck_rate_pct}%`,
+                            ];
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    min: 0,
+                    max: Math.ceil(maxHours),
+                    title: {
+                        display: true,
+                        text: "Horas acumuladas de trabajo en el día",
+                        font: { family: FONT_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    ticks: {
+                        stepSize: 1,
+                        callback: (v) => `${v}h`,
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { color: t.grid },
+                },
+                y: {
+                    min: -3,
+                    max: 2,
+                    title: {
+                        display: true,
+                        text: "ΔE promedio (final − inicial)",
+                        font: { family: FONT_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    ticks: {
+                        stepSize: 1,
+                        callback: (v) => (v > 0 ? `+${v}` : String(v)),
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { color: t.grid },
+                },
+            },
+        },
+        plugins: [workSaturationLinesPlugin],
     });
 }

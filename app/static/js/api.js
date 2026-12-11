@@ -150,6 +150,20 @@ export const api = {
         return `/api/sessions/export/csv${buildQueryString(filters)}`;
     },
 
+    // Etiquetas
+    listTags() {
+        return request("/api/tags");
+    },
+    createTag(payload) {
+        return request("/api/tags", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+    },
+    deleteTag(tagId) {
+        return request(`/api/tags/${tagId}`, { method: "DELETE" });
+    },
+
     // Analítica
     getAnalyticsSummary(filters = {}) {
         return request(`/api/analytics/summary${buildQueryString(filters)}`);

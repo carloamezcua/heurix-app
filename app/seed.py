@@ -37,10 +37,11 @@ from app.domain import (
     determine_mastery_tier,
     determine_time_slot,
     is_in_optimal_window,
+    normalize_tag_slug,
     suggest_work_block_type,
     update_topic_memory_state,
 )
-from app.models import SessionAppliedTopic, StudySession, Subject, Topic
+from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 
 SEED_FILE = Path(__file__).resolve().parent.parent / "data" / "seed_example.json"
 
@@ -111,6 +112,7 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
     )
 
     day_history: dict[date, list[tuple[int, int | None, int, str]]] = defaultdict(list)
+    tags_by_slug: dict[str, Tag] = {}
 
     for item in raw_sessions:
         subject = subjects_by_name[item["subject"]]
@@ -252,6 +254,16 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
         )
         db.add(session)
         db.flush()
+
+        for raw_tag in dict.fromkeys(item.get("tags", [])):
+            slug = normalize_tag_slug(raw_tag)
+            tag_obj = tags_by_slug.get(slug)
+            if tag_obj is None:
+                tag_obj = Tag(name=slug, slug=slug)
+                db.add(tag_obj)
+                db.flush()
+                tags_by_slug[slug] = tag_obj
+            db.add(SessionTag(session_id=session.id, tag_id=tag_obj.id))
 
         for applied_topic in applied_topics:
             db.add(SessionAppliedTopic(session_id=session.id, topic_id=applied_topic.id))

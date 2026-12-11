@@ -293,6 +293,11 @@ class StudySession(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    session_tags: Mapped[list[SessionTag]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class SessionAppliedTopic(Base):
@@ -310,3 +315,45 @@ class SessionAppliedTopic(Base):
 
     session: Mapped[StudySession] = relationship(back_populates="applied_topics")
     topic: Mapped[Topic] = relationship(back_populates="applied_in_sessions")
+
+
+class Tag(Base):
+    __tablename__ = "tags"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    slug: Mapped[str] = mapped_column(String(60), unique=True, nullable=False, index=True)
+    color: Mapped[str] = mapped_column(
+        String(7),
+        nullable=False,
+        default="#7aa2f7",
+        server_default=text("'#7aa2f7'"),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    session_links: Mapped[list[SessionTag]] = relationship(
+        back_populates="tag",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class SessionTag(Base):
+    __tablename__ = "session_tags"
+
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("study_sessions.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tag_id: Mapped[int] = mapped_column(
+        ForeignKey("tags.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,
+    )
+
+    session: Mapped[StudySession] = relationship(back_populates="session_tags")
+    tag: Mapped[Tag] = relationship(back_populates="session_links")

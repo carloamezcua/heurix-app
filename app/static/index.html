@@ -26,7 +26,7 @@
         };
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="/static/css/styles.css" />
+    <link rel="stylesheet" href="/static/css/styles.css?v=1.1.0" />
 </head>
 <body class="min-h-screen flex flex-col">
     <!-- BARRA SUPERIOR COMPACTA -->
@@ -146,7 +146,7 @@
         <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" aria-label="Indicadores clave">
             <article class="st-card px-3 py-2.5">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
-                    <span>Horas Consolidadas</span>
+                    <span id="kpi-hours-label">Horas Consolidadas</span>
                     <span id="kpi-consolidated-ratio" class="font-mono-num text-[10px] text-emerald-700 font-medium">0%</span>
                 </div>
                 <div class="mt-1 flex items-baseline gap-1.5">
@@ -157,23 +157,23 @@
 
             <article class="st-card px-3 py-2.5">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
-                    <span>Tasa Brain-First</span>
-                    <span class="font-mono-num text-[10px] text-gray-400">Meta ≥60%</span>
+                    <span id="kpi-agency-label">Tasa Brain-First</span>
+                    <span id="kpi-agency-target" class="font-mono-num text-[10px] text-gray-400">Meta ≥60%</span>
                 </div>
                 <div class="mt-1 flex items-baseline gap-1.5">
                     <span id="kpi-brain-first" class="font-mono-num text-lg font-semibold text-gray-900">—</span>
-                    <span class="text-[11px] text-gray-400">IA Nv. 0–1</span>
+                    <span id="kpi-agency-sub" class="text-[11px] text-gray-400">IA Nv. 0–1</span>
                 </div>
             </article>
 
             <article class="st-card px-3 py-2.5">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
-                    <span>Retención Diferida</span>
-                    <span class="font-mono-num text-[10px] text-gray-400">≥ 24h</span>
+                    <span id="kpi-third-label">Retención Diferida</span>
+                    <span id="kpi-third-tag" class="font-mono-num text-[10px] text-gray-400">≥ 24h</span>
                 </div>
                 <div class="mt-1 flex items-baseline gap-1.5">
                     <span id="kpi-delayed-retention" class="font-mono-num text-lg font-semibold text-gray-900">—</span>
-                    <span class="text-[11px] text-gray-400">evocación real</span>
+                    <span id="kpi-third-sub" class="text-[11px] text-gray-400">evocación real</span>
                 </div>
             </article>
 
@@ -190,12 +190,12 @@
 
             <article class="st-card px-3 py-2.5 col-span-2 sm:col-span-1">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
-                    <span>Maestría Acumulada</span>
+                    <span id="kpi-fifth-label">Maestría Acumulada</span>
                     <span id="kpi-total-sessions" class="font-mono-num text-[10px] text-gray-400">0 sesiones</span>
                 </div>
                 <div class="mt-1 flex items-baseline gap-1.5">
                     <span id="kpi-mastery-xp" class="font-mono-num text-lg font-semibold text-indigo-700">0 XP</span>
-                    <span class="text-[11px] text-gray-400">aprendizaje real</span>
+                    <span id="kpi-fifth-sub" class="text-[11px] text-gray-400">aprendizaje real</span>
                 </div>
             </article>
         </section>
@@ -215,6 +215,12 @@
             </nav>
 
             <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Filtro global de modo: Todo | Estudio | Trabajo -->
+                <div id="filter-mode-group" class="inline-flex rounded-lg bg-white border border-gray-200 p-0.5 text-xs" role="group" aria-label="Filtrar por modo">
+                    <button type="button" data-mode-filter="" class="px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white transition">Todo</button>
+                    <button type="button" data-mode-filter="study" class="px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition">Estudio</button>
+                    <button type="button" data-mode-filter="work" class="px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition">Trabajo</button>
+                </div>
                 <select id="filter-context" class="st-input" aria-label="Filtrar por contexto">
                     <option value="">Todos los contextos</option>
                     <option value="Escuela">Escuela</option>
@@ -223,8 +229,11 @@
                     <option value="Trabajo">Trabajo</option>
                     <option value="Interés Libre">Interés Libre</option>
                 </select>
-                <select id="filter-subject" class="st-input max-w-[170px]" aria-label="Filtrar por materia o proyecto">
+                <select id="filter-subject" class="st-input max-w-[165px]" aria-label="Filtrar por materia o proyecto">
                     <option value="">Todos los espacios</option>
+                </select>
+                <select id="filter-tag" class="st-input max-w-[140px]" aria-label="Filtrar por etiqueta">
+                    <option value="">Todas las #etiquetas</option>
                 </select>
                 <input id="filter-date-from" type="date" class="st-input font-mono-num" aria-label="Fecha desde" />
                 <input id="filter-date-to" type="date" class="st-input font-mono-num" aria-label="Fecha hasta" />
@@ -234,10 +243,57 @@
             </div>
         </section>
 
-        <!-- ==================== PESTAÑA 1: DASHBOARD (5 GRÁFICAS MUNZNER) ==================== -->
+        <!-- ==================== PESTAÑA 1: DASHBOARD (ESTUDIO + TRABAJO SIN DUPLICACIÓN) ==================== -->
         <section id="view-dashboard" class="space-y-3">
-            <!-- Fila 1: Mapa Ventana Óptima (7 cols) + Dumbbell Fluidez vs Retención (5 cols) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <!-- Fila Trabajo (2 gráficas NUEVAS dedicadas a Trabajo; visibles en Trabajo y Todo) -->
+            <div id="dashboard-work-row" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <article class="st-card lg:col-span-6 flex flex-col">
+                    <div class="st-card-header">
+                        <div>
+                            <h2 class="st-card-title">Impacto de la Fragmentación (Trabajo)</h2>
+                            <p class="st-card-subtitle">Interrupciones (0 · 1–2 · 3+) × Sensación al cierre · barras al 100%</p>
+                        </div>
+                        <button type="button" class="st-help-btn" data-toggle-guide="guide-work-frag" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Impacto de Fragmentación">?</button>
+                    </div>
+                    <div id="guide-work-frag" class="st-chart-guide hidden">
+                        <strong>Cómo leerla:</strong> compara cómo cierras tus sesiones de trabajo según cuántas interrupciones sufriste (<strong>0</strong>, <strong>1–2</strong> o <strong>3+</strong>). Si el verde (<em>Fluida</em>) cae y crecen el ámbar/rojo (<em>Pesada / Me atoré</em>) al aumentar interrupciones, cuantifica el costo real del <em>context switching</em> (Parnin &amp; Rugaber; Mark et al.).
+                    </div>
+                    <div class="p-3 flex-1">
+                        <div class="chart-wrap-sm">
+                            <canvas id="chart-work-fragmentation"></canvas>
+                            <div id="empty-work-fragmentation" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400">
+                                Registra sesiones en modo Trabajo para analizar el impacto de interrupciones.
+                            </div>
+                        </div>
+                    </div>
+                    <div id="insight-work-fragmentation" class="st-insight-bar hidden"></div>
+                </article>
+
+                <article class="st-card lg:col-span-6 flex flex-col">
+                    <div class="st-card-header">
+                        <div>
+                            <h2 class="st-card-title">Curva de Saturación y Drenaje Diario</h2>
+                            <p class="st-card-subtitle">Horas acumuladas de trabajo × ΔE promedio · referencias en 4h y 6h</p>
+                        </div>
+                        <button type="button" class="st-help-btn" data-toggle-guide="guide-work-sat" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Curva de Saturación">?</button>
+                    </div>
+                    <div id="guide-work-sat" class="st-chart-guide hidden">
+                        <strong>Cómo leerla:</strong> cada punto es un día de trabajo. El eje horizontal muestra tus <strong>horas acumuladas</strong> (con líneas de referencia en <strong>4 h</strong> —tope sostenible— y <strong>6 h</strong> —saturación prefrontal, Wiehler et al., 2022—). El eje vertical muestra tu <strong>ΔE promedio</strong> (debajo de 0 = drenaje energético). Puntos rojos indican días con ≥50% de bloques <em>Pesados / Me atoré</em>.
+                    </div>
+                    <div class="p-3 flex-1">
+                        <div class="chart-wrap-sm">
+                            <canvas id="chart-work-saturation"></canvas>
+                            <div id="empty-work-saturation" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400 text-center px-4">
+                                Captura energía final en tus sesiones de Trabajo para revelar tu curva de saturación diaria.
+                            </div>
+                        </div>
+                    </div>
+                    <div id="insight-work-saturation" class="st-insight-bar hidden"></div>
+                </article>
+            </div>
+
+            <!-- Fila Estudio 1: Mapa Ventana Óptima (7 cols) + Dumbbell Fluidez vs Retención (5 cols) -->
+            <div id="dashboard-study-row" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
                 <article class="st-card lg:col-span-7 flex flex-col">
                     <div class="st-card-header">
                         <div>
@@ -288,18 +344,18 @@
                 </article>
             </div>
 
-            <!-- Fila 2: Heatmap Circadiano (4 cols) + Agencia IA (4 cols) + Capas Progreso (4 cols) -->
+            <!-- Fila 2: Heatmap Circadiano + Agencia IA (compartidas) + Capas Progreso (solo Estudio) -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                <article class="st-card lg:col-span-4 flex flex-col">
+                <article id="card-heatmap" class="st-card lg:col-span-4 flex flex-col">
                     <div class="st-card-header">
                         <div>
                             <h2 class="st-card-title">Mapa Circadiano: Energía × Franja</h2>
-                            <p class="st-card-subtitle">Luminancia = duración media · etiqueta inferior = % Flow</p>
+                            <p id="subtitle-heatmap" class="st-card-subtitle">Luminancia = duración media · etiqueta inferior = % Flow</p>
                         </div>
                         <button type="button" class="st-help-btn" data-toggle-guide="guide-heatmap" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Mapa Circadiano">?</button>
                     </div>
                     <div id="guide-heatmap" class="st-chart-guide hidden">
-                        <strong>Cómo leerla:</strong> cruza tu energía inicial (<strong>E1</strong> agotado a <strong>E5</strong> despejado) con la franja horaria. Cuanto más iluminada la celda, más largos son tus bloques; <strong>% Fl</strong> indica con qué frecuencia pasas de Pomodoro a Flow. Te revela tu cronotipo real (ej. si rindes mejor en Noche/Madrugada que en Mañana).
+                        <strong>Cómo leerla:</strong> cruza tu energía inicial (<strong>E1</strong> agotado a <strong>E5</strong> despejado) con la franja horaria. Cuanto más iluminada la celda, más largos son tus bloques; en Estudio muestra <strong>% Fl</strong> (Flow) y en Trabajo muestra <strong>% Prof</strong> (bloques profundos) y <strong>ΔE</strong> en el tooltip.
                     </div>
                     <div class="p-3 flex-1 flex flex-col justify-center">
                         <div id="chart-heatmap-container"></div>
@@ -307,16 +363,16 @@
                     <div id="insight-heatmap" class="st-insight-bar hidden"></div>
                 </article>
 
-                <article class="st-card lg:col-span-4 flex flex-col">
+                <article id="card-ai-agency" class="st-card lg:col-span-4 flex flex-col">
                     <div class="st-card-header">
                         <div>
                             <h2 class="st-card-title">Radiografía de Agencia e IA</h2>
-                            <p class="st-card-subtitle">Proporción de tiempo en Niveles 0–3 · línea en 60% Brain-First</p>
+                            <p id="subtitle-ai-agency" class="st-card-subtitle">Proporción de tiempo en Niveles 0–3 · línea en 60% Brain-First</p>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <div class="inline-flex rounded-md bg-gray-100 p-0.5 text-[11px] border border-gray-200">
                                 <button type="button" id="ai-view-subject" class="px-2 py-0.5 rounded font-medium bg-white text-gray-900 shadow-2xs">
-                                    Materia
+                                    Espacio
                                 </button>
                                 <button type="button" id="ai-view-weekly" class="px-2 py-0.5 rounded font-medium text-gray-500 hover:text-gray-900">
                                     Semanal
@@ -326,7 +382,7 @@
                         </div>
                     </div>
                     <div id="guide-ai" class="st-chart-guide hidden">
-                        <strong>Cómo leerla:</strong> cada barra suma 100% de tu tiempo. <strong>Turquesa/Verde (Nv. 0–1)</strong> = trabajo autónomo y <em>Brain-First</em>; <strong>Ámbar (Nv. 2)</strong> = guía; <strong>Rojo (Nv. 3)</strong> = delegación directa. La línea punteada en <strong>60%</strong> es tu meta mínima de verde; cambia a <strong>Semanal</strong> para ver si estás reduciendo tu dependencia de IA con el tiempo.
+                        <strong>Cómo leerla:</strong> cada barra suma 100% de tu tiempo. En <strong>Estudio</strong>: verde (Nv. 0–1) es <em>Brain-First</em> (meta ≥60%). En <strong>Trabajo</strong>: turquesa/verde/azul (Nv. 0–2) representan trabajo autónomo o con <em>Agente verificado</em>; solo el rojo (Nv. 3) indica <em>Delegación opaca</em> sin revisión profunda.
                     </div>
                     <div class="p-3 flex-1">
                         <div class="chart-wrap-sm">
@@ -339,7 +395,7 @@
                     <div id="insight-ai" class="st-insight-bar hidden"></div>
                 </article>
 
-                <article class="st-card lg:col-span-4 flex flex-col">
+                <article id="card-progress-layers" class="st-card lg:col-span-4 flex flex-col">
                     <div class="st-card-header">
                         <div>
                             <h2 class="st-card-title">Volumen Bruto vs. Consolidado</h2>
@@ -362,8 +418,8 @@
                 </article>
             </div>
 
-            <!-- Fila 3: Franja compacta de evidencia por Secuencia y Soporte -->
-            <article class="st-card overflow-hidden">
+            <!-- Fila 3: Franja compacta de evidencia por Secuencia y Soporte (solo Estudio) -->
+            <article id="card-strategy-summary" class="st-card overflow-hidden">
                 <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                         <div>
@@ -709,6 +765,25 @@
                     </div>
                 </div>
 
+                <!-- Etiquetas libres transversales (#tags) — baja fricción con autocompletado -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-medium text-gray-700" for="sess-tag-input">Etiquetas libres opcionales (#tags)</label>
+                        <span id="sess-tags-hint" class="font-mono-num text-[11px] text-gray-400">0 / 5 · sugerido ≤3</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <div id="sess-selected-tags" class="flex flex-wrap items-center gap-1"></div>
+                        <div class="flex items-center gap-1 flex-1 min-w-[160px]">
+                            <input id="sess-tag-input" type="text" list="tags-datalist" maxlength="50" placeholder="Escribe #etiqueta y presiona Enter..." class="st-input flex-1" />
+                            <datalist id="tags-datalist"></datalist>
+                            <button type="button" id="btn-add-sess-tag" class="px-2.5 h-8 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                                + Añadir
+                            </button>
+                        </div>
+                    </div>
+                    <div id="sess-suggested-tags" class="flex flex-wrap gap-1"></div>
+                </div>
+
                 <!-- Acordeón discreto: Transferencia Aplicada (chips) + Notas -->
                 <details id="sess-optional-details" class="st-details">
                     <summary>
@@ -877,6 +952,6 @@
     <!-- TOASTS -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
 
-    <script type="module" src="/static/js/app.js"></script>
+    <script type="module" src="/static/js/app.js?v=1.1.0"></script>
 </body>
 </html>

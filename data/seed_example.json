@@ -369,7 +369,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "MNIST: tenía prisa por acabarlo y entregarlo (95% delegado a IA)."
+      "notes": "MNIST: tenía prisa por acabarlo y entregarlo (95% delegado a IA).",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 46,
@@ -389,7 +392,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "MNIST: segunda sesión con baja energía; delegué el código completo para entregar."
+      "notes": "MNIST: segunda sesión con baja energía; delegué el código completo para entregar.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 45,
@@ -529,7 +535,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Primera parte del examen de práctica sin IA."
+      "notes": "Primera parte del examen de práctica sin IA.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -549,7 +558,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Hay conceptos que se mencionan y no entendí del todo; los apunté para estudiarlos después."
+      "notes": "Hay conceptos que se mencionan y no entendí del todo; los apunté para estudiarlos después.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -569,7 +581,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "No esperaba hacer tantas derivadas a mano en esta parte."
+      "notes": "No esperaba hacer tantas derivadas a mano en esta parte.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -610,7 +625,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Noté que la parte de métricas me cuesta trabajo; me confunde la matriz de confusión."
+      "notes": "Noté que la parte de métricas me cuesta trabajo; me confunde la matriz de confusión.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -630,7 +648,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "me_atore",
       "applied_topics": [],
-      "notes": "Se me complica PyTorch porque no me acostumbré a escribir el código, solo a leerlo."
+      "notes": "Se me complica PyTorch porque no me acostumbré a escribir el código, solo a leerlo.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -650,7 +671,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Parte final del examen de práctica."
+      "notes": "Parte final del examen de práctica.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -670,7 +694,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Transformers LLMs QWEN: tenía prisa por acabarlo y ponerme a estudiar para el examen."
+      "notes": "Transformers LLMs QWEN: tenía prisa por acabarlo y ponerme a estudiar para el examen.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -690,7 +717,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Correcciones del examen de práctica a mano."
+      "notes": "Correcciones del examen de práctica a mano.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 43,
@@ -710,7 +740,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Correcciones a mano: ya estaba muy cansado y tenía que entregar lo que tuviera."
+      "notes": "Correcciones a mano: ya estaba muy cansado y tenía que entregar lo que tuviera.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 42,
@@ -730,7 +763,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Correcciones finales del examen de práctica; tuve que pausar para comer."
+      "notes": "Correcciones finales del examen de práctica; tuve que pausar para comer.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 41,
@@ -750,7 +786,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Práctica nocturna de Nmap y enumeración guiada con IA."
+      "notes": "Práctica nocturna de Nmap y enumeración guiada con IA.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 40,
@@ -770,7 +809,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Resumen rápido generado con IA sobre políticas IAM y Zero Trust."
+      "notes": "Resumen rápido generado con IA sobre políticas IAM y Zero Trust.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 39,
@@ -790,7 +832,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Preparación con tutoría IA para la mesa redonda de GANs."
+      "notes": "Preparación con tutoría IA para la mesa redonda de GANs.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 38,
@@ -810,7 +855,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Mañana con sueño; seguí tutorial guiado de endpoints FastAPI."
+      "notes": "Mañana con sueño; seguí tutorial guiado de endpoints FastAPI.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 37,
@@ -850,7 +898,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Lectura de payloads SQLi generados con IA sin probar en laboratorio."
+      "notes": "Lectura de payloads SQLi generados con IA sin probar en laboratorio.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 35,
@@ -872,7 +923,10 @@
       "applied_topics": [
         "FastAPI, Pydantic y REST"
       ],
-      "notes": "Primer boceto del nuevo StudyTracker en FastAPI para migrar el tracker anterior."
+      "notes": "Primer boceto del nuevo StudyTracker en FastAPI para migrar el tracker anterior.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 34,
@@ -892,7 +946,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Leí el paper en inglés y respondí preguntas del profesor con pistas mínimas; no acabé."
+      "notes": "Leí el paper en inglés y respondí preguntas del profesor con pistas mínimas; no acabé.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 33,
@@ -912,7 +969,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Armé esquemas Pydantic v2 y validadores con andamiaje guiado."
+      "notes": "Armé esquemas Pydantic v2 y validadores con andamiaje guiado.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 32,
@@ -932,7 +992,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Segunda parte del cuestionario del paper con IA como tutor (extracción esforzada)."
+      "notes": "Segunda parte del cuestionario del paper con IA como tutor (extracción esforzada).",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 32,
@@ -952,7 +1015,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Tercera parte del cuestionario del paper."
+      "notes": "Tercera parte del cuestionario del paper.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 32,
@@ -972,7 +1038,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Realicé dos secciones consecutivas del cuestionario porque eran pequeñas."
+      "notes": "Realicé dos secciones consecutivas del cuestionario porque eran pequeñas.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 32,
@@ -992,7 +1061,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Última parte de la tarea: se me acababa el tiempo y se la tuve que delegar a la IA."
+      "notes": "Última parte de la tarea: se me acababa el tiempo y se la tuve que delegar a la IA.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 31,
@@ -1072,7 +1144,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Repasamos en clase lo estudiado de tarea sobre GANs (lucha productiva sin IA)."
+      "notes": "Repasamos en clase lo estudiado de tarea sobre GANs (lucha productiva sin IA).",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 30,
@@ -1092,7 +1167,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Fine-Tuning: revisamos en clase el concepto y detalles que lo componen."
+      "notes": "Fine-Tuning: revisamos en clase el concepto y detalles que lo componen.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 30,
@@ -1132,7 +1210,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Práctica de RAGs en la que solo corrimos un notebook; en realidad no fue un RAG real."
+      "notes": "Práctica de RAGs en la que solo corrimos un notebook; en realidad no fue un RAG real.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 29,
@@ -1193,7 +1274,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Clase de DCGAN donde seguimos profundizando la arquitectura GAN."
+      "notes": "Clase de DCGAN donde seguimos profundizando la arquitectura GAN.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 28,
@@ -1213,7 +1297,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Transformers: realizamos una práctica guiada en Google Colab."
+      "notes": "Transformers: realizamos una práctica guiada en Google Colab.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 28,
@@ -1233,7 +1320,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "En clase vimos Trading Algorítmico; de esto tratará el proyecto final de DNN."
+      "notes": "En clase vimos Trading Algorítmico; de esto tratará el proyecto final de DNN.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 28,
@@ -1293,7 +1383,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "No recordaba la diferencia entre políticas basadas en identidad y en recursos; anoté esquema."
+      "notes": "No recordaba la diferencia entre políticas basadas en identidad y en recursos; anoté esquema.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 26,
@@ -1335,7 +1428,10 @@
       "applied_topics": [
         "Paper: Attention Is All You Need"
       ],
-      "notes": "Pasé el cuestionario de Attention Is All You Need a notas atómicas en Obsidian."
+      "notes": "Pasé el cuestionario de Attention Is All You Need a notas atómicas en Obsidian.",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 24,
@@ -1355,7 +1451,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Enumeración en laboratorio escribiendo flags de Nmap sin copiar de IA."
+      "notes": "Enumeración en laboratorio escribiendo flags de Nmap sin copiar de IA.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 23,
@@ -1415,7 +1514,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Práctica de DCGAN: le terminé delegando todo a la IA para entregar a tiempo."
+      "notes": "Práctica de DCGAN: le terminé delegando todo a la IA para entregar a tiempo.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 21,
@@ -1436,7 +1538,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Rehice el training loop de MNIST en PyTorch sin copiar código para corregir la brecha detectada en el examen."
+      "notes": "Rehice el training loop de MNIST en PyTorch sin copiar código para corregir la brecha detectada en el examen.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 21,
@@ -1456,7 +1561,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Repaso entrelazado: matriz de confusión, precisión, recall y F1 explicados en cuaderno sin IA."
+      "notes": "Repaso entrelazado: matriz de confusión, precisión, recall y F1 explicados en cuaderno sin IA.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 20,
@@ -1519,7 +1627,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Efecto real de haber delegado la práctica de DCGAN: rehice generador y discriminador paso a paso."
+      "notes": "Efecto real de haber delegado la práctica de DCGAN: rehice generador y discriminador paso a paso.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 19,
@@ -1540,7 +1651,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Armé un RAG real con chunking, embeddings y similitud coseno con andamiaje IA en lugar del notebook pasivo."
+      "notes": "Armé un RAG real con chunking, embeddings y similitud coseno con andamiaje IA en lugar del notebook pasivo.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 18,
@@ -1560,7 +1674,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Laboratorio SQLi intentando payloads propios en cuaderno antes de verificar."
+      "notes": "Laboratorio SQLi intentando payloads propios en cuaderno antes de verificar.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 17,
@@ -1580,7 +1697,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Esquema en papel de subredes privadas, Security Groups, NACLs y reglas WAF."
+      "notes": "Esquema en papel de subredes privadas, Security Groups, NACLs y reglas WAF.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 16,
@@ -1624,7 +1744,10 @@
         "Docker Compose y PostgreSQL",
         "IAM, Zero Trust y KMS"
       ],
-      "notes": "Aislamiento de credenciales en .env, red interna Docker y persistencia de PostgreSQL."
+      "notes": "Aislamiento de credenciales en .env, red interna Docker y persistencia de PostgreSQL.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 15,
@@ -1647,7 +1770,10 @@
       "applied_topics": [
         "Data Science Cheatsheet"
       ],
-      "notes": "Diseño guiado del pipeline de series de tiempo y validación temporal para Trading Algorítmico."
+      "notes": "Diseño guiado del pipeline de series de tiempo y validación temporal para Trading Algorítmico.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 15,
@@ -1667,7 +1793,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Derivación en papel de Scaled Dot-Product Attention (Q, K, V) y multi-head sin consultar apuntes."
+      "notes": "Derivación en papel de Scaled Dot-Product Attention (Q, K, V) y multi-head sin consultar apuntes.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 14,
@@ -1688,7 +1817,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Validadores Pydantic, códigos HTTP 409/422 y pruebas SAVEPOINT sin copiar código."
+      "notes": "Validadores Pydantic, códigos HTTP 409/422 y pruebas SAVEPOINT sin copiar código.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 14,
@@ -1728,7 +1860,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Convoluciones transpuestas, BatchNorm y LeakyReLU en DCGAN reconstruidos de memoria."
+      "notes": "Convoluciones transpuestas, BatchNorm y LeakyReLU en DCGAN reconstruidos de memoria.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 13,
@@ -1748,7 +1883,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Entrelazado Visión: función minimax y mode collapse comparados contra DCGAN."
+      "notes": "Entrelazado Visión: función minimax y mode collapse comparados contra DCGAN.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 12,
@@ -1768,7 +1906,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Flashcards de KMS, rotación de llaves y principio de mínimo privilegio."
+      "notes": "Flashcards de KMS, rotación de llaves y principio de mínimo privilegio.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 12,
@@ -1850,7 +1991,10 @@
       "applied_topics": [
         "Arquitectura GAN"
       ],
-      "notes": "Enlacé MOC de Visión Computacional (GANs y DCGAN) dentro de mi bóveda de Obsidian."
+      "notes": "Enlacé MOC de Visión Computacional (GANs y DCGAN) dentro de mi bóveda de Obsidian.",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 9,
@@ -1871,7 +2015,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Contraste entre fine-tuning completo, congelado de capas y LoRA en cuaderno sin abrir apuntes."
+      "notes": "Contraste entre fine-tuning completo, congelado de capas y LoRA en cuaderno sin abrir apuntes.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 8,
@@ -1891,7 +2038,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Enumeración completa en máquina de práctica sin pistas ni IA."
+      "notes": "Enumeración completa en máquina de práctica sin pistas ni IA.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 7,
@@ -1933,7 +2083,10 @@
       "applied_topics": [
         "OWASP Top 10 e Inyección SQL"
       ],
-      "notes": "Auditoría de consultas parametrizadas SQLAlchemy y validación Pydantic anti-inyección."
+      "notes": "Auditoría de consultas parametrizadas SQLAlchemy y validación Pydantic anti-inyección.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 6,
@@ -1954,7 +2107,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Evaluación de recuperación top-k y chunk overlap de memoria sin depender del notebook."
+      "notes": "Evaluación de recuperación top-k y chunk overlap de memoria sin depender del notebook.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 6,
@@ -2036,7 +2192,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Expliqué estilo Feynman el codificador-decodificador, masking causal y positional encoding sin notas."
+      "notes": "Expliqué estilo Feynman el codificador-decodificador, masking causal y positional encoding sin notas.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 4,
@@ -2056,7 +2215,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Repaso espaciado de GANs: pérdida adversarial y equilibrio Nash dominados sin apuntes."
+      "notes": "Repaso espaciado de GANs: pérdida adversarial y equilibrio Nash dominados sin apuntes.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 4,
@@ -2076,7 +2238,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Diseño de arquitectura de red segura en papel (NAT Gateway, SG, WAF) sin IA."
+      "notes": "Diseño de arquitectura de red segura en papel (NAT Gateway, SG, WAF) sin IA.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 4,
@@ -2096,7 +2261,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Mitigación de SQLi, XSS y pruebas de autorización en laboratorio."
+      "notes": "Mitigación de SQLi, XSS y pruebas de autorización en laboratorio.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 3,
@@ -2157,7 +2325,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Derivadas de backprop y métricas de clasificación resueltas limpiamente en papel sin IA."
+      "notes": "Derivadas de backprop y métricas de clasificación resueltas limpiamente en papel sin IA.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 2,
@@ -2180,7 +2351,10 @@
       "applied_topics": [
         "Transformers y Fine-Tuning"
       ],
-      "notes": "Implementación de backtesting y atención temporal sobre velas financieras con apoyo guiado."
+      "notes": "Implementación de backtesting y atención temporal sobre velas financieras con apoyo guiado.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 2,
@@ -2200,7 +2374,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Estabilización de entrenamiento DCGAN (label smoothing y balance G/D) sin IA."
+      "notes": "Estabilización de entrenamiento DCGAN (label smoothing y balance G/D) sin IA.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 2,
@@ -2243,7 +2420,10 @@
         "FastAPI, Pydantic y REST",
         "MNIST y Fundamentos PyTorch"
       ],
-      "notes": "Espejo Analítico Visual en tema Tokyo Night y validación de la migración de datos reales."
+      "notes": "Espejo Analítico Visual en tema Tokyo Night y validación de la migración de datos reales.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 1,
@@ -2263,7 +2443,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Escribí DataLoader, forward, loss.backward y optimizer.step en PyTorch sin consultar."
+      "notes": "Escribí DataLoader, forward, loss.backward y optimizer.step en PyTorch sin consultar.",
+      "tags": [
+        "deep-learning"
+      ]
     },
     {
       "days_ago": 0,
@@ -2284,7 +2467,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Repaso final de arquitectura por capas, routers y contratos OpenAPI sin IA."
+      "notes": "Repaso final de arquitectura por capas, routers y contratos OpenAPI sin IA.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 0,
@@ -2304,7 +2490,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Simulacro nocturno de IAM, políticas de confianza y cifrado KMS: 92%."
+      "notes": "Simulacro nocturno de IAM, políticas de confianza y cifrado KMS: 92%.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 13,
@@ -2325,7 +2514,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Diagramado de migración baseline 0001 y estrategia stamp para bases v1.0."
+      "notes": "Diagramado de migración baseline 0001 y estrategia stamp para bases v1.0.",
+      "tags": [
+        "alembic"
+      ]
     },
     {
       "days_ago": 12,
@@ -2348,7 +2540,11 @@
       "applied_topics": [
         "FastAPI, Pydantic y REST"
       ],
-      "notes": "alembic check en verde y pruebas de downgrade/upgrade sin perder filas."
+      "notes": "alembic check en verde y pruebas de downgrade/upgrade sin perder filas.",
+      "tags": [
+        "alembic",
+        "pytest"
+      ]
     },
     {
       "days_ago": 11,
@@ -2368,7 +2564,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Script pg_dump automatizado con rotación de respaldos."
+      "notes": "Script pg_dump automatizado con rotación de respaldos.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 10,
@@ -2388,7 +2587,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Acepté parser generado por agente sin revisar edge cases de BOM/fechas."
+      "notes": "Acepté parser generado por agente sin revisar edge cases de BOM/fechas.",
+      "tags": [
+        "csv"
+      ]
     },
     {
       "days_ago": 9,
@@ -2409,7 +2611,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Retrabajo corrigiendo zonas horarias y columnas faltantes del parser anterior."
+      "notes": "Retrabajo corrigiendo zonas horarias y columnas faltantes del parser anterior.",
+      "tags": [
+        "csv"
+      ]
     },
     {
       "days_ago": 8,
@@ -2430,7 +2635,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Bloque 1 (2h): dominio puro y esquemas Pydantic para tracking_mode."
+      "notes": "Bloque 1 (2h): dominio puro y esquemas Pydantic para tracking_mode.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 8,
@@ -2451,7 +2659,11 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Bloque 2 (4h acumuladas): routers REST y validaciones por modo."
+      "notes": "Bloque 2 (4h acumuladas): routers REST y validaciones por modo.",
+      "tags": [
+        "ux",
+        "pytest"
+      ]
     },
     {
       "days_ago": 8,
@@ -2471,7 +2683,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "me_atore",
       "applied_topics": [],
-      "notes": "Bloque 3 (>5h): fatiga clara en UI. Siguiente paso: revisar syncSessionChipStyles en app.js."
+      "notes": "Bloque 3 (>5h): fatiga clara en UI. Siguiente paso: revisar syncSessionChipStyles en app.js.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 7,
@@ -2492,7 +2707,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Actualización de BACKLOG.md y notas de decisiones de Fase 0."
+      "notes": "Actualización de BACKLOG.md y notas de decisiones de Fase 0.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 6,
@@ -2512,7 +2730,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Formulario post-sesión adaptativo (<15 s) y cálculo en vivo de ΔE."
+      "notes": "Formulario post-sesión adaptativo (<15 s) y cálculo en vivo de ΔE.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 5,
@@ -2532,7 +2753,11 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Lectura línea por línea de routers y casos borde de pytest."
+      "notes": "Lectura línea por línea de routers y casos borde de pytest.",
+      "tags": [
+        "ux",
+        "pytest"
+      ]
     },
     {
       "days_ago": 4,
@@ -2553,7 +2778,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Diseño de gráficas sin duplicación aplicando Munzner (2014)."
+      "notes": "Diseño de gráficas sin duplicación aplicando Munzner (2014).",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 4,
@@ -2574,7 +2802,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Prueba de restauración completa en volumen temporal."
+      "notes": "Prueba de restauración completa en volumen temporal.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 3,
@@ -2594,7 +2825,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Demasiados cambios de contexto en la tarde; costó reconstruir el modelo mental."
+      "notes": "Demasiados cambios de contexto en la tarde; costó reconstruir el modelo mental.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 2,
@@ -2615,7 +2849,11 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Implementación limpia de contratos de analítica y pruebas de aislamiento."
+      "notes": "Implementación limpia de contratos de analítica y pruebas de aislamiento.",
+      "tags": [
+        "ux",
+        "pytest"
+      ]
     },
     {
       "days_ago": 2,
@@ -2635,7 +2873,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Cierre de checklist y actualización de README para Heurix."
+      "notes": "Cierre de checklist y actualización de README para Heurix.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 1,
@@ -2656,7 +2897,11 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Suite de 51 pruebas en verde y verificación de migración 0002."
+      "notes": "Suite de 51 pruebas en verde y verificación de migración 0002.",
+      "tags": [
+        "ux",
+        "pytest"
+      ]
     },
     {
       "days_ago": 1,
@@ -2677,7 +2922,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Validación de compatibilidad CSV con Excel UTF-8 BOM."
+      "notes": "Validación de compatibilidad CSV con Excel UTF-8 BOM.",
+      "tags": [
+        "csv"
+      ]
     },
     {
       "days_ago": 1,
@@ -2697,7 +2945,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "me_atore",
       "applied_topics": [],
-      "notes": "Cansancio tras >4h. Siguiente paso: revisar mañana con cabeza fresca los ejes de saturación."
+      "notes": "Cansancio tras >4h. Siguiente paso: revisar mañana con cabeza fresca los ejes de saturación.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 0,
@@ -2718,7 +2969,11 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Semilla de datos de trabajo integrada para probar Heurix v1.1 en vivo."
+      "notes": "Semilla de datos de trabajo integrada para probar Heurix v1.1 en vivo.",
+      "tags": [
+        "ux",
+        "pytest"
+      ]
     },
     {
       "days_ago": 24,
@@ -2739,7 +2994,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Separación de worktrees stable/dev y aislamiento de puertos y volúmenes."
+      "notes": "Separación de worktrees stable/dev y aislamiento de puertos y volúmenes.",
+      "tags": [
+        "docker"
+      ]
     },
     {
       "days_ago": 21,
@@ -2760,7 +3018,11 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Validación de healthchecks encadenados entre Postgres 16 y FastAPI."
+      "notes": "Validación de healthchecks encadenados entre Postgres 16 y FastAPI.",
+      "tags": [
+        "docker",
+        "postgres"
+      ]
     },
     {
       "days_ago": 19,
@@ -2781,7 +3043,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Varias interrupciones investigando retención de backups pg_dump."
+      "notes": "Varias interrupciones investigando retención de backups pg_dump.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 16,
@@ -2802,7 +3067,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Prueba de restauración completa desde dump en volumen limpio."
+      "notes": "Prueba de restauración completa desde dump en volumen limpio.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 14,
@@ -2822,7 +3090,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Fix de permisos de volumen y limpieza de contenedores huérfanos."
+      "notes": "Fix de permisos de volumen y limpieza de contenedores huérfanos.",
+      "tags": [
+        "docker"
+      ]
     },
     {
       "days_ago": 11,
@@ -2842,7 +3113,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Logs estructurados y métricas de tiempo de arranque en contenedor app."
+      "notes": "Logs estructurados y métricas de tiempo de arranque en contenedor app.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 7,
@@ -2863,7 +3137,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "me_atore",
       "applied_topics": [],
-      "notes": "Acepté script rápido de rotación sin probar cron. Siguiente paso: validar con dry-run."
+      "notes": "Acepté script rápido de rotación sin probar cron. Siguiente paso: validar con dry-run.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 5,
@@ -2884,7 +3161,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Corregido el script de rotación tras revisión manual."
+      "notes": "Corregido el script de rotación tras revisión manual.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 3,
@@ -2905,7 +3185,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Documentación operativa de .env y comandos de migración para stable/dev."
+      "notes": "Documentación operativa de .env y comandos de migración para stable/dev.",
+      "tags": [
+        "docker"
+      ]
     },
     {
       "days_ago": 1,
@@ -2925,7 +3208,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Revisión rápida de espacio en disco e imágenes Docker antiguas."
+      "notes": "Revisión rápida de espacio en disco e imágenes Docker antiguas.",
+      "tags": [
+        "docker"
+      ]
     },
     {
       "days_ago": 23,
@@ -2946,7 +3232,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Diseño inicial de subcomandos backup/restore con argparse."
+      "notes": "Diseño inicial de subcomandos backup/restore con argparse.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 20,
@@ -2966,7 +3255,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Manejo de códigos de salida y validación de integridad sha256."
+      "notes": "Manejo de códigos de salida y validación de integridad sha256.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 18,
@@ -2987,7 +3279,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Detección automática de esquemas CSV de 18/20/22 columnas."
+      "notes": "Detección automática de esquemas CSV de 18/20/22 columnas.",
+      "tags": [
+        "csv"
+      ]
     },
     {
       "days_ago": 15,
@@ -3007,7 +3302,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Varias interrupciones depurando fechas mal formateadas en registros antiguos."
+      "notes": "Varias interrupciones depurando fechas mal formateadas en registros antiguos.",
+      "tags": [
+        "csv"
+      ]
     },
     {
       "days_ago": 12,
@@ -3028,7 +3326,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Tests unitarios para comandos CLI y guía de uso en README."
+      "notes": "Tests unitarios para comandos CLI y guía de uso en README.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 8,
@@ -3048,7 +3349,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Normalización idempotente de nombres de materias duplicadas."
+      "notes": "Normalización idempotente de nombres de materias duplicadas.",
+      "tags": [
+        "csv"
+      ]
     },
     {
       "days_ago": 6,
@@ -3069,7 +3373,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Compresión gzip y verificación automática post-backup."
+      "notes": "Compresión gzip y verificación automática post-backup.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 3,
@@ -3110,7 +3417,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Validación de duplicados por huella (fecha+hora+materia) lista para v1.2."
+      "notes": "Validación de duplicados por huella (fecha+hora+materia) lista para v1.2.",
+      "tags": [
+        "csv"
+      ]
     },
     {
       "days_ago": 0,
@@ -3130,7 +3440,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Ajuste de rutas relativas en scripts para worktrees de Git."
+      "notes": "Ajuste de rutas relativas en scripts para worktrees de Git.",
+      "tags": [
+        "postgres"
+      ]
     },
     {
       "days_ago": 17,
@@ -3150,7 +3463,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Boceto en papel de jerarquía de canales visuales (posición > longitud > luminancia)."
+      "notes": "Boceto en papel de jerarquía de canales visuales (posición > longitud > luminancia).",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 13,
@@ -3171,7 +3487,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Repaso de principios What-Why-How aplicados al Espejo Analítico Visual."
+      "notes": "Repaso de principios What-Why-How aplicados al Espejo Analítico Visual.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 9,
@@ -3191,7 +3510,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Reconstruí de memoria las fórmulas de R(Δt, S), cresta de Cepeda y anti-cramming."
+      "notes": "Reconstruí de memoria las fórmulas de R(Δt, S), cresta de Cepeda y anti-cramming.",
+      "tags": [
+        "fastapi"
+      ]
     },
     {
       "days_ago": 4,
@@ -3211,7 +3533,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Contraste de vistas sin duplicación para Estudio y Trabajo."
+      "notes": "Contraste de vistas sin duplicación para Estudio y Trabajo.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 26,
@@ -3231,7 +3556,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Lectura guiada de subnets públicas/privadas, NACLs y reglas WAF."
+      "notes": "Lectura guiada de subnets públicas/privadas, NACLs y reglas WAF.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 22,
@@ -3251,7 +3579,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Confundí stateful (SG) vs stateless (NACL); rehice esquema en cuaderno."
+      "notes": "Confundí stateful (SG) vs stateless (NACL); rehice esquema en cuaderno.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 18,
@@ -3272,7 +3603,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Comparativa de envelope encryption en KMS y políticas IAM de mínimo privilegio."
+      "notes": "Comparativa de envelope encryption en KMS y políticas IAM de mínimo privilegio.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 14,
@@ -3292,7 +3626,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Simulacro de arquitectura VPC multi-AZ: 88% sin apuntes."
+      "notes": "Simulacro de arquitectura VPC multi-AZ: 88% sin apuntes.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 6,
@@ -3313,7 +3650,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Casos prácticos de mitigación DDoS y peering VPC."
+      "notes": "Casos prácticos de mitigación DDoS y peering VPC.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 25,
@@ -3333,7 +3673,10 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Resumen de flags de nmap generado con IA (poca retención posterior)."
+      "notes": "Resumen de flags de nmap generado con IA (poca retención posterior).",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 20,
@@ -3354,7 +3697,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Laboratorio real de enumeración SMB/HTTP sin copiar comandos."
+      "notes": "Laboratorio real de enumeración SMB/HTTP sin copiar comandos.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 15,
@@ -3374,7 +3720,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Consultas parametrizadas vs concatenación vulnerable y blind SQLi."
+      "notes": "Consultas parametrizadas vs concatenación vulnerable y blind SQLi.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 9,
@@ -3394,7 +3743,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Chequeo de metodología de reconocimiento pasivo y activo recordado al 100%."
+      "notes": "Chequeo de metodología de reconocimiento pasivo y activo recordado al 100%.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 3,
@@ -3415,7 +3767,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Explicación Feynman de SSRF, Broken Access Control y SQLi."
+      "notes": "Explicación Feynman de SSRF, Broken Access Control y SQLi.",
+      "tags": [
+        "seguridad"
+      ]
     },
     {
       "days_ago": 24,
@@ -3435,7 +3790,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Reestructuración de MOCs por conceptos en lugar de carpetas por semestre."
+      "notes": "Reestructuración de MOCs por conceptos en lugar de carpetas por semestre.",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 21,
@@ -3456,7 +3814,10 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Consultas Dataview para listar notas huérfanas y preguntas pendientes."
+      "notes": "Consultas Dataview para listar notas huérfanas y preguntas pendientes.",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 17,
@@ -3477,7 +3838,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Síntesis en propias palabras de 5 notas de auto-cuestionamiento (King, 1992)."
+      "notes": "Síntesis en propias palabras de 5 notas de auto-cuestionamiento (King, 1992).",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 13,
@@ -3497,7 +3861,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Plantilla semanal de revisión ligera en Obsidian (<10 min)."
+      "notes": "Plantilla semanal de revisión ligera en Obsidian (<10 min).",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 10,
@@ -3517,7 +3884,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Enlace bidireccional de notas de ciencia cognitiva con decisiones de Heurix."
+      "notes": "Enlace bidireccional de notas de ciencia cognitiva con decisiones de Heurix.",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 6,
@@ -3537,7 +3907,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Dashboard de notas activas por etiqueta facetada."
+      "notes": "Dashboard de notas activas por etiqueta facetada.",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 3,
@@ -3557,7 +3930,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Resumen atómico sobre atención residual y fronteras naturales de tarea."
+      "notes": "Resumen atómico sobre atención residual y fronteras naturales de tarea.",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 1,
@@ -3577,7 +3953,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Limpieza de etiquetas duplicadas aplicando el problema del vocabulario (Furnas)."
+      "notes": "Limpieza de etiquetas duplicadas aplicando el problema del vocabulario (Furnas).",
+      "tags": [
+        "pkm"
+      ]
     },
     {
       "days_ago": 22,
@@ -3597,7 +3976,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Lectura inicial de Li, Dey & Forlizzi (2010) y Epstein et al. (2015)."
+      "notes": "Lectura inicial de Li, Dey & Forlizzi (2010) y Epstein et al. (2015).",
+      "tags": [
+        "ciencia-cognitiva"
+      ]
     },
     {
       "days_ago": 19,
@@ -3618,7 +4000,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Mapa conceptual en papel de los 4 tipos de lapsos de Lived Informatics."
+      "notes": "Mapa conceptual en papel de los 4 tipos de lapsos de Lived Informatics.",
+      "tags": [
+        "ciencia-cognitiva"
+      ]
     },
     {
       "days_ago": 16,
@@ -3638,7 +4023,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Capítulos de marcas y canales: por qué evitar gráficos de pastel para comparar."
+      "notes": "Capítulos de marcas y canales: por qué evitar gráficos de pastel para comparar.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 12,
@@ -3658,7 +4046,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Recordé la jerarquía de efectividad de canales para datos ordenados y categóricos."
+      "notes": "Recordé la jerarquía de efectividad de canales para datos ordenados y categóricos.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 9,
@@ -3678,7 +4069,10 @@
       "ai_delegation_level": 1,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Comparación entre folksonomías y facetas ortogonales para el diseño de Heurix."
+      "notes": "Comparación entre folksonomías y facetas ortogonales para el diseño de Heurix.",
+      "tags": [
+        "ciencia-cognitiva"
+      ]
     },
     {
       "days_ago": 5,
@@ -3698,7 +4092,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Aplicación de small multiples y líneas de referencia para saturación de 4h/6h."
+      "notes": "Aplicación de small multiples y líneas de referencia para saturación de 4h/6h.",
+      "tags": [
+        "ux"
+      ]
     },
     {
       "days_ago": 2,
@@ -3719,7 +4116,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Síntesis final de Beyond Abandonment y tolerancia a lapsos sin culpa."
+      "notes": "Síntesis final de Beyond Abandonment y tolerancia a lapsos sin culpa.",
+      "tags": [
+        "ciencia-cognitiva"
+      ]
     },
     {
       "days_ago": 0,
@@ -3739,7 +4139,10 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Checklist visual previo a implementar las 2 nuevas gráficas de Trabajo en HU-006."
+      "notes": "Checklist visual previo a implementar las 2 nuevas gráficas de Trabajo en HU-006.",
+      "tags": [
+        "ux"
+      ]
     }
   ]
 }

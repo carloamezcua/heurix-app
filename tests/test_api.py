@@ -14,7 +14,7 @@ from app.config import APP_VERSION
 from app.database import engine, get_db
 from app.main import app
 from app.migrations import run_migrations
-from app.models import SessionAppliedTopic, StudySession, Subject, Topic
+from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -31,10 +31,12 @@ def client() -> Generator[TestClient, None, None]:
     db_session = Session(bind=connection, join_transaction_mode="create_savepoint")
 
     # Partir siempre de un estado vacío sin alterar datos persistentes fuera de la transacción
+    db_session.execute(delete(SessionTag))
     db_session.execute(delete(SessionAppliedTopic))
     db_session.execute(delete(StudySession))
     db_session.execute(delete(Topic))
     db_session.execute(delete(Subject))
+    db_session.execute(delete(Tag))
     db_session.flush()
 
     def override_get_db() -> Generator[Session, None, None]:
@@ -783,3 +785,128 @@ def test_work_mode_lifecycle_energy_delta_no_dsr_and_analytics_isolation(
     csv_text = csv_work.content.decode("utf-8-sig")
     assert "modo_seguimiento" in csv_text
     assert "profundo" in csv_text
+
+
+# ---------------------------------------------------------------------------
+# Etiquetas transversales y analítica de Trabajo (HU-006)
+# ---------------------------------------------------------------------------
+
+
+def test_tags_crud_normalization_session_filtering_and_work_analytics_series(
+    client: TestClient,
+) -> None:
+    # Crear etiqueta explícita y validar duplicado por slug normalizado
+    t1 = client.post("/api/tags", json={"name": "#Docker Compose"})
+    assert t1.status_code == 201
+    assert t1.json()["slug"] == "docker-compose"
+    dup = client.post("/api/tags", json={"name": "docker-compose"})
+    assert dup.status_code == 409
+
+    proj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Heurix Core",
+            "context": "Trabajo",
+            "tracking_mode": "work",
+            "color": "#0ea5e9",
+            "weekly_goal_hours": 10,
+        },
+    ).json()
+
+    # Sesión 1 (Día 1, 2h, 0 int, profunda, fluida, ΔE=0) con tags normalizados
+    s1 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": proj["id"],
+            "session_date": "2026-12-08",
+            "start_time": "09:00",
+            "end_time": "11:00",
+            "timer_mode": "pomodoro_to_flow",
+            "interruptions_count": 0,
+            "energy_level": 5,
+            "post_energy_level": 5,
+            "work_block_type": "profundo",
+            "activities": ["programacion"],
+            "ai_delegation_level": 2,
+            "perceived_effort": "fluida",
+            "tags": ["Docker Compose", "#Alembic", "alembic"],
+        },
+    )
+    assert s1.status_code == 201
+    assert [t["slug"] for t in s1.json()["tags"]] == ["alembic", "docker-compose"]
+
+    # Sesión 2 (Día 1, 2.5h, 4 int, fragmentada, me_atore, ΔE=-2 -> día suma 4.5h)
+    s2 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": proj["id"],
+            "session_date": "2026-12-08",
+            "start_time": "14:00",
+            "end_time": "16:30",
+            "timer_mode": "free_stopwatch",
+            "interruptions_count": 4,
+            "energy_level": 3,
+            "post_energy_level": 1,
+            "work_block_type": "fragmentado",
+            "activities": ["depuracion_bugfix"],
+            "ai_delegation_level": 3,
+            "perceived_effort": "me_atore",
+            "tags": ["alembic"],
+        },
+    )
+    assert s2.status_code == 201
+
+    # /api/tags ordena por frecuencia (alembic=2 primero, docker-compose=1 después)
+    all_tags = client.get("/api/tags").json()
+    assert [t["slug"] for t in all_tags] == ["alembic", "docker-compose"]
+    assert all_tags[0]["session_count"] == 2
+    assert all_tags[1]["session_count"] == 1
+
+    # Filtrado por etiqueta en /api/sessions y /api/analytics/summary
+    filtered_sessions = client.get("/api/sessions", params={"tag": "#Docker Compose"}).json()
+    assert len(filtered_sessions) == 1
+    assert filtered_sessions[0]["id"] == s1.json()["id"]
+
+    work_summary = client.get("/api/analytics/summary", params={"tracking_mode": "work"}).json()
+    filtered_tag_summary = client.get(
+        "/api/analytics/summary",
+        params={"tracking_mode": "work", "tag": "docker-compose"},
+    ).json()
+    # El nivel/XP de Avatar es global: filtrar por tag o modo no lo encoge
+    assert filtered_tag_summary["kpis"]["total_sessions"] == 1
+    assert (
+        filtered_tag_summary["kpis"]["avatar_progress"]["total_xp"]
+        == work_summary["kpis"]["avatar_progress"]["total_xp"]
+    )
+    assert work_summary["kpis"]["avg_energy_delta"] == -1.0
+    assert work_summary["kpis"]["work_verified_agency_rate_pct"] == 50.0
+    assert work_summary["kpis"]["work_deep_block_rate_pct"] == 50.0
+
+    # Gráfica Trabajo 1: Fragmentación
+    frag_by_label = {
+        b["bucket_label"]: b for b in work_summary["work_fragmentation_impact"]
+    }
+    assert frag_by_label["0 int."]["fluida_pct"] == 100.0
+    assert frag_by_label["0 int."]["avg_energy_delta"] == 0.0
+    assert frag_by_label["3+ int."]["me_atore_pct"] == 100.0
+    assert frag_by_label["3+ int."]["avg_energy_delta"] == -2.0
+
+    # Gráfica Trabajo 2: Saturación Diaria (1 día con 4.5h totales, 2h profundas, ΔE=-1.0)
+    assert len(work_summary["work_daily_saturation"]) == 1
+    day_point = work_summary["work_daily_saturation"][0]
+    assert day_point["total_work_hours"] == 4.5
+    assert day_point["deep_hours"] == 2.0
+    assert day_point["avg_energy_delta"] == -1.0
+    assert day_point["drain_or_stuck_rate_pct"] == 50.0
+
+    # CSV incluye columna etiquetas
+    csv_res = client.get("/api/sessions/export/csv", params={"tag": "alembic"})
+    assert csv_res.status_code == 200
+    csv_text = csv_res.content.decode("utf-8-sig")
+    assert "etiquetas" in csv_text
+    assert "docker-compose" in csv_text
+
+    # Eliminar etiqueta no elimina las sesiones
+    del_tag = client.delete(f"/api/tags/{t1.json()['id']}")
+    assert del_tag.status_code == 204
+    assert len(client.get("/api/sessions").json()) == 2

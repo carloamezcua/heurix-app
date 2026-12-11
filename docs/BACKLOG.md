@@ -56,7 +56,7 @@
 
 ---
 
-## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(Ahora)*
+## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(Completado en `dev`)*
 
 ### `[x]` HU-004 · Migraciones reales con Alembic
 **Como** desarrollador,  
@@ -79,11 +79,12 @@
 
 ---
 
-### `[ ]` HU-006 · Sistema de Etiquetas y analítica de patrones de tiempo/energía
+### `[x]` HU-006 · Sistema de Etiquetas y analítica de patrones de tiempo/energía
 **Como** usuario,  
 **quiero** etiquetar mis sesiones y filtrar el dashboard (`Estudio | Trabajo | Todo`),  
 **para** descubrir cómo se distribuyen mi tiempo, energía, flujo e interrupciones a través de proyectos y tipos de actividad.
 
+- **Implementado:** Migración `0003_tags` (`tags`, `session_tags`), normalización de slugs (`normalize_tag_slug`), router `/api/tags`, captura rápida de `#tags` con autocompletado y sugerencias frecuentes en modal de sesión, filtro global `Todo | Estudio | Trabajo` + `# Etiqueta`, adaptación sin duplicación de *Mapa Circadiano* y *Radiografía de Agencia e IA*, y las 2 nuevas gráficas de Trabajo (*Impacto de la Fragmentación* y *Curva de Saturación y Drenaje Diario* con referencias en 4h y 6h). Verificado con `alembic check`, ciclo `downgrade/upgrade` y 53/53 pruebas en verde.
 - **Dependencias:** `HU-002` y `HU-005`.
 
 ---

@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from datetime import date, time
 from enum import Enum
 import math
+import re
+import unicodedata
 
 BLOCK_MINUTES: float = 25.0
 DAILY_AVATAR_XP_MAX_MINUTES: int = 250
@@ -569,3 +571,24 @@ def calculate_level_progress(total_xp: int) -> dict[str, int | float]:
         "xp_into_level": xp_into_level,
         "progress_pct": progress_pct,
     }
+
+
+# ---------------------------------------------------------------------------
+# Normalización de etiquetas transversales (Personal Informatics)
+# ---------------------------------------------------------------------------
+
+_TAG_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+
+def normalize_tag_slug(raw: str) -> str:
+    """Normaliza una etiqueta libre a slug consistente (sin acentos, minúsculas, guiones)."""
+    cleaned = raw.strip().lstrip("#").strip()
+    if not cleaned:
+        raise ValueError("La etiqueta no puede estar vacía.")
+    ascii_folded = (
+        unicodedata.normalize("NFKD", cleaned).encode("ascii", "ignore").decode("ascii").lower()
+    )
+    slug = _TAG_NON_ALNUM_RE.sub("-", ascii_folded).strip("-")
+    if not slug:
+        raise ValueError("La etiqueta debe contener al menos una letra o número.")
+    return slug[:50]

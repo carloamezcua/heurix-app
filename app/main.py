@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.config import APP_NAME, APP_VERSION
 from app.database import get_db
 from app.migrations import run_migrations
-from app.routers import analytics, sessions, subjects, topics
+from app.routers import analytics, sessions, subjects, tags, topics
 from app.seed import seed_initial_data
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -36,9 +36,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+@app.middleware("http")
+async def disable_static_stale_cache(request: Request, call_next):
+    """Fuerza revalidación de HTML/JS/CSS para evitar scripts viejos en navegadores embebidos."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 app.include_router(subjects.router)
 app.include_router(topics.router)
 app.include_router(sessions.router)
+app.include_router(tags.router)
 app.include_router(analytics.router)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

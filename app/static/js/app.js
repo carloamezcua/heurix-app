@@ -4,15 +4,17 @@
  * micro-chequeo condicional, captura adaptativa (< 15 s) y vistas tabuladas.
  */
 
-import { api } from "./api.js";
+import { api } from "./api.js?v=1.1.0";
 import {
     renderAiAgencyChart,
     renderDumbbellChart,
     renderHeatmap,
     renderOptimalReviewMap,
     renderProgressLayersChart,
-} from "./charts.js";
-import { DualStudyTimer } from "./timer.js";
+    renderWorkFragmentationChart,
+    renderWorkSaturationChart,
+} from "./charts.js?v=1.1.0";
+import { DualStudyTimer } from "./timer.js?v=1.1.0";
 
 const CONTEXTS_REQUIRING_TOPIC = new Set(["Escuela", "Certificación"]);
 const CONTEXT_ORDER = ["Escuela", "Certificación", "Proyecto Personal", "Trabajo", "Interés Libre"];
@@ -96,10 +98,13 @@ const state = {
     subjects: [],
     topics: [],
     sessions: [],
+    tags: [],
     analytics: null,
     filters: {
+        tracking_mode: "",
         context: "",
         subject_id: "",
+        tag: "",
         date_from: "",
         date_to: "",
     },
@@ -126,6 +131,7 @@ const state = {
         ai_delegation_level: 0,
         perceived_effort: "retadora",
         applied_topic_ids: [],
+        tags: [],
     },
 };
 
@@ -215,10 +221,24 @@ function getTopicsForSubject(subjectId) {
     return state.topics.filter((t) => t.subject_id === Number(subjectId));
 }
 
+function normalizeClientTagSlug(raw) {
+    return String(raw || "")
+        .trim()
+        .replace(/^#+/, "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 50);
+}
+
 function activeAnalyticsFilters() {
     return {
+        tracking_mode: state.filters.tracking_mode,
         context: state.filters.context,
         subject_id: state.filters.subject_id,
+        tag: state.filters.tag,
         date_from: state.filters.date_from,
         date_to: state.filters.date_to,
     };
@@ -237,18 +257,21 @@ function activeSessionFilters() {
 
 async function loadAllData() {
     try {
-        const [subjects, topics, analytics, sessions] = await Promise.all([
+        const [subjects, topics, tags, analytics, sessions] = await Promise.all([
             api.listSubjects(),
             api.listTopics(),
+            api.listTags(),
             api.getAnalyticsSummary(activeAnalyticsFilters()),
             api.listSessions(activeSessionFilters()),
         ]);
         state.subjects = subjects;
         state.topics = topics;
+        state.tags = tags;
         state.analytics = analytics;
         state.sessions = sessions;
 
         populateGlobalSubjectFilter();
+        populateGlobalTagFilter();
         renderHeaderAndKpis();
         renderDashboard();
         renderSessionsTable();
@@ -282,9 +305,15 @@ function populateGlobalSubjectFilter() {
     const select = document.getElementById("filter-subject");
     if (!select) return;
     const prev = state.filters.subject_id;
-    const filteredSubjects = state.filters.context
-        ? state.subjects.filter((s) => s.context === state.filters.context)
-        : state.subjects;
+    let filteredSubjects = state.subjects;
+    if (state.filters.tracking_mode) {
+        filteredSubjects = filteredSubjects.filter(
+            (s) => getSubjectTrackingMode(s) === state.filters.tracking_mode,
+        );
+    }
+    if (state.filters.context) {
+        filteredSubjects = filteredSubjects.filter((s) => s.context === state.filters.context);
+    }
 
     select.innerHTML = ['<option value="">Todos los espacios</option>']
         .concat(
@@ -302,11 +331,47 @@ function populateGlobalSubjectFilter() {
     }
 }
 
+function populateGlobalTagFilter() {
+    const select = document.getElementById("filter-tag");
+    const datalist = document.getElementById("tags-datalist");
+    if (datalist) {
+        datalist.innerHTML = state.tags
+            .map((t) => `<option value="${escapeHtml(t.slug)}">#${escapeHtml(t.slug)} (${t.session_count})</option>`)
+            .join("");
+    }
+    if (!select) return;
+    const prev = state.filters.tag;
+    select.innerHTML = ['<option value="">Todas las #etiquetas</option>']
+        .concat(
+            state.tags.map(
+                (t) =>
+                    `<option value="${escapeHtml(t.slug)}">#${escapeHtml(t.slug)} (${t.session_count})</option>`,
+            ),
+        )
+        .join("");
+    if (prev && state.tags.some((t) => t.slug === prev)) {
+        select.value = prev;
+    } else {
+        state.filters.tag = "";
+        select.value = "";
+    }
+}
+
+function syncModeFilterButtons() {
+    document.querySelectorAll("#filter-mode-group [data-mode-filter]").forEach((btn) => {
+        const active = btn.dataset.modeFilter === state.filters.tracking_mode;
+        btn.className = active
+            ? "px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white transition"
+            : "px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition";
+    });
+}
+
 function renderHeaderAndKpis() {
     if (!state.analytics) return;
     const { kpis } = state.analytics;
     const av = kpis.avatar_progress;
     const wc = kpis.weekly_consistency;
+    const isWorkView = state.filters.tracking_mode === "work";
 
     // Header Avatar
     document.getElementById("header-avatar-level").textContent = `Nv. ${av.level}`;
@@ -325,23 +390,52 @@ function renderHeaderAndKpis() {
         }).join("");
     }
 
-    // 5 Tarjetas KPI
+    // 5 Tarjetas KPI adaptativas (Estudio vs Trabajo)
     const ratio = kpis.total_hours > 0 ? Math.round((kpis.consolidated_hours / kpis.total_hours) * 100) : 0;
+    document.getElementById("kpi-hours-label").textContent = isWorkView
+        ? "Horas Profundas"
+        : "Horas Consolidadas";
     document.getElementById("kpi-consolidated-hours").textContent = `${kpis.consolidated_hours.toFixed(1)} h`;
-    document.getElementById("kpi-total-hours").textContent = `/ ${kpis.total_hours.toFixed(1)} h brutas`;
+    document.getElementById("kpi-total-hours").textContent = `/ ${kpis.total_hours.toFixed(1)} h totales`;
     document.getElementById("kpi-consolidated-ratio").textContent = `${ratio}%`;
 
     const bfEl = document.getElementById("kpi-brain-first");
-    bfEl.textContent = kpis.brain_first_rate_pct !== null ? `${kpis.brain_first_rate_pct}%` : "—";
-    bfEl.className = `font-mono-num text-lg font-semibold ${
-        kpis.brain_first_rate_pct !== null && kpis.brain_first_rate_pct >= 60
-            ? "text-emerald-700"
-            : "text-gray-900"
-    }`;
+    if (isWorkView) {
+        document.getElementById("kpi-agency-label").textContent = "Agencia Verificada";
+        document.getElementById("kpi-agency-target").textContent = "IA Nv. 0–2";
+        document.getElementById("kpi-agency-sub").textContent = "con revisión humana";
+        const verRate = kpis.work_verified_agency_rate_pct;
+        bfEl.textContent = verRate !== null && verRate !== undefined ? `${verRate}%` : "—";
+        bfEl.className = `font-mono-num text-lg font-semibold ${
+            verRate !== null && verRate >= 80 ? "text-emerald-700" : "text-gray-900"
+        }`;
+    } else {
+        document.getElementById("kpi-agency-label").textContent = "Tasa Brain-First";
+        document.getElementById("kpi-agency-target").textContent = "Meta ≥60%";
+        document.getElementById("kpi-agency-sub").textContent = "IA Nv. 0–1";
+        bfEl.textContent = kpis.brain_first_rate_pct !== null ? `${kpis.brain_first_rate_pct}%` : "—";
+        bfEl.className = `font-mono-num text-lg font-semibold ${
+            kpis.brain_first_rate_pct !== null && kpis.brain_first_rate_pct >= 60
+                ? "text-emerald-700"
+                : "text-gray-900"
+        }`;
+    }
 
     const drEl = document.getElementById("kpi-delayed-retention");
-    drEl.textContent =
-        kpis.delayed_retention_rate_pct !== null ? `${kpis.delayed_retention_rate_pct}%` : "—";
+    if (isWorkView) {
+        document.getElementById("kpi-third-label").textContent = "Cambio de Energía";
+        document.getElementById("kpi-third-tag").textContent = "ΔE medio";
+        document.getElementById("kpi-third-sub").textContent = "final − inicial";
+        const dE = kpis.avg_energy_delta;
+        drEl.textContent =
+            dE !== null && dE !== undefined ? `${dE > 0 ? `+${dE}` : dE}` : "—";
+    } else {
+        document.getElementById("kpi-third-label").textContent = "Retención Diferida";
+        document.getElementById("kpi-third-tag").textContent = "≥ 24h";
+        document.getElementById("kpi-third-sub").textContent = "evocación real";
+        drEl.textContent =
+            kpis.delayed_retention_rate_pct !== null ? `${kpis.delayed_retention_rate_pct}%` : "—";
+    }
 
     document.getElementById("kpi-consistency-days").textContent =
         `${wc.active_days_this_week} / ${wc.weekly_days_goal}`;
@@ -349,28 +443,89 @@ function renderHeaderAndKpis() {
     cBadge.textContent = wc.goal_met ? "Meta cumplida" : "En progreso";
     cBadge.className = `text-[10px] font-medium ${wc.goal_met ? "text-emerald-700" : "text-gray-400"}`;
 
-    document.getElementById("kpi-mastery-xp").textContent = `${kpis.total_mastery_xp} XP`;
+    if (isWorkView) {
+        document.getElementById("kpi-fifth-label").textContent = "Bloques Profundos";
+        document.getElementById("kpi-mastery-xp").textContent =
+            kpis.work_deep_block_rate_pct !== null && kpis.work_deep_block_rate_pct !== undefined
+                ? `${kpis.work_deep_block_rate_pct}%`
+                : "—";
+        document.getElementById("kpi-fifth-sub").textContent = "sin interrupciones";
+    } else {
+        document.getElementById("kpi-fifth-label").textContent = "Maestría Acumulada";
+        document.getElementById("kpi-mastery-xp").textContent = `${kpis.total_mastery_xp} XP`;
+        document.getElementById("kpi-fifth-sub").textContent = "aprendizaje real";
+    }
     document.getElementById("kpi-total-sessions").textContent = `${kpis.total_sessions} sesiones`;
 }
 
 function renderDashboard() {
     if (!state.analytics) return;
-    renderHeatmap(state.analytics.heatmap_time_energy);
-    renderOptimalReviewMap(state.analytics.optimal_review_map, (topicMeta) => {
-        openPreSessionModal({
-            subjectId: topicMeta.subject_id,
-            topicId: topicMeta.topic_id,
-        });
-    });
-    renderDumbbellChart(state.analytics.fluency_vs_retention_by_method);
+    const mode = state.filters.tracking_mode; // "" | "study" | "work"
+    const isWorkOnly = mode === "work";
+    const isStudyOnly = mode === "study";
+    const hasWorkData =
+        (state.analytics.work_fragmentation_impact || []).length > 0 ||
+        (state.analytics.work_daily_saturation || []).length > 0;
+
+    // Mostrar/ocultar bloques sin duplicar gráficas
+    const showWorkRow = isWorkOnly || (!isStudyOnly && hasWorkData);
+    document.getElementById("dashboard-work-row")?.classList.toggle("hidden", !showWorkRow);
+    document.getElementById("dashboard-study-row")?.classList.toggle("hidden", isWorkOnly);
+    document.getElementById("card-progress-layers")?.classList.toggle("hidden", isWorkOnly);
+    document.getElementById("card-strategy-summary")?.classList.toggle("hidden", isWorkOnly);
+
+    // En modo Trabajo, las 2 gráficas compartidas se expanden a 6+6 columnas
+    const heatCard = document.getElementById("card-heatmap");
+    const aiCard = document.getElementById("card-ai-agency");
+    if (heatCard) {
+        heatCard.className = `st-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
+    }
+    if (aiCard) {
+        aiCard.className = `st-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
+    }
+
+    const heatSub = document.getElementById("subtitle-heatmap");
+    if (heatSub) {
+        heatSub.textContent = isWorkOnly
+            ? "Luminancia = duración media · etiqueta inferior = % Profundo · tooltip = ΔE"
+            : "Luminancia = duración media · etiqueta inferior = % Flow";
+    }
+    const aiSub = document.getElementById("subtitle-ai-agency");
+    if (aiSub) {
+        aiSub.textContent = isWorkOnly
+            ? "Proporción de tiempo: Sin IA / Puntual / Agente verificado (Nv. 0–2) vs. Opaca (Nv. 3)"
+            : "Proporción de tiempo en Niveles 0–3 · línea en 60% Brain-First";
+    }
+
+    // Gráficas compartidas (adaptadas al modo)
+    renderHeatmap(state.analytics.heatmap_time_energy, mode);
     renderAiAgencyChart(
         state.aiChartView === "weekly"
             ? state.analytics.ai_agency_weekly
             : state.analytics.ai_agency_by_subject,
+        mode,
     );
-    renderProgressLayersChart(state.analytics.progress_accumulation_weekly);
+
+    // Gráficas nuevas de Trabajo
+    if (showWorkRow) {
+        renderWorkFragmentationChart(state.analytics.work_fragmentation_impact);
+        renderWorkSaturationChart(state.analytics.work_daily_saturation);
+    }
+
+    // Gráficas exclusivas de Estudio
+    if (!isWorkOnly) {
+        renderOptimalReviewMap(state.analytics.optimal_review_map, (topicMeta) => {
+            openPreSessionModal({
+                subjectId: topicMeta.subject_id,
+                topicId: topicMeta.topic_id,
+            });
+        });
+        renderDumbbellChart(state.analytics.fluency_vs_retention_by_method);
+        renderProgressLayersChart(state.analytics.progress_accumulation_weekly);
+        renderStrategySummary(state.analytics.sequence_and_medium_summary);
+    }
+
     renderChartInsights(state.analytics);
-    renderStrategySummary(state.analytics.sequence_and_medium_summary);
 }
 
 function renderChartInsights(analytics) {
@@ -447,14 +602,36 @@ function renderChartInsights(analytics) {
         }
     }
 
-    // 4. Agencia IA -> última semana vs acumulado (ipsativo)
+    // 4. Agencia IA -> adaptada a Estudio (Brain-First) vs Trabajo (Agencia verificada + Bugfix)
     const aiBar = document.getElementById("insight-ai");
     if (aiBar) {
         const weeks = analytics.ai_agency_weekly || [];
-        const globalBf = analytics.kpis?.brain_first_rate_pct;
         if (weeks.length === 0) {
             aiBar.classList.add("hidden");
+        } else if (state.filters.tracking_mode === "work") {
+            const verRate = analytics.kpis?.work_verified_agency_rate_pct;
+            const bugAct = (analytics.work_activity_breakdown || []).find(
+                (a) => a.activity === "depuracion_bugfix",
+            );
+            const parts = [];
+            if (verRate !== null && verRate !== undefined) {
+                parts.push(
+                    `<span>Agencia verificada (Nv. 0–2): <strong class="font-mono-num text-emerald-700">${verRate}%</strong></span>`,
+                );
+            }
+            if (bugAct) {
+                parts.push(
+                    `<span>Depuración/Bugfix: <strong class="font-mono-num text-amber-700">${bugAct.total_hours}h</strong> <span class="font-mono-num text-gray-400">(n=${bugAct.session_count})</span></span>`,
+                );
+            }
+            if (parts.length > 0) {
+                aiBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+                aiBar.classList.remove("hidden");
+            } else {
+                aiBar.classList.add("hidden");
+            }
         } else {
+            const globalBf = analytics.kpis?.brain_first_rate_pct;
             const latest = weeks[weeks.length - 1];
             const latestBf = Math.round((latest.level_0_pct + latest.level_1_pct) * 10) / 10;
             const cls = latestBf >= 60 ? "text-emerald-700" : "text-amber-700";
@@ -482,6 +659,68 @@ function renderChartInsights(analytics) {
                 `<span>Última semana (<span class="font-mono-num">${escapeHtml(latest.iso_week)}</span>): <strong class="font-mono-num text-emerald-700">${pct}% consolidadas</strong></span>` +
                 `<span class="font-mono-num text-gray-400">(${latest.consolidado_generativo_hours.toFixed(1)}h / ${totalW.toFixed(1)}h)</span>`;
             layersBar.classList.remove("hidden");
+        }
+    }
+
+    // 6. Trabajo — Insight de Fragmentación
+    const fragBar = document.getElementById("insight-work-fragmentation");
+    if (fragBar) {
+        const buckets = analytics.work_fragmentation_impact || [];
+        const totalN = buckets.reduce((acc, b) => acc + b.session_count, 0);
+        if (buckets.length === 0) {
+            fragBar.classList.add("hidden");
+        } else {
+            const zero = buckets.find((b) => b.bucket_label === "0 int.");
+            const high = buckets.find((b) => b.bucket_label === "3+ int.");
+            const parts = [];
+            if (zero) {
+                parts.push(
+                    `<span>Sin cortes: <strong class="font-mono-num text-emerald-700">${zero.fluida_pct}% fluida</strong></span>`,
+                );
+            }
+            if (high) {
+                const badPct = Math.round((high.pesada_pct + high.me_atore_pct) * 10) / 10;
+                parts.push(
+                    `<span>3+ int.: <strong class="font-mono-num text-rose-600">${badPct}% pesada/atorado</strong></span>`,
+                );
+            }
+            parts.push(`<span class="font-mono-num text-gray-400">(n=${totalN}${totalN < 15 ? " · muestra inicial" : ""})</span>`);
+            fragBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            fragBar.classList.remove("hidden");
+        }
+    }
+
+    // 7. Trabajo — Insight de Saturación Diaria (~4h)
+    const satBar = document.getElementById("insight-work-saturation");
+    if (satBar) {
+        const days = (analytics.work_daily_saturation || []).filter(
+            (d) => d.avg_energy_delta !== null && d.avg_energy_delta !== undefined,
+        );
+        if (days.length === 0) {
+            satBar.classList.add("hidden");
+        } else {
+            const under4 = days.filter((d) => d.total_work_hours <= 4);
+            const over4 = days.filter((d) => d.total_work_hours > 4);
+            const avg = (arr) =>
+                arr.length > 0
+                    ? Math.round((arr.reduce((s, d) => s + d.avg_energy_delta, 0) / arr.length) * 100) / 100
+                    : null;
+            const dUnder = avg(under4);
+            const dOver = avg(over4);
+            const fmt = (v) => (v > 0 ? `+${v}` : String(v));
+            const parts = [];
+            if (dUnder !== null) {
+                parts.push(
+                    `<span>≤ 4h/día: <strong class="font-mono-num text-emerald-700">ΔE ${fmt(dUnder)}</strong> <span class="text-gray-400">(${under4.length}d)</span></span>`,
+                );
+            }
+            if (dOver !== null) {
+                parts.push(
+                    `<span>&gt; 4h/día: <strong class="font-mono-num text-amber-700">ΔE ${fmt(dOver)}</strong> <span class="text-gray-400">(${over4.length}d)</span></span>`,
+                );
+            }
+            satBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            satBar.classList.remove("hidden");
         }
     }
 }
@@ -545,6 +784,12 @@ function renderSessionsTable() {
             const acts = (s.activities || [])
                 .map((a) => `<span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px]">${ACTIVITY_LABELS[a] || a}</span>`)
                 .join(" ");
+            const tagPills = (s.tags || [])
+                .map(
+                    (t) =>
+                        `<span class="font-mono-num px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px]">#${escapeHtml(t.slug)}</span>`,
+                )
+                .join(" ");
             const aiCls = isWork
                 ? s.ai_delegation_level <= 2
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -594,6 +839,7 @@ function renderSessionsTable() {
                     </td>
                     <td class="py-2 px-3">
                         <div class="flex flex-wrap gap-1">${acts}</div>
+                        ${tagPills ? `<div class="flex flex-wrap gap-1 mt-1">${tagPills}</div>` : ""}
                     </td>
                     <td class="py-2 px-3 whitespace-nowrap">
                         <span class="font-mono-num text-[10px] font-medium px-1.5 py-0.5 rounded border ${aiCls}">IA Nv.${s.ai_delegation_level}</span>
@@ -1218,8 +1464,16 @@ function openSessionModal(prefill = {}) {
         applied_topic_ids: Array.isArray(prefill.applied_topic_ids)
             ? prefill.applied_topic_ids.map(Number)
             : [],
+        tags: Array.isArray(prefill.tags)
+            ? prefill.tags
+                  .map((t) => normalizeClientTagSlug(typeof t === "string" ? t : t?.slug || t?.name))
+                  .filter(Boolean)
+            : [],
     };
 
+    const tagInput = document.getElementById("sess-tag-input");
+    if (tagInput) tagInput.value = "";
+    renderSessionTagsUI();
     renderAppliedTopicChips(Number(document.getElementById("sess-topic").value) || null);
     applySessionModeUI(subj, { preserveSelection: true });
 
@@ -1267,6 +1521,50 @@ function openSessionModal(prefill = {}) {
     scheduleSessionPreview();
 }
 
+function renderSessionTagsUI() {
+    const selectedEl = document.getElementById("sess-selected-tags");
+    const suggestedEl = document.getElementById("sess-suggested-tags");
+    const hintEl = document.getElementById("sess-tags-hint");
+    const selected = state.sessionForm.tags || [];
+
+    if (hintEl) {
+        hintEl.textContent = `${selected.length} / 5 · sugerido ≤3`;
+    }
+    if (selectedEl) {
+        selectedEl.innerHTML = selected
+            .map(
+                (slug) =>
+                    `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-mono-num">` +
+                        `#${escapeHtml(slug)}` +
+                        `<button type="button" class="text-indigo-400 hover:text-rose-600 leading-none" data-remove-tag="${escapeHtml(slug)}" aria-label="Quitar ${escapeHtml(slug)}">&times;</button>` +
+                    "</span>",
+            )
+            .join("");
+    }
+    if (suggestedEl) {
+        const selectedSet = new Set(selected);
+        const topTags = state.tags.filter((t) => !selectedSet.has(t.slug)).slice(0, 6);
+        suggestedEl.innerHTML = topTags
+            .map(
+                (t) =>
+                    `<button type="button" class="st-chip text-[10px] font-mono-num py-0.5 px-2" data-quick-tag="${escapeHtml(t.slug)}">+ #${escapeHtml(t.slug)}</button>`,
+            )
+            .join("");
+    }
+}
+
+function addSessionTagFromRaw(rawValue) {
+    const slug = normalizeClientTagSlug(rawValue);
+    if (!slug) return;
+    if (state.sessionForm.tags.includes(slug)) return;
+    if (state.sessionForm.tags.length >= 5) {
+        showToast("Máximo 5 etiquetas por sesión.", "info");
+        return;
+    }
+    state.sessionForm.tags.push(slug);
+    renderSessionTagsUI();
+}
+
 function collectSessionFormPayload() {
     const subjectId = Number(document.getElementById("sess-subject").value);
     const subj = getSubjectById(subjectId);
@@ -1297,6 +1595,7 @@ function collectSessionFormPayload() {
         ai_delegation_level: state.sessionForm.ai_delegation_level,
         perceived_effort: state.sessionForm.perceived_effort,
         applied_topic_ids: appliedIds,
+        tags: [...(state.sessionForm.tags || [])],
         notes: document.getElementById("sess-notes").value.trim() || null,
     };
 }
@@ -1523,6 +1822,14 @@ function bindEvents() {
     });
 
     // Filtros globales
+    document.getElementById("filter-mode-group")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-mode-filter]");
+        if (!btn) return;
+        state.filters.tracking_mode = btn.dataset.modeFilter;
+        syncModeFilterButtons();
+        populateGlobalSubjectFilter();
+        refreshFilteredViews();
+    });
     document.getElementById("filter-context")?.addEventListener("change", (e) => {
         state.filters.context = e.target.value;
         populateGlobalSubjectFilter();
@@ -1530,6 +1837,10 @@ function bindEvents() {
     });
     document.getElementById("filter-subject")?.addEventListener("change", (e) => {
         state.filters.subject_id = e.target.value;
+        refreshFilteredViews();
+    });
+    document.getElementById("filter-tag")?.addEventListener("change", (e) => {
+        state.filters.tag = e.target.value;
         refreshFilteredViews();
     });
     document.getElementById("filter-date-from")?.addEventListener("change", (e) => {
@@ -1541,15 +1852,24 @@ function bindEvents() {
         refreshFilteredViews();
     });
     document.getElementById("btn-clear-filters")?.addEventListener("click", () => {
-        state.filters = { context: "", subject_id: "", date_from: "", date_to: "" };
+        state.filters = {
+            tracking_mode: "",
+            context: "",
+            subject_id: "",
+            tag: "",
+            date_from: "",
+            date_to: "",
+        };
+        syncModeFilterButtons();
         document.getElementById("filter-context").value = "";
+        document.getElementById("filter-tag").value = "";
         document.getElementById("filter-date-from").value = "";
         document.getElementById("filter-date-to").value = "";
         populateGlobalSubjectFilter();
         refreshFilteredViews();
     });
 
-    // Toggle Gráfica IA (Materia vs Semanal)
+    // Toggle Gráfica IA (Espacio vs Semanal)
     const btnAiSubj = document.getElementById("ai-view-subject");
     const btnAiWeek = document.getElementById("ai-view-weekly");
     const setAiView = (mode) => {
@@ -1559,6 +1879,7 @@ function bindEvents() {
         if (state.analytics) {
             renderAiAgencyChart(
                 mode === "weekly" ? state.analytics.ai_agency_weekly : state.analytics.ai_agency_by_subject,
+                state.filters.tracking_mode,
             );
         }
     };
@@ -1795,6 +2116,37 @@ function bindEvents() {
         state.sessionForm.perceived_effort = btn.dataset.effort;
         syncNotesResumeCue();
         syncSessionChipStyles();
+    });
+
+    // Etiquetas libres (#tags) en modal de sesión
+    const commitTagInput = () => {
+        const input = document.getElementById("sess-tag-input");
+        if (!input || !input.value.trim()) return;
+        input.value
+            .split(",")
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .forEach(addSessionTagFromRaw);
+        input.value = "";
+    };
+    document.getElementById("btn-add-sess-tag")?.addEventListener("click", commitTagInput);
+    document.getElementById("sess-tag-input")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === ",") {
+            e.preventDefault();
+            commitTagInput();
+        }
+    });
+    document.getElementById("sess-selected-tags")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove-tag]");
+        if (!btn) return;
+        const slug = btn.dataset.removeTag;
+        state.sessionForm.tags = state.sessionForm.tags.filter((t) => t !== slug);
+        renderSessionTagsUI();
+    });
+    document.getElementById("sess-suggested-tags")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-quick-tag]");
+        if (!btn) return;
+        addSessionTagFromRaw(btn.dataset.quickTag);
     });
 
     document.getElementById("form-session")?.addEventListener("submit", async (e) => {

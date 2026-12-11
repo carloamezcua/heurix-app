@@ -35,10 +35,11 @@ from app.domain import (
     determine_mastery_tier,
     determine_time_slot,
     is_in_optimal_window,
+    normalize_tag_slug,
     suggest_work_block_type,
     update_topic_memory_state,
 )
-from app.models import SessionAppliedTopic, StudySession, Subject, Topic
+from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 from app.schemas import (
     AppliedTopicBrief,
     SessionActivity,
@@ -47,6 +48,7 @@ from app.schemas import (
     SessionPreviewResponse,
     SessionResponse,
     SessionUpdate,
+    TagBrief,
 )
 
 router = APIRouter(prefix="/api/sessions", tags=["Sesiones"])
@@ -326,6 +328,25 @@ def _compute_derived_metrics(
     )
 
 
+def _resolve_or_create_tags(db: Session, raw_tags: list[str]) -> list[Tag]:
+    """Resuelve o crea etiquetas por slug normalizado (evita fragmentación léxica)."""
+    if not raw_tags:
+        return []
+    slugs = list(dict.fromkeys(normalize_tag_slug(t) for t in raw_tags))
+    existing = list(db.scalars(select(Tag).where(Tag.slug.in_(slugs))).all())
+    by_slug = {tag.slug: tag for tag in existing}
+    resolved: list[Tag] = []
+    for slug in slugs:
+        tag = by_slug.get(slug)
+        if tag is None:
+            tag = Tag(name=slug, slug=slug)
+            db.add(tag)
+            db.flush()
+            by_slug[slug] = tag
+        resolved.append(tag)
+    return resolved
+
+
 def _session_query_with_relations():
     return select(StudySession).options(
         selectinload(StudySession.subject),
@@ -333,6 +354,7 @@ def _session_query_with_relations():
         selectinload(StudySession.applied_topics)
         .selectinload(SessionAppliedTopic.topic)
         .selectinload(Topic.subject),
+        selectinload(StudySession.session_tags).selectinload(SessionTag.tag),
     )
 
 
@@ -343,6 +365,7 @@ def _apply_session_filters(
     topic_id: int | None,
     context: SubjectContext | None,
     tracking_mode: TrackingMode | None,
+    tag: str | None,
     ai_delegation_level: int | None,
     medium: StudyMedium | None,
     progress_layer: ProgressLayer | None,
@@ -366,6 +389,16 @@ def _apply_session_filters(
             stmt = stmt.join(Subject, StudySession.subject_id == Subject.id)
             joined_subject = True
         stmt = stmt.where(Subject.tracking_mode == tracking_mode.value)
+    if tag is not None and tag.strip():
+        try:
+            tag_slug = normalize_tag_slug(tag)
+        except ValueError:
+            tag_slug = ""
+        stmt = (
+            stmt.join(SessionTag, SessionTag.session_id == StudySession.id)
+            .join(Tag, SessionTag.tag_id == Tag.id)
+            .where(Tag.slug == tag_slug)
+        )
     if ai_delegation_level is not None:
         stmt = stmt.where(StudySession.ai_delegation_level == ai_delegation_level)
     if medium is not None:
@@ -409,6 +442,20 @@ def build_session_response(session: StudySession) -> SessionResponse:
         for link in session.applied_topics
         if link.topic is not None
     ]
+
+    tag_briefs = sorted(
+        [
+            TagBrief(
+                id=link.tag.id,
+                name=link.tag.name,
+                slug=link.tag.slug,
+                color=link.tag.color,
+            )
+            for link in session.session_tags
+            if link.tag is not None
+        ],
+        key=lambda t: t.slug,
+    )
 
     energy_delta = (
         session.post_energy_level - session.energy_level
@@ -464,6 +511,7 @@ def build_session_response(session: StudySession) -> SessionResponse:
         notes=session.notes,
         experimental_modules=dict(session.experimental_modules or {}),
         applied_topics=applied_briefs,
+        tags=tag_briefs,
         created_at=session.created_at,
     )
 
@@ -474,6 +522,7 @@ def list_sessions(
     topic_id: int | None = Query(default=None, ge=1),
     context: SubjectContext | None = Query(default=None),
     tracking_mode: TrackingMode | None = Query(default=None),
+    tag: str | None = Query(default=None),
     ai_delegation_level: int | None = Query(default=None, ge=0, le=3),
     medium: StudyMedium | None = Query(default=None),
     progress_layer: ProgressLayer | None = Query(default=None),
@@ -489,6 +538,7 @@ def list_sessions(
         topic_id=topic_id,
         context=context,
         tracking_mode=tracking_mode,
+        tag=tag,
         ai_delegation_level=ai_delegation_level,
         medium=medium,
         progress_layer=progress_layer,
@@ -561,6 +611,7 @@ def export_sessions_csv(
     topic_id: int | None = Query(default=None, ge=1),
     context: SubjectContext | None = Query(default=None),
     tracking_mode: TrackingMode | None = Query(default=None),
+    tag: str | None = Query(default=None),
     ai_delegation_level: int | None = Query(default=None, ge=0, le=3),
     medium: StudyMedium | None = Query(default=None),
     progress_layer: ProgressLayer | None = Query(default=None),
@@ -576,6 +627,7 @@ def export_sessions_csv(
         topic_id=topic_id,
         context=context,
         tracking_mode=tracking_mode,
+        tag=tag,
         ai_delegation_level=ai_delegation_level,
         medium=medium,
         progress_layer=progress_layer,
@@ -609,6 +661,7 @@ def export_sessions_csv(
             "dias_desde_ultimo_contacto",
             "ventana_optima",
             "actividades",
+            "etiquetas",
             "soporte",
             "nivel_ia",
             "esfuerzo_percibido",
@@ -625,6 +678,9 @@ def export_sessions_csv(
     for s in sessions:
         applied_names = "; ".join(
             link.topic.name for link in s.applied_topics if link.topic is not None
+        )
+        tag_slugs = "; ".join(
+            sorted(link.tag.slug for link in s.session_tags if link.tag is not None)
         )
         writer.writerow(
             [
@@ -648,6 +704,7 @@ def export_sessions_csv(
                 s.days_since_last_touch if s.days_since_last_touch is not None else "",
                 "si" if s.was_in_optimal_window else "no",
                 "; ".join(s.activities or []),
+                tag_slugs,
                 s.medium or "",
                 s.ai_delegation_level,
                 s.perceived_effort,
@@ -742,6 +799,9 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> Ses
     )
     db.add(session)
     db.flush()
+
+    for tag_obj in _resolve_or_create_tags(db, payload.tags):
+        db.add(SessionTag(session_id=session.id, tag_id=tag_obj.id))
 
     # Transferencia Aplicada: enlazar y otorgar salto DSR solo a temas de modo Estudio
     for applied_topic in applied_topics:
@@ -981,6 +1041,11 @@ def update_session(
         )
         for applied_topic in applied_topics:
             db.add(SessionAppliedTopic(session_id=session.id, topic_id=applied_topic.id))
+
+    if "tags" in fields_set and payload.tags is not None:
+        db.execute(delete(SessionTag).where(SessionTag.session_id == session.id))
+        for tag_obj in _resolve_or_create_tags(db, payload.tags):
+            db.add(SessionTag(session_id=session.id, tag_id=tag_obj.id))
 
     # Ajustar delta de mastery_xp solo cuando aplica (Estudio)
     if old_topic_id == new_topic_id and topic is not None:

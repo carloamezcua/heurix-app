@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -22,10 +22,12 @@ from app.domain import (
     SubjectContext,
     TimerMode,
     TrackingMode,
+    WorkActivityType,
     WorkBlockType,
     calculate_level_progress,
+    normalize_tag_slug,
 )
-from app.models import StudySession, Subject, Topic
+from app.models import SessionTag, StudySession, Subject, Tag, Topic
 from app.routers.topics import compute_topic_live_metrics
 from app.schemas import (
     AiAgencyBreakdownSchema,
@@ -39,6 +41,9 @@ from app.schemas import (
     StrategyRetentionMetricSchema,
     WeeklyConsistencySchema,
     WeeklyProgressLayerSchema,
+    WorkActivitySummarySchema,
+    WorkDailySaturationPointSchema,
+    WorkFragmentationBucketSchema,
 )
 
 router = APIRouter(prefix="/api/analytics", tags=["Analítica"])
@@ -97,11 +102,12 @@ def get_analytics_summary(
     subject_id: int | None = Query(default=None, ge=1),
     context: SubjectContext | None = Query(default=None),
     tracking_mode: TrackingMode | None = Query(default=None),
+    tag: str | None = Query(default=None),
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> AnalyticsSummaryResponse:
-    """Devuelve KPIs globales, las 5 series del Dashboard y métricas de secuencia/soporte."""
+    """Devuelve KPIs globales, series de Estudio y series de Trabajo (sin duplicación)."""
     now_utc = datetime.now(timezone.utc)
 
     # 1. Consultar sesiones filtradas con relaciones necesarias
@@ -122,6 +128,16 @@ def get_analytics_summary(
         if not joined_subject:
             stmt = stmt.join(Subject, StudySession.subject_id == Subject.id)
         stmt = stmt.where(Subject.tracking_mode == tracking_mode.value)
+    if tag is not None and tag.strip():
+        try:
+            tag_slug = normalize_tag_slug(tag)
+        except ValueError:
+            tag_slug = ""
+        stmt = (
+            stmt.join(SessionTag, SessionTag.session_id == StudySession.id)
+            .join(Tag, SessionTag.tag_id == Tag.id)
+            .where(Tag.slug == tag_slug)
+        )
     if date_from is not None:
         stmt = stmt.where(StudySession.session_date >= date_from)
     if date_to is not None:
@@ -140,6 +156,11 @@ def get_analytics_summary(
         s
         for s in sessions
         if s.subject is None or s.subject.tracking_mode == TrackingMode.STUDY.value
+    ]
+    work_sessions = [
+        s
+        for s in sessions
+        if s.subject is not None and s.subject.tracking_mode == TrackingMode.WORK.value
     ]
 
     # 2. KPIs Globales
@@ -171,13 +192,19 @@ def get_analytics_summary(
         else None
     )
 
+    # Consistencia semanal y Nivel de Avatar son SIEMPRE globales (identidad transversal
+    # de Estudio + Trabajo: filtrar el dashboard no debe encoger tu nivel ni tu semana).
     current_iso_year, current_iso_week, _ = now_utc.date().isocalendar()
-    active_days_this_week = len(
-        {
-            s.session_date
-            for s in sessions
-            if s.session_date.isocalendar()[:2] == (current_iso_year, current_iso_week)
-        }
+    week_start = date.fromisocalendar(current_iso_year, current_iso_week, 1)
+    week_end = date.fromisocalendar(current_iso_year, current_iso_week, 7)
+    active_days_this_week = int(
+        db.scalar(
+            select(func.count(func.distinct(StudySession.session_date))).where(
+                StudySession.session_date >= week_start,
+                StudySession.session_date <= week_end,
+            )
+        )
+        or 0
     )
     weekly_consistency = WeeklyConsistencySchema(
         active_days_this_week=active_days_this_week,
@@ -185,7 +212,9 @@ def get_analytics_summary(
         goal_met=active_days_this_week >= WEEKLY_DAYS_GOAL,
     )
 
-    total_avatar_xp = sum(s.avatar_xp_earned for s in sessions)
+    total_avatar_xp = int(
+        db.scalar(select(func.coalesce(func.sum(StudySession.avatar_xp_earned), 0))) or 0
+    )
     level_info = calculate_level_progress(total_avatar_xp)
     avatar_progress = AvatarProgressSchema(
         level=int(level_info["level"]),
@@ -199,6 +228,36 @@ def get_analytics_summary(
         sum(s.mastery_xp_earned for s in sessions) + transfer_events * TRANSFER_MASTERY_XP_BONUS
     )
 
+    all_energy_deltas = [
+        s.post_energy_level - s.energy_level
+        for s in sessions
+        if s.post_energy_level is not None
+    ]
+    avg_energy_delta = (
+        round(sum(all_energy_deltas) / len(all_energy_deltas), 2) if all_energy_deltas else None
+    )
+    work_verified_agency_rate_pct = (
+        round(
+            (sum(1 for s in work_sessions if s.ai_delegation_level in (0, 1, 2)) / len(work_sessions))
+            * 100.0,
+            1,
+        )
+        if work_sessions
+        else None
+    )
+    work_deep_block_rate_pct = (
+        round(
+            (
+                sum(1 for s in work_sessions if s.work_block_type == WorkBlockType.PROFUNDO.value)
+                / len(work_sessions)
+            )
+            * 100.0,
+            1,
+        )
+        if work_sessions
+        else None
+    )
+
     kpis = AnalyticsKpisSchema(
         total_hours=round(total_minutes / 60.0, 2),
         consolidated_hours=round(consolidated_minutes / 60.0, 2),
@@ -208,6 +267,9 @@ def get_analytics_summary(
         weekly_consistency=weekly_consistency,
         avatar_progress=avatar_progress,
         total_mastery_xp=total_mastery_xp,
+        avg_energy_delta=avg_energy_delta,
+        work_verified_agency_rate_pct=work_verified_agency_rate_pct,
+        work_deep_block_rate_pct=work_deep_block_rate_pct,
     )
 
     # 3. Gráfica 1: Mapa de Calor Circadiano (Energía 1-5 × Franja Horaria)
@@ -448,6 +510,107 @@ def get_analytics_summary(
         ),
     )
 
+    # 9. Serie Trabajo 1: Impacto de la Fragmentación (0 int. | 1–2 int. | 3+ int.)
+    frag_buckets: dict[str, list[StudySession]] = {
+        "0 int.": [],
+        "1–2 int.": [],
+        "3+ int.": [],
+    }
+    for s in work_sessions:
+        if s.interruptions_count == 0:
+            frag_buckets["0 int."].append(s)
+        elif s.interruptions_count <= 2:
+            frag_buckets["1–2 int."].append(s)
+        else:
+            frag_buckets["3+ int."].append(s)
+
+    work_fragmentation_impact: list[WorkFragmentationBucketSchema] = []
+    for label, bucket in frag_buckets.items():
+        if not bucket:
+            continue
+        counts = [
+            sum(1 for item in bucket if item.perceived_effort == PerceivedEffort.FLUIDA.value),
+            sum(1 for item in bucket if item.perceived_effort == PerceivedEffort.RETADORA.value),
+            sum(1 for item in bucket if item.perceived_effort == PerceivedEffort.PESADA.value),
+            sum(1 for item in bucket if item.perceived_effort == PerceivedEffort.ME_ATORE.value),
+        ]
+        pcts = _exact_four_bucket_percentages(counts)
+        deltas = [
+            item.post_energy_level - item.energy_level
+            for item in bucket
+            if item.post_energy_level is not None
+        ]
+        work_fragmentation_impact.append(
+            WorkFragmentationBucketSchema(
+                bucket_label=label,
+                session_count=len(bucket),
+                fluida_pct=pcts[0],
+                retadora_pct=pcts[1],
+                pesada_pct=pcts[2],
+                me_atore_pct=pcts[3],
+                avg_energy_delta=round(sum(deltas) / len(deltas), 2) if deltas else None,
+            )
+        )
+
+    # 10. Serie Trabajo 2: Curva de Saturación y Drenaje Diario (horas acumuladas vs ΔE / bloqueos)
+    work_by_day: dict[date, list[StudySession]] = defaultdict(list)
+    for s in work_sessions:
+        work_by_day[s.session_date].append(s)
+
+    work_daily_saturation: list[WorkDailySaturationPointSchema] = []
+    for day, day_list in sorted(work_by_day.items()):
+        total_work_mins = sum(item.duration_minutes for item in day_list)
+        deep_mins = sum(
+            item.duration_minutes
+            for item in day_list
+            if item.work_block_type == WorkBlockType.PROFUNDO.value
+        )
+        deltas = [
+            item.post_energy_level - item.energy_level
+            for item in day_list
+            if item.post_energy_level is not None
+        ]
+        drain_or_stuck = sum(
+            1
+            for item in day_list
+            if item.perceived_effort in (PerceivedEffort.PESADA.value, PerceivedEffort.ME_ATORE.value)
+        )
+        work_daily_saturation.append(
+            WorkDailySaturationPointSchema(
+                session_date=day,
+                deep_hours=round(deep_mins / 60.0, 2),
+                total_work_hours=round(total_work_mins / 60.0, 2),
+                session_count=len(day_list),
+                avg_energy_delta=round(sum(deltas) / len(deltas), 2) if deltas else None,
+                drain_or_stuck_rate_pct=round((drain_or_stuck / len(day_list)) * 100.0, 1),
+            )
+        )
+
+    # 11. Desglose por actividad de Trabajo (soporte para insights de retrabajo/drenaje)
+    work_act_sessions: dict[str, list[StudySession]] = defaultdict(list)
+    for s in work_sessions:
+        for act in s.activities or []:
+            work_act_sessions[act].append(s)
+
+    work_activity_breakdown: list[WorkActivitySummarySchema] = []
+    for act_enum in WorkActivityType:
+        bucket = work_act_sessions.get(act_enum.value, [])
+        if not bucket:
+            continue
+        deltas = [
+            item.post_energy_level - item.energy_level
+            for item in bucket
+            if item.post_energy_level is not None
+        ]
+        work_activity_breakdown.append(
+            WorkActivitySummarySchema(
+                activity=act_enum,
+                session_count=len(bucket),
+                total_hours=round(sum(item.duration_minutes for item in bucket) / 60.0, 2),
+                avg_energy_delta=round(sum(deltas) / len(deltas), 2) if deltas else None,
+            )
+        )
+
     return AnalyticsSummaryResponse(
         kpis=kpis,
         heatmap_time_energy=heatmap_time_energy,
@@ -457,4 +620,7 @@ def get_analytics_summary(
         ai_agency_weekly=ai_agency_weekly,
         progress_accumulation_weekly=progress_accumulation_weekly,
         sequence_and_medium_summary=sequence_and_medium_summary,
+        work_fragmentation_impact=work_fragmentation_impact,
+        work_daily_saturation=work_daily_saturation,
+        work_activity_breakdown=work_activity_breakdown,
     )

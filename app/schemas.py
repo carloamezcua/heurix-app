@@ -21,10 +21,25 @@ from app.domain import (
     TrackingMode,
     WorkActivityType,
     WorkBlockType,
+    normalize_tag_slug,
 )
 
 SessionActivity = ActivityType | WorkActivityType
 HEX_COLOR_REGEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+MAX_TAGS_PER_SESSION = 5
+
+
+def _validate_tag_list(raw_tags: list[str]) -> list[str]:
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for raw in raw_tags:
+        slug = normalize_tag_slug(raw)
+        if slug not in seen:
+            seen.add(slug)
+            normalized.append(slug)
+    if len(normalized) > MAX_TAGS_PER_SESSION:
+        raise ValueError(f"Máximo {MAX_TAGS_PER_SESSION} etiquetas por sesión.")
+    return normalized
 
 
 def _validate_hex_color(value: str) -> str:
@@ -192,6 +207,43 @@ class TopicRecallStatusResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Etiquetas transversales (#tags)
+# ---------------------------------------------------------------------------
+
+
+class TagCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+    color: str = Field(default="#7aa2f7")
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        cleaned = value.strip().lstrip("#").strip()
+        if not cleaned:
+            raise ValueError("El nombre de la etiqueta no puede estar vacío.")
+        normalize_tag_slug(cleaned)
+        return cleaned
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, value: str) -> str:
+        return _validate_hex_color(value)
+
+
+class TagBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    slug: str
+    color: str
+
+
+class TagSummaryResponse(TagBrief):
+    session_count: int = 0
+
+
+# ---------------------------------------------------------------------------
 # Sesiones (Estudio y Trabajo)
 # ---------------------------------------------------------------------------
 
@@ -214,6 +266,7 @@ class SessionCreate(BaseModel):
     ai_delegation_level: int = Field(..., ge=0, le=3)
     perceived_effort: PerceivedEffort
     applied_topic_ids: list[int] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
     notes: str | None = Field(default=None, max_length=2000)
     experimental_modules: dict[str, Any] = Field(default_factory=dict)
 
@@ -221,6 +274,11 @@ class SessionCreate(BaseModel):
     @classmethod
     def validate_activities(cls, value: list[SessionActivity]) -> list[SessionActivity]:
         return _validate_activities(value)
+
+    @field_validator("tags")
+    @classmethod
+    def validate_tags(cls, value: list[str]) -> list[str]:
+        return _validate_tag_list(value)
 
     @field_validator("applied_topic_ids")
     @classmethod
@@ -256,6 +314,7 @@ class SessionUpdate(BaseModel):
     ai_delegation_level: int | None = Field(default=None, ge=0, le=3)
     perceived_effort: PerceivedEffort | None = None
     applied_topic_ids: list[int] | None = None
+    tags: list[str] | None = None
     notes: str | None = Field(default=None, max_length=2000)
     experimental_modules: dict[str, Any] | None = None
 
@@ -263,6 +322,11 @@ class SessionUpdate(BaseModel):
     @classmethod
     def validate_activities(cls, value: list[SessionActivity] | None) -> list[SessionActivity] | None:
         return _validate_activities(value) if value is not None else None
+
+    @field_validator("tags")
+    @classmethod
+    def validate_tags(cls, value: list[str] | None) -> list[str] | None:
+        return _validate_tag_list(value) if value is not None else None
 
     @field_validator("applied_topic_ids")
     @classmethod
@@ -381,6 +445,7 @@ class SessionResponse(BaseModel):
     notes: str | None
     experimental_modules: dict[str, Any]
     applied_topics: list[AppliedTopicBrief] = Field(default_factory=list)
+    tags: list[TagBrief] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -413,6 +478,9 @@ class AnalyticsKpisSchema(BaseModel):
     weekly_consistency: WeeklyConsistencySchema
     avatar_progress: AvatarProgressSchema
     total_mastery_xp: int
+    avg_energy_delta: float | None = None
+    work_verified_agency_rate_pct: float | None = None
+    work_deep_block_rate_pct: float | None = None
 
 
 class HeatmapCellSchema(BaseModel):
@@ -475,6 +543,32 @@ class SequenceAndMediumSummarySchema(BaseModel):
     by_medium: list[StrategyRetentionMetricSchema]
 
 
+class WorkFragmentationBucketSchema(BaseModel):
+    bucket_label: str
+    session_count: int
+    fluida_pct: float
+    retadora_pct: float
+    pesada_pct: float
+    me_atore_pct: float
+    avg_energy_delta: float | None = None
+
+
+class WorkDailySaturationPointSchema(BaseModel):
+    session_date: date
+    deep_hours: float
+    total_work_hours: float
+    session_count: int
+    avg_energy_delta: float | None = None
+    drain_or_stuck_rate_pct: float
+
+
+class WorkActivitySummarySchema(BaseModel):
+    activity: WorkActivityType
+    session_count: int
+    total_hours: float
+    avg_energy_delta: float | None = None
+
+
 class AnalyticsSummaryResponse(BaseModel):
     kpis: AnalyticsKpisSchema
     heatmap_time_energy: list[HeatmapCellSchema]
@@ -484,3 +578,6 @@ class AnalyticsSummaryResponse(BaseModel):
     ai_agency_weekly: list[AiAgencyBreakdownSchema]
     progress_accumulation_weekly: list[WeeklyProgressLayerSchema]
     sequence_and_medium_summary: SequenceAndMediumSummarySchema
+    work_fragmentation_impact: list[WorkFragmentationBucketSchema] = Field(default_factory=list)
+    work_daily_saturation: list[WorkDailySaturationPointSchema] = Field(default_factory=list)
+    work_activity_breakdown: list[WorkActivitySummarySchema] = Field(default_factory=list)
