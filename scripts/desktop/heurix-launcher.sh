@@ -11,6 +11,7 @@ DEFAULT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 HEURIX_DIR="${HEURIX_DIR:-$DEFAULT_DIR}"
 HEURIX_BROWSER="${HEURIX_BROWSER:-firefox}"
+HEURIX_DOCKER_CONTEXT="${HEURIX_DOCKER_CONTEXT:-default}"
 HEURIX_TIMEOUT_SEC="${HEURIX_TIMEOUT_SEC:-45}"
 ICON_PATH="${HEURIX_ICON:-$HOME/.local/share/icons/hicolor/512x512/apps/heurix.png}"
 LOG_FILE="${HEURIX_LOG_FILE:-/tmp/heurix-launcher.log}"
@@ -22,10 +23,11 @@ usage() {
 Uso: heurix-launcher.sh [opciones]
 
 Opciones:
-  --dir <ruta>       Carpeta del entorno Heurix (con docker-compose.yml)
-  --browser <cmd>    Navegador a abrir (por defecto: firefox; respaldo: xdg-open)
-  --stop             Detiene los contenedores de Heurix para liberar RAM
-  -h, --help         Muestra esta ayuda
+  --dir <ruta>             Carpeta del entorno Heurix (con docker-compose.yml)
+  --browser <cmd>          Navegador a abrir (por defecto: firefox; respaldo: xdg-open)
+  --docker-context <ctx>   Contexto Docker a usar (por defecto: default)
+  --stop                   Detiene los contenedores de Heurix para liberar RAM
+  -h, --help               Muestra esta ayuda
 EOF
 }
 
@@ -37,6 +39,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --browser)
             HEURIX_BROWSER="$2"
+            shift 2
+            ;;
+        --docker-context)
+            HEURIX_DOCKER_CONTEXT="$2"
             shift 2
             ;;
         --stop)
@@ -102,6 +108,10 @@ is_healthy() {
     curl -fsS --max-time 2 "$health_url" >/dev/null 2>&1
 }
 
+docker_cmd() {
+    docker --context "$HEURIX_DOCKER_CONTEXT" "$@"
+}
+
 if [[ ! -f "$HEURIX_DIR/docker-compose.yml" ]]; then
     notify "critical" "Heurix" "No se encontró docker-compose.yml en $HEURIX_DIR"
     exit 1
@@ -112,11 +122,11 @@ HEURIX_URL="${HEURIX_URL:-http://localhost:${APP_PORT}}"
 HEURIX_HEALTH_URL="${HEURIX_URL}/api/health"
 
 if [[ "$ACTION" == "stop" ]]; then
-    if ! docker info >/dev/null 2>&1; then
-        notify "normal" "Heurix" "Docker no está en ejecución; no hay contenedores activos."
+    if ! docker_cmd info >/dev/null 2>&1; then
+        notify "normal" "Heurix" "Docker (${HEURIX_DOCKER_CONTEXT}) no está en ejecución; no hay contenedores activos."
         exit 0
     fi
-    if (cd "$HEURIX_DIR" && docker compose stop >>"$LOG_FILE" 2>&1); then
+    if (cd "$HEURIX_DIR" && docker_cmd compose stop >>"$LOG_FILE" 2>&1); then
         notify "normal" "Heurix detenido" "Contenedores apagados para liberar RAM."
         exit 0
     else
@@ -144,17 +154,17 @@ if is_healthy "$HEURIX_HEALTH_URL"; then
     exit 0
 fi
 
-if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
-    notify "critical" "Heurix" "Docker no está activo. Inicia Docker para abrir Heurix."
+if ! command -v docker >/dev/null 2>&1 || ! docker_cmd info >/dev/null 2>&1; then
+    notify "critical" "Heurix" "Docker (${HEURIX_DOCKER_CONTEXT}) no está activo. Inicia el servicio de Docker para abrir Heurix."
     exit 1
 fi
 
 notify "normal" "Iniciando Heurix" "Levantando contenedores estables en :${APP_PORT}..."
 
 {
-    printf '\n=== [%s] Iniciando Heurix en %s ===\n' "$(date -Iseconds)" "$HEURIX_DIR"
+    printf '\n=== [%s] Iniciando Heurix en %s (contexto Docker: %s) ===\n' "$(date -Iseconds)" "$HEURIX_DIR" "$HEURIX_DOCKER_CONTEXT"
     cd "$HEURIX_DIR"
-    docker compose up -d
+    docker_cmd compose up -d
 } >>"$LOG_FILE" 2>&1 || {
     notify "critical" "Error al iniciar Heurix" "Falló docker compose up -d. Revisa $LOG_FILE"
     exit 1
