@@ -4,24 +4,30 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.domain import ProgressLayer, SubjectContext
+from app.domain import ProgressLayer, SubjectContext, TrackingMode
 from app.models import SessionAppliedTopic, StudySession, Subject, Topic
 from app.routers.topics import build_topic_response
 from app.schemas import SubjectCreate, SubjectResponse, SubjectSummaryResponse, SubjectUpdate
 
-router = APIRouter(prefix="/api/subjects", tags=["Materias"])
+router = APIRouter(prefix="/api/subjects", tags=["Materias y Proyectos"])
 
 
 @router.get("", response_model=list[SubjectSummaryResponse])
-def list_subjects(db: Session = Depends(get_db)) -> list[SubjectSummaryResponse]:
-    """Lista materias con conteo de temas, sesiones, horas y Tasa Brain-First."""
-    subjects = list(db.scalars(select(Subject).order_by(Subject.name.asc())).all())
+def list_subjects(
+    tracking_mode: TrackingMode | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[SubjectSummaryResponse]:
+    """Lista materias/proyectos con conteo de temas, sesiones, horas y Tasa Brain-First."""
+    stmt = select(Subject).order_by(Subject.name.asc())
+    if tracking_mode is not None:
+        stmt = stmt.where(Subject.tracking_mode == tracking_mode.value)
+    subjects = list(db.scalars(stmt).all())
     if not subjects:
         return []
 
@@ -41,8 +47,12 @@ def list_subjects(db: Session = Depends(get_db)) -> list[SubjectSummaryResponse]
                 func.sum(
                     case(
                         (
-                            StudySession.progress_layer
-                            == ProgressLayer.CONSOLIDADO_GENERATIVO.value,
+                            StudySession.progress_layer.in_(
+                                [
+                                    ProgressLayer.CONSOLIDADO_GENERATIVO.value,
+                                    ProgressLayer.TRABAJO_PROFUNDO.value,
+                                ]
+                            ),
                             StudySession.duration_minutes,
                         ),
                         else_=0,
@@ -86,6 +96,7 @@ def list_subjects(db: Session = Depends(get_db)) -> list[SubjectSummaryResponse]
                 id=subject.id,
                 name=subject.name,
                 context=SubjectContext(subject.context),
+                tracking_mode=TrackingMode(subject.tracking_mode),
                 color=subject.color,
                 weekly_goal_hours=subject.weekly_goal_hours,
                 created_at=subject.created_at,
@@ -106,6 +117,7 @@ def create_subject(payload: SubjectCreate, db: Session = Depends(get_db)) -> Sub
     subject = Subject(
         name=payload.name,
         context=payload.context.value,
+        tracking_mode=payload.tracking_mode.value,
         color=payload.color,
         weekly_goal_hours=payload.weekly_goal_hours,
     )
@@ -124,6 +136,7 @@ def create_subject(payload: SubjectCreate, db: Session = Depends(get_db)) -> Sub
         id=subject.id,
         name=subject.name,
         context=SubjectContext(subject.context),
+        tracking_mode=TrackingMode(subject.tracking_mode),
         color=subject.color,
         weekly_goal_hours=subject.weekly_goal_hours,
         created_at=subject.created_at,
@@ -161,6 +174,7 @@ def get_subject(subject_id: int, db: Session = Depends(get_db)) -> SubjectRespon
         id=subject.id,
         name=subject.name,
         context=SubjectContext(subject.context),
+        tracking_mode=TrackingMode(subject.tracking_mode),
         color=subject.color,
         weekly_goal_hours=subject.weekly_goal_hours,
         created_at=subject.created_at,
@@ -197,6 +211,8 @@ def update_subject(
         subject.name = payload.name
     if "context" in payload.model_fields_set and payload.context is not None:
         subject.context = payload.context.value
+    if "tracking_mode" in payload.model_fields_set and payload.tracking_mode is not None:
+        subject.tracking_mode = payload.tracking_mode.value
     if "color" in payload.model_fields_set and payload.color is not None:
         subject.color = payload.color
     if "weekly_goal_hours" in payload.model_fields_set and payload.weekly_goal_hours is not None:
@@ -218,6 +234,7 @@ def update_subject(
         id=subject.id,
         name=subject.name,
         context=SubjectContext(subject.context),
+        tracking_mode=TrackingMode(subject.tracking_mode),
         color=subject.color,
         weekly_goal_hours=subject.weekly_goal_hours,
         created_at=subject.created_at,

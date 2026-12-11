@@ -1,7 +1,7 @@
 /**
- * Orquestador principal del frontend de StudyTracker.
+ * Orquestador principal del frontend de Heurix (Estudio + Trabajo intelectual).
  * Conecta api.js, timer.js y charts.js con los flujos CRUD,
- * micro-chequeo condicional, previsualización en vivo y vistas tabuladas.
+ * micro-chequeo condicional, captura adaptativa (< 15 s) y vistas tabuladas.
  */
 
 import { api } from "./api.js";
@@ -15,7 +15,25 @@ import {
 import { DualStudyTimer } from "./timer.js";
 
 const CONTEXTS_REQUIRING_TOPIC = new Set(["Escuela", "Certificación"]);
-const CONTEXT_ORDER = ["Escuela", "Certificación", "Proyecto Personal", "Interés Libre"];
+const CONTEXT_ORDER = ["Escuela", "Certificación", "Proyecto Personal", "Trabajo", "Interés Libre"];
+
+const STUDY_ACTIVITY_CATALOG = [
+    { value: "recuperacion_activa", label: "Recuperación activa" },
+    { value: "generativa_elaborativa", label: "Generativa / Feynman" },
+    { value: "ejemplos_resueltos", label: "Ejemplos resueltos" },
+    { value: "ejecucion_construccion", label: "Ejecución / Construcción" },
+    { value: "pasiva", label: "Pasiva (leer / ver video)" },
+];
+
+const WORK_ACTIVITY_CATALOG = [
+    { value: "diseno_planeacion", label: "Diseño / Planeación" },
+    { value: "programacion", label: "Programación" },
+    { value: "depuracion_bugfix", label: "Depuración / Bugfix" },
+    { value: "pruebas_revision", label: "Pruebas / Revisión" },
+    { value: "investigacion", label: "Investigación" },
+    { value: "documentacion", label: "Documentación" },
+    { value: "gestion_otros", label: "Gestión / Otros" },
+];
 
 const ACTIVITY_LABELS = {
     recuperacion_activa: "Recuperación",
@@ -23,12 +41,42 @@ const ACTIVITY_LABELS = {
     ejemplos_resueltos: "Ejemplos",
     ejecucion_construccion: "Ejecución",
     pasiva: "Pasiva",
+    diseno_planeacion: "Diseño / Planeación",
+    programacion: "Programación",
+    depuracion_bugfix: "Depuración / Bugfix",
+    pruebas_revision: "Pruebas / Revisión",
+    investigacion: "Investigación",
+    documentacion: "Documentación",
+    gestion_otros: "Gestión / Otros",
+};
+
+const WORK_BLOCK_LABELS = {
+    profundo: "Bloque profundo",
+    fragmentado: "Bloque fragmentado",
+    superficial: "Bloque superficial",
+};
+
+const AI_LEVEL_CONFIG = {
+    study: [
+        { level: 0, text: "Nv. 0 Sin IA", title: "Trabajo autónomo sin IA" },
+        { level: 1, text: "Nv. 1 Pistas", title: "Brain-First: intento propio + pistas/verificación" },
+        { level: 2, text: "Nv. 2 Guía", title: "Explicación y andamiaje guiado" },
+        { level: 3, text: "Nv. 3 Directa", title: "Respuesta directa / delegación total" },
+    ],
+    work: [
+        { level: 0, text: "Nv. 0 Sin IA", title: "Brain-First: diseño, código o depuración manual" },
+        { level: 1, text: "Nv. 1 Puntual", title: "Consultas puntuales o autocompletado acotado" },
+        { level: 2, text: "Nv. 2 Verificado", title: "Agente/copiloto con revisión activa, pruebas y comprensión" },
+        { level: 3, text: "Nv. 3 Opaca", title: "Cambios aceptados rápido sin revisión/comprensión profunda (Honestidad Protegida)" },
+    ],
 };
 
 const LAYER_LABELS = {
     consolidado_generativo: { text: "Consolidado", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
     construccion_andamiaje: { text: "Andamiaje", cls: "bg-amber-50 text-amber-800 border-amber-200" },
     pasivo_delegado: { text: "Pasivo / Nv.3", cls: "bg-rose-50 text-rose-700 border-rose-200" },
+    trabajo_profundo: { text: "Trabajo profundo", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+    trabajo_fragmentado: { text: "Fragmentado", cls: "bg-amber-50 text-amber-800 border-amber-200" },
 };
 
 const SEQUENCE_LABELS = {
@@ -65,7 +113,14 @@ const state = {
         energy: 4,
         recall: null,
     },
+    subjectForm: {
+        tracking_mode: "study",
+    },
     sessionForm: {
+        tracking_mode: "study",
+        work_block_type: "profundo",
+        workBlockTouched: false,
+        post_energy_level: null,
         activities: ["recuperacion_activa"],
         medium: "paper_and_screen",
         ai_delegation_level: 0,
@@ -128,6 +183,34 @@ function getSubjectById(subjectId) {
     return state.subjects.find((s) => s.id === Number(subjectId)) || null;
 }
 
+function getSubjectTrackingMode(subject) {
+    return subject?.tracking_mode === "work" ? "work" : "study";
+}
+
+function subjectRequiresTopic(subject) {
+    return Boolean(
+        subject &&
+        getSubjectTrackingMode(subject) === "study" &&
+        CONTEXTS_REQUIRING_TOPIC.has(subject.context),
+    );
+}
+
+function suggestClientWorkBlockType(interruptionsCount, startTime, endTime) {
+    const ints = Math.max(0, Number(interruptionsCount || 0));
+    let duration = 30;
+    if (startTime && endTime && startTime.includes(":") && endTime.includes(":")) {
+        const [sh, sm] = startTime.split(":").map(Number);
+        const [eh, em] = endTime.split(":").map(Number);
+        let diff = eh * 60 + em - (sh * 60 + sm);
+        if (diff < 0) diff += 1440;
+        if (diff > 0) duration = diff;
+    }
+    if (ints >= 3) return "fragmentado";
+    if (duration < 20) return ints === 0 ? "superficial" : "fragmentado";
+    if (ints === 0 && duration >= 25) return "profundo";
+    return "fragmentado";
+}
+
 function getTopicsForSubject(subjectId) {
     return state.topics.filter((t) => t.subject_id === Number(subjectId));
 }
@@ -171,7 +254,7 @@ async function loadAllData() {
         renderSessionsTable();
         renderCatalog();
     } catch (err) {
-        showToast(err.message || "Error al cargar datos de StudyTracker.", "error");
+        showToast(err.message || "Error al cargar datos de Heurix.", "error");
     }
 }
 
@@ -203,7 +286,7 @@ function populateGlobalSubjectFilter() {
         ? state.subjects.filter((s) => s.context === state.filters.context)
         : state.subjects;
 
-    select.innerHTML = ['<option value="">Todas las materias</option>']
+    select.innerHTML = ['<option value="">Todos los espacios</option>']
         .concat(
             filteredSubjects.map(
                 (s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`,
@@ -457,12 +540,16 @@ function renderSessionsTable() {
 
     tbody.innerHTML = state.sessions
         .map((s) => {
+            const isWork = s.subject_tracking_mode === "work";
             const layer = LAYER_LABELS[s.progress_layer] || { text: s.progress_layer, cls: "bg-gray-100 text-gray-700" };
             const acts = (s.activities || [])
                 .map((a) => `<span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px]">${ACTIVITY_LABELS[a] || a}</span>`)
                 .join(" ");
-            const aiCls =
-                s.ai_delegation_level <= 1
+            const aiCls = isWork
+                ? s.ai_delegation_level <= 2
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-rose-50 text-rose-700 border-rose-200"
+                : s.ai_delegation_level <= 1
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                     : s.ai_delegation_level === 2
                         ? "bg-amber-50 text-amber-800 border-amber-200"
@@ -472,6 +559,20 @@ function renderSessionsTable() {
                 s.timer_mode === "pomodoro_to_flow"
                     ? '<span class="ml-1 px-1 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[10px] font-medium">Flow</span>'
                     : "";
+
+            const energyText =
+                s.post_energy_level !== null && s.post_energy_level !== undefined
+                    ? `E${s.energy_level}→E${s.post_energy_level} (${s.energy_delta >= 0 ? `+${s.energy_delta}` : s.energy_delta})`
+                    : `E${s.energy_level}`;
+
+            const supportOrBlock = isWork
+                ? WORK_BLOCK_LABELS[s.work_block_type] || "Modo Trabajo"
+                : MEDIUM_LABELS[s.medium] || s.medium || "—";
+
+            const emptyTopicLabel = isWork ? "Sin tarea específica" : "Sin tema específico";
+            const masteryCell = isWork
+                ? '<span class="text-gray-400" title="Maestría XP solo aplica en modo Estudio">—</span>'
+                : `<span class="text-emerald-700 font-semibold">+${s.mastery_xp_earned}</span>`;
 
             return `
                 <tr class="hover:bg-gray-50/80 transition">
@@ -483,19 +584,20 @@ function renderSessionsTable() {
                         <div class="flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(s.subject_color || "#4f46e5")}"></span>
                             <span class="font-medium text-gray-900">${escapeHtml(s.subject_name || "")}</span>
+                            ${isWork ? '<span class="text-[9px] font-medium px-1 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200">Trabajo</span>' : ""}
                         </div>
-                        <div class="text-[11px] text-gray-500 pl-3.5">${escapeHtml(s.topic_name || "Sin tema específico")}</div>
+                        <div class="text-[11px] text-gray-500 pl-3.5">${escapeHtml(s.topic_name || emptyTopicLabel)}</div>
                     </td>
                     <td class="py-2 px-3 whitespace-nowrap">
                         <span class="font-mono-num font-semibold text-gray-900">${s.duration_minutes}m</span>${modeBadge}
-                        <div class="text-[10px] text-gray-400 font-mono-num">E${s.energy_level} · ${s.interruptions_count} int</div>
+                        <div class="text-[10px] text-gray-400 font-mono-num">${energyText} · ${s.interruptions_count} int</div>
                     </td>
                     <td class="py-2 px-3">
                         <div class="flex flex-wrap gap-1">${acts}</div>
                     </td>
                     <td class="py-2 px-3 whitespace-nowrap">
                         <span class="font-mono-num text-[10px] font-medium px-1.5 py-0.5 rounded border ${aiCls}">IA Nv.${s.ai_delegation_level}</span>
-                        <div class="text-[10px] text-gray-500 mt-0.5">${MEDIUM_LABELS[s.medium] || s.medium}</div>
+                        <div class="text-[10px] text-gray-500 mt-0.5">${escapeHtml(supportOrBlock)}</div>
                     </td>
                     <td class="py-2 px-3 whitespace-nowrap">
                         <span class="text-[10px] font-medium px-1.5 py-0.5 rounded border ${layer.cls}">${layer.text}</span>
@@ -504,7 +606,7 @@ function renderSessionsTable() {
                     <td class="py-2 px-3 whitespace-nowrap text-right font-mono-num">
                         <span class="text-indigo-700 font-medium">+${s.avatar_xp_earned}</span>
                         <span class="text-gray-300">/</span>
-                        <span class="text-emerald-700 font-semibold">+${s.mastery_xp_earned}</span>
+                        ${masteryCell}
                     </td>
                     <td class="py-2 px-3 whitespace-nowrap text-right">
                         <button type="button" class="text-indigo-600 hover:text-indigo-900 font-medium mr-2" data-edit-session="${s.id}">Editar</button>
@@ -542,11 +644,23 @@ function renderCatalog() {
 
         const cards = subjectsInCtx
             .map((subj) => {
+                const isWork = getSubjectTrackingMode(subj) === "work";
                 const subjTopics = getTopicsForSubject(subj.id);
                 const bfText = subj.brain_first_rate_pct !== null ? `${subj.brain_first_rate_pct}% BF` : "— BF";
+                const modePill = isWork
+                    ? '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">Trabajo</span>'
+                    : '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">Estudio</span>';
+                const emptyTopicsMsg = isWork
+                    ? "Sin tareas ni hitos creados en este proyecto."
+                    : "Sin temas creados en esta materia.";
+                const addTopicLabel = isWork ? "+ Tarea / Hito" : "+ Tema";
+                const hoursSummary = isWork
+                    ? `<strong>${subj.consolidated_hours.toFixed(1)}h prof.</strong> / ${subj.total_hours.toFixed(1)}h · ${subj.session_count} ses.`
+                    : `<strong>${subj.consolidated_hours.toFixed(1)}h</strong> / ${subj.total_hours.toFixed(1)}h · ${bfText} · ${subj.session_count} ses.`;
+
                 const topicRows =
                     subjTopics.length === 0
-                        ? '<div class="px-3.5 py-3 text-xs text-gray-400">Sin temas creados en esta materia.</div>'
+                        ? `<div class="px-3.5 py-3 text-xs text-gray-400">${emptyTopicsMsg}</div>`
                         : subjTopics
                               .map((t) => {
                                   const parentTag =
@@ -557,25 +671,29 @@ function renderCatalog() {
                                       t.merged_aliases && t.merged_aliases.length > 0
                                           ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200" title="Alias fusionados: ${escapeHtml(t.merged_aliases.join(", "))}">+${t.merged_aliases.length} alias</span>`
                                           : "";
-                                  const optBadge = t.in_optimal_window
+                                  const optBadge = !isWork && t.in_optimal_window
                                       ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Ventana Óptima</span>'
                                       : "";
+                                  const tierBadge = isWork
+                                      ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">Hito</span>'
+                                      : `<span class="tier-badge tier-${escapeHtml(t.mastery_tier)}">${escapeHtml(t.mastery_tier.replace("_", " "))}</span>`;
                                   const rText = t.retrievability_pct !== null ? `R ${t.retrievability_pct}%` : "Nuevo";
+                                  const dsrMeta = isWork
+                                      ? ""
+                                      : `<span class="font-mono-num text-gray-500" title="Estabilidad S / Accesibilidad R / Maestría XP">S ${t.estimated_stability_days}d · ${rText} · ${t.mastery_xp} XP</span>`;
                                   const canMerge = subjTopics.length >= 2;
 
                                   return `
                                     <div class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 hover:bg-gray-50/70">
                                         <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                                             <span class="text-xs font-medium text-gray-900">${escapeHtml(t.name)}</span>
-                                            <span class="tier-badge tier-${escapeHtml(t.mastery_tier)}">${escapeHtml(t.mastery_tier.replace("_", " "))}</span>
+                                            ${tierBadge}
                                             ${optBadge}
                                             ${parentTag}
                                             ${aliasTag}
                                         </div>
                                         <div class="flex items-center gap-3 text-[11px]">
-                                            <span class="font-mono-num text-gray-500" title="Estabilidad S / Accesibilidad R / Maestría XP">
-                                                S ${t.estimated_stability_days}d · ${rText} · ${t.mastery_xp} XP
-                                            </span>
+                                            ${dsrMeta}
                                             <div class="flex items-center gap-2">
                                                 <button type="button" class="text-indigo-600 hover:text-indigo-900 font-medium" data-edit-topic="${t.id}">Editar</button>
                                                 ${canMerge ? `<button type="button" class="text-amber-700 hover:text-amber-900 font-medium" data-merge-topic="${t.id}">Fusionar</button>` : ""}
@@ -593,14 +711,15 @@ function renderCatalog() {
                             <div class="flex items-center gap-2">
                                 <span class="w-3 h-3 rounded-full shrink-0" style="background:${escapeHtml(subj.color)}"></span>
                                 <h4 class="text-sm font-semibold text-gray-900">${escapeHtml(subj.name)}</h4>
+                                ${modePill}
                                 <span class="font-mono-num text-[11px] text-gray-500">Meta ${subj.weekly_goal_hours}h/sem</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-3 text-xs">
                                 <span class="font-mono-num text-[11px] text-gray-600">
-                                    <strong>${subj.consolidated_hours.toFixed(1)}h</strong> / ${subj.total_hours.toFixed(1)}h · ${bfText} · ${subj.session_count} ses.
+                                    ${hoursSummary}
                                 </span>
                                 <div class="flex items-center gap-2">
-                                    <button type="button" class="px-2 py-0.5 rounded bg-white border border-gray-200 text-[11px] font-medium text-gray-700 hover:bg-gray-50" data-add-topic-for="${subj.id}">+ Tema</button>
+                                    <button type="button" class="px-2 py-0.5 rounded bg-white border border-gray-200 text-[11px] font-medium text-gray-700 hover:bg-gray-50" data-add-topic-for="${subj.id}">${addTopicLabel}</button>
                                     <button type="button" class="text-indigo-600 hover:text-indigo-900 text-[11px] font-medium" data-edit-subject="${subj.id}">Editar</button>
                                     <button type="button" class="text-rose-600 hover:text-rose-900 text-[11px] font-medium" data-delete-subject="${subj.id}">Eliminar</button>
                                 </div>
@@ -639,7 +758,10 @@ async function openPreSessionModal(prefill = {}) {
 
     const subjSelect = document.getElementById("pre-subject");
     subjSelect.innerHTML = state.subjects
-        .map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.context)})</option>`)
+        .map((s) => {
+            const modeTag = getSubjectTrackingMode(s) === "work" ? "Trabajo" : s.context;
+            return `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(modeTag)})</option>`;
+        })
         .join("");
 
     if (prefill.subjectId) {
@@ -657,12 +779,27 @@ async function openPreSessionModal(prefill = {}) {
 async function updatePreTopicOptions(preferredTopicId = null) {
     const subjId = Number(document.getElementById("pre-subject").value);
     const subj = getSubjectById(subjId);
-    const requiresTopic = subj && CONTEXTS_REQUIRING_TOPIC.has(subj.context);
+    const isWork = getSubjectTrackingMode(subj) === "work";
+    const requiresTopic = subjectRequiresTopic(subj);
+
+    document.getElementById("presession-title").textContent = isWork
+        ? "Preparar Sesión de Trabajo"
+        : "Preparar Sesión de Estudio";
+    document.getElementById("pre-subject-label").textContent = isWork ? "Proyecto" : "Materia";
+    document.getElementById("pre-topic-label-text").textContent = isWork ? "Tarea / Hito" : "Tema";
+    const quickInput = document.getElementById("pre-quick-topic-input");
+    if (quickInput) {
+        quickInput.placeholder = isWork ? "Nombre de la tarea / hito..." : "Nombre del tema nuevo...";
+    }
     document.getElementById("pre-topic-req")?.classList.toggle("hidden", !requiresTopic);
 
     const topics = getTopicsForSubject(subjId);
     const topicSelect = document.getElementById("pre-topic");
-    const placeholder = requiresTopic ? "Selecciona un tema..." : "Sin tema específico (opcional)";
+    const placeholder = requiresTopic
+        ? "Selecciona un tema..."
+        : isWork
+            ? "Sin tarea específica (opcional)"
+            : "Sin tema específico (opcional)";
     topicSelect.innerHTML = [`<option value="">${placeholder}</option>`]
         .concat(topics.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`))
         .join("");
@@ -671,6 +808,13 @@ async function updatePreTopicOptions(preferredTopicId = null) {
         topicSelect.value = String(preferredTopicId);
     } else if (requiresTopic && topics.length > 0) {
         topicSelect.value = String(topics[0].id);
+    }
+
+    if (isWork) {
+        state.preSession.recall = null;
+        syncPreRecallChips();
+        document.getElementById("pre-recall-box")?.classList.add("hidden");
+        return;
     }
 
     await checkPreRecallStatus();
@@ -720,21 +864,142 @@ function syncPreRecallChips() {
 function populateSessionSubjectSelect(selectedSubjectId = null) {
     const select = document.getElementById("sess-subject");
     select.innerHTML = state.subjects
-        .map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.context)})</option>`)
+        .map((s) => {
+            const modeTag = getSubjectTrackingMode(s) === "work" ? "Trabajo" : s.context;
+            return `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(modeTag)})</option>`;
+        })
         .join("");
     if (selectedSubjectId) {
         select.value = String(selectedSubjectId);
     }
 }
 
+function renderActivityChipsForMode(trackingMode) {
+    const group = document.getElementById("sess-activities-group");
+    if (!group) return;
+    const catalog = trackingMode === "work" ? WORK_ACTIVITY_CATALOG : STUDY_ACTIVITY_CATALOG;
+    group.innerHTML = catalog
+        .map(
+            (item) =>
+                `<button type="button" class="st-chip" data-activity="${item.value}">${escapeHtml(item.label)}</button>`,
+        )
+        .join("");
+}
+
+function renderAiButtonsForMode(trackingMode) {
+    const group = document.getElementById("sess-ai-group");
+    if (!group) return;
+    const items = AI_LEVEL_CONFIG[trackingMode] || AI_LEVEL_CONFIG.study;
+    group.innerHTML = items
+        .map(
+            (item) =>
+                `<button type="button" class="st-chip justify-center" data-ai="${item.level}" title="${escapeHtml(item.title)}">${escapeHtml(item.text)}</button>`,
+        )
+        .join("");
+}
+
+function syncNotesResumeCue() {
+    const isWork = state.sessionForm.tracking_mode === "work";
+    const isStuck = state.sessionForm.perceived_effort === "me_atore";
+    const notesLabel = document.getElementById("sess-notes-label");
+    const notesInput = document.getElementById("sess-notes");
+    if (notesLabel) {
+        notesLabel.textContent =
+            isWork && isStuck
+                ? "Pista rápida para retomar (reduce residuo de atención)"
+                : "Bitácora breve / Pista para retomar";
+    }
+    if (notesInput) {
+        notesInput.placeholder =
+            isWork && isStuck
+                ? "¿Dónde te quedaste y cuál es el primer paso concreto al volver?"
+                : "¿Qué salió bien o cuál es el siguiente paso concreto?";
+    }
+    if (isWork && isStuck) {
+        const optDetails = document.getElementById("sess-optional-details");
+        if (optDetails) optDetails.open = true;
+    }
+}
+
+function applySessionModeUI(subject, { preserveSelection = false } = {}) {
+    const mode = getSubjectTrackingMode(subject);
+    const isWork = mode === "work";
+    const isEdit = Boolean(document.getElementById("sess-id")?.value);
+    const prevMode = state.sessionForm.tracking_mode;
+    state.sessionForm.tracking_mode = mode;
+
+    document.getElementById("session-modal-title").textContent = isEdit
+        ? isWork
+            ? "Editar Sesión de Trabajo"
+            : "Editar Sesión de Estudio"
+        : isWork
+            ? "Registrar Sesión de Trabajo"
+            : "Registrar Sesión de Estudio";
+
+    document.getElementById("sess-subject-label").textContent = isWork ? "Proyecto" : "Materia";
+    document.getElementById("sess-topic-label-text").textContent = isWork ? "Tarea / Hito" : "Tema";
+    const quickInput = document.getElementById("sess-quick-topic-input");
+    if (quickInput) {
+        quickInput.placeholder = isWork ? "Nombre de la tarea / hito..." : "Nombre del tema nuevo...";
+    }
+
+    document.getElementById("sess-recall-wrap")?.classList.toggle("hidden", isWork);
+    document.getElementById("sess-work-block-wrap")?.classList.toggle("hidden", !isWork);
+    document.getElementById("sess-medium-wrap")?.classList.toggle("hidden", isWork);
+    const aiWrap = document.getElementById("sess-ai-wrap");
+    if (aiWrap) {
+        aiWrap.className = isWork ? "sm:col-span-12" : "sm:col-span-7";
+    }
+    document.getElementById("sess-ai-label").textContent = isWork
+        ? "Agencia y verificación con IA (0 → 3)"
+        : "Uso de IA (Agencia 0 → 3)";
+
+    const effortWrap = document.getElementById("sess-effort-wrap");
+    if (effortWrap) {
+        effortWrap.className = isWork ? "sm:col-span-7" : "sm:col-span-12";
+    }
+    document.getElementById("sess-post-energy-wrap")?.classList.toggle("hidden", !isWork);
+    document.getElementById("prev-mastery-wrap")?.classList.toggle("hidden", isWork);
+
+    const validSet = new Set(
+        (isWork ? WORK_ACTIVITY_CATALOG : STUDY_ACTIVITY_CATALOG).map((i) => i.value),
+    );
+    const currentValid = (state.sessionForm.activities || []).filter((a) => validSet.has(a));
+    if (!preserveSelection || currentValid.length === 0 || prevMode !== mode) {
+        if (currentValid.length === 0) {
+            state.sessionForm.activities = [isWork ? "programacion" : "recuperacion_activa"];
+        } else {
+            state.sessionForm.activities = currentValid.slice(0, 2);
+        }
+    }
+
+    if (isWork && !state.sessionForm.workBlockTouched && !preserveSelection) {
+        state.sessionForm.work_block_type = suggestClientWorkBlockType(
+            document.getElementById("sess-interruptions")?.value,
+            document.getElementById("sess-start")?.value,
+            document.getElementById("sess-end")?.value,
+        );
+    }
+
+    renderActivityChipsForMode(mode);
+    renderAiButtonsForMode(mode);
+    syncNotesResumeCue();
+    syncSessionChipStyles();
+}
+
 function populateSessionTopicSelect(subjectId, selectedTopicId = null) {
     const subj = getSubjectById(subjectId);
-    const requiresTopic = subj && CONTEXTS_REQUIRING_TOPIC.has(subj.context);
+    const isWork = getSubjectTrackingMode(subj) === "work";
+    const requiresTopic = subjectRequiresTopic(subj);
     document.getElementById("sess-topic-req")?.classList.toggle("hidden", !requiresTopic);
 
     const topics = getTopicsForSubject(subjectId);
     const select = document.getElementById("sess-topic");
-    const placeholder = requiresTopic ? "Selecciona un tema (obligatorio)..." : "Sin tema específico";
+    const placeholder = requiresTopic
+        ? "Selecciona un tema (obligatorio)..."
+        : isWork
+            ? "Sin tarea específica (opcional)"
+            : "Sin tema específico";
     select.innerHTML = [`<option value="">${placeholder}</option>`]
         .concat(topics.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`))
         .join("");
@@ -756,7 +1021,9 @@ function renderAppliedTopicChips(excludeTopicId) {
         (id) => id !== excludeTopicId,
     );
     const selectedSet = new Set(state.sessionForm.applied_topic_ids);
-    const candidates = state.topics.filter((t) => t.id !== excludeTopicId);
+    const candidates = state.topics.filter(
+        (t) => t.id !== excludeTopicId && t.subject_tracking_mode !== "work",
+    );
 
     if (candidates.length === 0) {
         container.innerHTML =
@@ -828,6 +1095,8 @@ async function createQuickTopicInline(prefix) {
 }
 
 function syncSessionChipStyles() {
+    const isWork = state.sessionForm.tracking_mode === "work";
+
     // Actividades (1–2)
     document.querySelectorAll("#sess-activities-group [data-activity]").forEach((btn) => {
         btn.classList.toggle("is-selected", state.sessionForm.activities.includes(btn.dataset.activity));
@@ -835,20 +1104,36 @@ function syncSessionChipStyles() {
     const hint = document.getElementById("sess-activities-hint");
     if (hint) hint.textContent = `${state.sessionForm.activities.length} / 2`;
 
+    // Tipo de bloque en Trabajo
+    document.querySelectorAll("#sess-work-block-group [data-work-block]").forEach((btn) => {
+        btn.classList.toggle("is-selected", btn.dataset.workBlock === state.sessionForm.work_block_type);
+    });
+    const blockHint = document.getElementById("sess-work-block-hint");
+    if (blockHint) {
+        blockHint.textContent = state.sessionForm.workBlockTouched
+            ? "Elegido manualmente"
+            : "Sugerido según interrupciones";
+    }
+
     // Soporte
     document.querySelectorAll("#sess-medium-group [data-medium]").forEach((btn) => {
         btn.classList.toggle("is-selected", btn.dataset.medium === state.sessionForm.medium);
     });
 
-    // IA 0-3 con codificación semántica
+    // IA 0-3 con codificación semántica adaptada al modo
     document.querySelectorAll("#sess-ai-group [data-ai]").forEach((btn) => {
         const level = Number(btn.dataset.ai);
         const active = level === state.sessionForm.ai_delegation_level;
         btn.classList.remove("is-selected", "is-selected-emerald", "is-selected-amber", "is-selected-rose");
         if (active) {
-            if (level <= 1) btn.classList.add("is-selected-emerald");
-            else if (level === 2) btn.classList.add("is-selected-amber");
-            else btn.classList.add("is-selected-rose");
+            if (isWork) {
+                if (level <= 2) btn.classList.add("is-selected-emerald");
+                else btn.classList.add("is-selected-rose");
+            } else {
+                if (level <= 1) btn.classList.add("is-selected-emerald");
+                else if (level === 2) btn.classList.add("is-selected-amber");
+                else btn.classList.add("is-selected-rose");
+            }
         }
     });
 
@@ -856,6 +1141,30 @@ function syncSessionChipStyles() {
     document.querySelectorAll("#sess-effort-group [data-effort]").forEach((btn) => {
         btn.classList.toggle("is-selected", btn.dataset.effort === state.sessionForm.perceived_effort);
     });
+
+    // Energía final (opcional 1-5) + delta ΔE en vivo
+    document.querySelectorAll("#sess-post-energy-group [data-post-energy]").forEach((btn) => {
+        btn.classList.toggle(
+            "is-selected",
+            Number(btn.dataset.postEnergy) === state.sessionForm.post_energy_level,
+        );
+    });
+    const deltaEl = document.getElementById("sess-energy-delta-hint");
+    if (deltaEl) {
+        const preE = Number(document.getElementById("sess-energy")?.value || 4);
+        const postE = state.sessionForm.post_energy_level;
+        if (postE === null || postE === undefined) {
+            deltaEl.textContent = "Sin capturar";
+            deltaEl.className = "font-mono-num text-[11px] text-gray-400";
+        } else {
+            const d = postE - preE;
+            const sign = d > 0 ? `+${d}` : String(d);
+            const label = d < 0 ? "drenaje" : d > 0 ? "recarga" : "estable";
+            const cls = d < 0 ? "text-amber-700" : d > 0 ? "text-emerald-700" : "text-gray-600";
+            deltaEl.textContent = `ΔE ${sign} (${label})`;
+            deltaEl.className = `font-mono-num text-[11px] font-medium ${cls}`;
+        }
+    }
 }
 
 function openSessionModal(prefill = {}) {
@@ -866,32 +1175,43 @@ function openSessionModal(prefill = {}) {
     }
 
     const isEdit = Boolean(prefill.id);
-    document.getElementById("session-modal-title").textContent = isEdit
-        ? "Editar Sesión de Estudio"
-        : "Registrar Sesión de Estudio";
     document.getElementById("btn-save-session").textContent = isEdit
         ? "Guardar Cambios"
         : "Guardar Sesión";
     document.getElementById("sess-id").value = prefill.id || "";
 
     const subjectId = prefill.subject_id || state.subjects[0].id;
+    const subj = getSubjectById(subjectId);
+    const mode = getSubjectTrackingMode(subj);
     populateSessionSubjectSelect(subjectId);
     populateSessionTopicSelect(subjectId, prefill.topic_id || null);
 
+    const startVal = prefill.start_time || timeNowMinus(30);
+    const endVal = prefill.end_time || timeNowMinus(0);
+    const intsVal = prefill.interruptions_count ?? 0;
+
     document.getElementById("sess-date").value = prefill.session_date || todayLocalISO();
-    document.getElementById("sess-start").value = prefill.start_time || timeNowMinus(30);
-    document.getElementById("sess-end").value = prefill.end_time || timeNowMinus(0);
+    document.getElementById("sess-start").value = startVal;
+    document.getElementById("sess-end").value = endVal;
     document.getElementById("sess-energy").value = String(prefill.energy_level || 4);
     document.getElementById("sess-timer-mode").value = prefill.timer_mode || "pomodoro";
     document.getElementById("sess-breaks").value = String(prefill.breaks_taken ?? 0);
-    document.getElementById("sess-interruptions").value = String(prefill.interruptions_count ?? 0);
+    document.getElementById("sess-interruptions").value = String(intsVal);
     document.getElementById("sess-recall").value = prefill.delayed_recall_check || "";
     document.getElementById("sess-notes").value = prefill.notes || "";
 
+    const hasExplicitBlock = Boolean(prefill.work_block_type);
     state.sessionForm = {
-        activities: Array.isArray(prefill.activities) && prefill.activities.length > 0
-            ? [...prefill.activities]
-            : ["recuperacion_activa"],
+        tracking_mode: mode,
+        work_block_type:
+            prefill.work_block_type || suggestClientWorkBlockType(intsVal, startVal, endVal),
+        workBlockTouched: hasExplicitBlock,
+        post_energy_level:
+            prefill.post_energy_level !== undefined ? prefill.post_energy_level : null,
+        activities:
+            Array.isArray(prefill.activities) && prefill.activities.length > 0
+                ? [...prefill.activities]
+                : [mode === "work" ? "programacion" : "recuperacion_activa"],
         medium: prefill.medium || "paper_and_screen",
         ai_delegation_level: prefill.ai_delegation_level ?? 0,
         perceived_effort: prefill.perceived_effort || "retadora",
@@ -901,7 +1221,7 @@ function openSessionModal(prefill = {}) {
     };
 
     renderAppliedTopicChips(Number(document.getElementById("sess-topic").value) || null);
-    syncSessionChipStyles();
+    applySessionModeUI(subj, { preserveSelection: true });
 
     // Divulgación progresiva: al venir del temporizador ocultamos campos ya prellenados
     const fromTimer = Boolean(prefill.fromTimer);
@@ -949,6 +1269,8 @@ function openSessionModal(prefill = {}) {
 
 function collectSessionFormPayload() {
     const subjectId = Number(document.getElementById("sess-subject").value);
+    const subj = getSubjectById(subjectId);
+    const isWork = getSubjectTrackingMode(subj) === "work";
     const rawTopic = document.getElementById("sess-topic").value;
     const topicId = rawTopic ? Number(rawTopic) : null;
     const rawRecall = document.getElementById("sess-recall").value;
@@ -967,9 +1289,11 @@ function collectSessionFormPayload() {
             Number(document.getElementById("sess-interruptions").value || 0),
         ),
         energy_level: Number(document.getElementById("sess-energy").value),
-        delayed_recall_check: rawRecall || null,
+        post_energy_level: isWork ? state.sessionForm.post_energy_level : null,
+        work_block_type: isWork ? state.sessionForm.work_block_type : null,
+        delayed_recall_check: isWork ? null : rawRecall || null,
         activities: [...state.sessionForm.activities],
-        medium: state.sessionForm.medium,
+        medium: isWork ? null : state.sessionForm.medium,
         ai_delegation_level: state.sessionForm.ai_delegation_level,
         perceived_effort: state.sessionForm.perceived_effort,
         applied_topic_ids: appliedIds,
@@ -1000,6 +1324,8 @@ async function runSessionPreview() {
             start_time: payload.start_time,
             end_time: payload.end_time,
             timer_mode: payload.timer_mode,
+            interruptions_count: payload.interruptions_count,
+            work_block_type: payload.work_block_type,
             delayed_recall_check: payload.delayed_recall_check,
             activities: payload.activities,
             medium: payload.medium,
@@ -1029,24 +1355,64 @@ async function runSessionPreview() {
 // Modales de Materia, Tema y Fusión
 // ---------------------------------------------------------------------------
 
+function syncSubjectTrackingModeChips() {
+    const isWork = state.subjectForm.tracking_mode === "work";
+    document
+        .querySelectorAll("#subj-tracking-mode-group [data-tracking-mode]")
+        .forEach((btn) => {
+            btn.classList.toggle("is-selected", btn.dataset.trackingMode === state.subjectForm.tracking_mode);
+        });
+    const nameInput = document.getElementById("subj-name");
+    if (nameInput) {
+        nameInput.placeholder = isWork ? "Ej. Heurix v1.1" : "Ej. Cálculo Integral";
+    }
+}
+
 function openSubjectModal(subject = null) {
     document.getElementById("subject-modal-title").textContent = subject
         ? "Editar Materia / Proyecto"
         : "Nueva Materia / Proyecto";
     document.getElementById("subj-id").value = subject ? subject.id : "";
     document.getElementById("subj-name").value = subject ? subject.name : "";
+    state.subjectForm.tracking_mode = subject ? getSubjectTrackingMode(subject) : "study";
     document.getElementById("subj-context").value = subject ? subject.context : "Escuela";
     document.getElementById("subj-goal").value = subject ? subject.weekly_goal_hours : 4;
     const color = subject ? subject.color : "#4f46e5";
     document.getElementById("subj-color").value = color;
     document.getElementById("subj-color-picker").value = color;
+    syncSubjectTrackingModeChips();
     openModal("modal-subject");
+}
+
+function syncTopicModalModeUI(subjectId) {
+    const subj = getSubjectById(subjectId);
+    const isWork = getSubjectTrackingMode(subj) === "work";
+    const isEdit = Boolean(document.getElementById("topic-id")?.value);
+
+    document.getElementById("topic-modal-title").textContent = isEdit
+        ? isWork
+            ? "Editar Tarea / Hito"
+            : "Editar Tema"
+        : isWork
+            ? "Nueva Tarea / Hito"
+            : "Nuevo Tema";
+    document.getElementById("topic-subject-label").textContent = isWork ? "Proyecto" : "Materia";
+    document.getElementById("topic-name-label").textContent = isWork
+        ? "Nombre de la tarea / hito"
+        : "Nombre del tema";
+    document.getElementById("topic-name").placeholder = isWork
+        ? "Ej. Implementar migración Alembic"
+        : "Ej. Sumas de Riemann";
+    document.getElementById("topic-parent-label").textContent = isWork
+        ? "Viene de... (hito padre opcional)"
+        : "Viene de... (tema padre opcional)";
+    document.getElementById("topic-exam-date-wrap")?.classList.toggle("hidden", isWork);
 }
 
 function populateTopicParentOptions(subjectId, excludeTopicId = null, selectedParentId = null) {
     const topics = getTopicsForSubject(subjectId).filter((t) => t.id !== excludeTopicId);
     const select = document.getElementById("topic-parent");
-    select.innerHTML = ['<option value="">Ninguno (tema raíz)</option>']
+    select.innerHTML = ['<option value="">Ninguno (raíz)</option>']
         .concat(topics.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`))
         .join("");
     select.value = selectedParentId ? String(selectedParentId) : "";
@@ -1054,14 +1420,11 @@ function populateTopicParentOptions(subjectId, excludeTopicId = null, selectedPa
 
 function openTopicModal({ topic = null, defaultSubjectId = null } = {}) {
     if (state.subjects.length === 0) {
-        showToast("Primero crea una materia para asociar el tema.", "info");
+        showToast("Primero crea una materia o proyecto.", "info");
         openSubjectModal();
         return;
     }
 
-    document.getElementById("topic-modal-title").textContent = topic
-        ? "Editar Tema / Hito"
-        : "Nuevo Tema / Hito";
     document.getElementById("topic-id").value = topic ? topic.id : "";
 
     const subjSelect = document.getElementById("topic-subject");
@@ -1075,6 +1438,7 @@ function openTopicModal({ topic = null, defaultSubjectId = null } = {}) {
     document.getElementById("topic-name").value = topic ? topic.name : "";
     document.getElementById("topic-exam-date").value = topic?.target_exam_date || "";
     populateTopicParentOptions(subjId, topic ? topic.id : null, topic?.parent_topic_id || null);
+    syncTopicModalModeUI(subjId);
 
     openModal("modal-topic");
 }
@@ -1291,26 +1655,34 @@ function bindEvents() {
         const subjectId = Number(document.getElementById("pre-subject").value);
         const topicId = Number(document.getElementById("pre-topic").value) || null;
         const subj = getSubjectById(subjectId);
-        if (subj && CONTEXTS_REQUIRING_TOPIC.has(subj.context) && !topicId) {
+        if (subj && subjectRequiresTopic(subj) && !topicId) {
             showToast(`Selecciona un tema para la materia de ${subj.context}.`, "error");
             return;
         }
         const topic = state.topics.find((t) => t.id === topicId);
         const focusLabel = topic ? `${subj.name} · ${topic.name}` : subj.name;
+        const isWork = getSubjectTrackingMode(subj) === "work";
         timer.startWithContext({
             subject_id: subjectId,
             topic_id: topicId,
             focusLabel,
             energy_level: state.preSession.energy,
-            delayed_recall_check: state.preSession.recall,
+            delayed_recall_check: isWork ? null : state.preSession.recall,
         });
         closeModal("modal-presession");
-        showToast("Temporizador iniciado. ¡Buen estudio!", "success");
+        showToast(
+            isWork
+                ? "Temporizador iniciado. ¡Buen bloque de foco!"
+                : "Temporizador iniciado. ¡Buen estudio!",
+            "success",
+        );
     });
 
     // Post-sesión eventos e interactividad de chips
     document.getElementById("sess-subject")?.addEventListener("change", (e) => {
-        populateSessionTopicSelect(Number(e.target.value));
+        const subjectId = Number(e.target.value);
+        populateSessionTopicSelect(subjectId);
+        applySessionModeUI(getSubjectById(subjectId), { preserveSelection: false });
         scheduleSessionPreview();
     });
     document.getElementById("sess-topic")?.addEventListener("change", (e) => {
@@ -1323,8 +1695,26 @@ function bindEvents() {
         "sess-end",
         "sess-timer-mode",
         "sess-recall",
+        "sess-interruptions",
     ].forEach((id) => {
-        document.getElementById(id)?.addEventListener("change", scheduleSessionPreview);
+        document.getElementById(id)?.addEventListener("change", () => {
+            if (
+                state.sessionForm.tracking_mode === "work" &&
+                !state.sessionForm.workBlockTouched &&
+                ["sess-start", "sess-end", "sess-interruptions"].includes(id)
+            ) {
+                state.sessionForm.work_block_type = suggestClientWorkBlockType(
+                    document.getElementById("sess-interruptions")?.value,
+                    document.getElementById("sess-start")?.value,
+                    document.getElementById("sess-end")?.value,
+                );
+                syncSessionChipStyles();
+            }
+            scheduleSessionPreview();
+        });
+    });
+    document.getElementById("sess-energy")?.addEventListener("change", () => {
+        syncSessionChipStyles();
     });
 
     document.getElementById("sess-applied-chips")?.addEventListener("click", (e) => {
@@ -1381,10 +1771,29 @@ function bindEvents() {
         scheduleSessionPreview();
     });
 
+    document.getElementById("sess-work-block-group")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-work-block]");
+        if (!btn) return;
+        state.sessionForm.work_block_type = btn.dataset.workBlock;
+        state.sessionForm.workBlockTouched = true;
+        syncSessionChipStyles();
+        scheduleSessionPreview();
+    });
+
+    document.getElementById("sess-post-energy-group")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-post-energy]");
+        if (!btn) return;
+        const val = Number(btn.dataset.postEnergy);
+        state.sessionForm.post_energy_level =
+            state.sessionForm.post_energy_level === val ? null : val;
+        syncSessionChipStyles();
+    });
+
     document.getElementById("sess-effort-group")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-effort]");
         if (!btn) return;
         state.sessionForm.perceived_effort = btn.dataset.effort;
+        syncNotesResumeCue();
         syncSessionChipStyles();
     });
 
@@ -1399,10 +1808,11 @@ function bindEvents() {
                 showToast("Sesión actualizada y métricas recalculadas.", "success");
             } else {
                 const created = await api.createSession(payload);
-                showToast(
-                    `Sesión guardada (+${created.avatar_xp_earned} Avatar XP · +${created.mastery_xp_earned} Maestría XP).`,
-                    "success",
-                );
+                const xpMsg =
+                    created.subject_tracking_mode === "work"
+                        ? `Sesión de trabajo guardada (+${created.avatar_xp_earned} Avatar XP).`
+                        : `Sesión guardada (+${created.avatar_xp_earned} Avatar XP · +${created.mastery_xp_earned} Maestría XP).`;
+                showToast(xpMsg, "success");
             }
             closeModal("modal-session");
             await loadAllData();
@@ -1488,7 +1898,23 @@ function bindEvents() {
         }
     });
 
-    // Formulario Materia
+    // Formulario Materia / Proyecto
+    document.getElementById("subj-tracking-mode-group")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-tracking-mode]");
+        if (!btn) return;
+        const nextMode = btn.dataset.trackingMode;
+        state.subjectForm.tracking_mode = nextMode;
+        const ctxSelect = document.getElementById("subj-context");
+        if (ctxSelect && !document.getElementById("subj-id")?.value) {
+            if (nextMode === "work" && ["Escuela", "Certificación"].includes(ctxSelect.value)) {
+                ctxSelect.value = "Proyecto Personal";
+            } else if (nextMode === "study" && ctxSelect.value === "Trabajo") {
+                ctxSelect.value = "Escuela";
+            }
+        }
+        syncSubjectTrackingModeChips();
+    });
+
     const colorPicker = document.getElementById("subj-color-picker");
     const colorText = document.getElementById("subj-color");
     colorPicker?.addEventListener("input", () => {
@@ -1506,35 +1932,41 @@ function bindEvents() {
         const payload = {
             name: document.getElementById("subj-name").value.trim(),
             context: document.getElementById("subj-context").value,
+            tracking_mode: state.subjectForm.tracking_mode,
             weekly_goal_hours: Number(document.getElementById("subj-goal").value),
             color: document.getElementById("subj-color").value.trim(),
         };
+        const kindLabel = payload.tracking_mode === "work" ? "Proyecto" : "Materia";
         try {
             if (id) {
                 await api.updateSubject(Number(id), payload);
-                showToast("Materia actualizada.", "success");
+                showToast(`${kindLabel} actualizado.`, "success");
             } else {
                 await api.createSubject(payload);
-                showToast("Materia creada.", "success");
+                showToast(`${kindLabel} creado.`, "success");
             }
             closeModal("modal-subject");
             await loadAllData();
         } catch (err) {
-            showToast(err.message || "Error al guardar materia.", "error");
+            showToast(err.message || "Error al guardar espacio.", "error");
         }
     });
 
-    // Formulario Tema
+    // Formulario Tema / Hito
     document.getElementById("topic-subject")?.addEventListener("change", (e) => {
+        const subjId = Number(e.target.value);
         const topicId = Number(document.getElementById("topic-id").value) || null;
-        populateTopicParentOptions(Number(e.target.value), topicId, null);
+        populateTopicParentOptions(subjId, topicId, null);
+        syncTopicModalModeUI(subjId);
     });
 
     document.getElementById("form-topic")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const id = document.getElementById("topic-id").value;
+        const subjId = Number(document.getElementById("topic-subject").value);
+        const isWork = getSubjectTrackingMode(getSubjectById(subjId)) === "work";
         const rawParent = document.getElementById("topic-parent").value;
-        const rawExam = document.getElementById("topic-exam-date").value;
+        const rawExam = isWork ? "" : document.getElementById("topic-exam-date").value;
 
         try {
             if (id) {

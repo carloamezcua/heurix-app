@@ -619,3 +619,167 @@ def test_analytics_summary_populated_illusion_gap_and_ai_proportions(client: Tes
     by_medium = {item["category"]: item for item in data["sequence_and_medium_summary"]["by_medium"]}
     assert by_medium["paper_and_screen"]["delayed_retention_rate_pct"] == 100.0
     assert by_medium["screen_only"]["delayed_retention_rate_pct"] == 0.0
+
+
+# ---------------------------------------------------------------------------
+# Modo Trabajo (HU-005): tracking_mode, ΔE, ausencia de DSR y aislamiento
+# ---------------------------------------------------------------------------
+
+
+def test_work_mode_lifecycle_energy_delta_no_dsr_and_analytics_isolation(
+    client: TestClient,
+) -> None:
+    study_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Bases de Datos",
+            "context": "Escuela",
+            "tracking_mode": "study",
+            "color": "#4f46e5",
+            "weekly_goal_hours": 5,
+        },
+    ).json()
+    work_proj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Heurix v1.1",
+            "context": "Trabajo",
+            "tracking_mode": "work",
+            "color": "#0284c7",
+            "weekly_goal_hours": 10,
+        },
+    ).json()
+    assert work_proj["tracking_mode"] == "work"
+
+    study_topic = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Migraciones ACID"},
+    ).json()
+    work_milestone = client.post(
+        "/api/topics",
+        json={"subject_id": work_proj["id"], "name": "Integrar Alembic"},
+    ).json()
+    assert work_milestone["subject_tracking_mode"] == "work"
+
+    # Un hito de Trabajo nunca pide micro-chequeo de evocación
+    recall_status = client.get(f"/api/topics/{work_milestone['id']}/recall-status")
+    assert recall_status.status_code == 200
+    assert recall_status.json()["show_recall_check"] is False
+    assert recall_status.json()["subject_tracking_mode"] == "work"
+
+    # Mezclar actividades de Estudio en un proyecto Trabajo -> 422
+    bad_work_act = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_proj["id"],
+            "session_date": "2026-12-10",
+            "start_time": "10:00",
+            "end_time": "10:45",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "ai_delegation_level": 2,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert bad_work_act.status_code == 422
+
+    # Omitir medium en una materia de Estudio -> 422
+    missing_study_medium = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": study_topic["id"],
+            "session_date": "2026-12-10",
+            "start_time": "09:00",
+            "end_time": "09:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert missing_study_medium.status_code == 422
+
+    # Preview de Trabajo: sin medium, sugiere bloque profundo, Maestría XP = 0
+    work_preview = client.post(
+        "/api/sessions/preview",
+        json={
+            "subject_id": work_proj["id"],
+            "session_date": "2026-12-10",
+            "start_time": "10:00",
+            "end_time": "10:50",
+            "timer_mode": "free_stopwatch",
+            "interruptions_count": 0,
+            "activities": ["programacion", "pruebas_revision"],
+            "ai_delegation_level": 2,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert work_preview.status_code == 200
+    assert work_preview.json()["tracking_mode"] == "work"
+    assert work_preview.json()["work_block_type"] == "profundo"
+    assert work_preview.json()["progress_layer"] == "trabajo_profundo"
+    assert work_preview.json()["mastery_xp_earned"] == 0
+    assert work_preview.json()["avatar_xp_earned"] == 65
+
+    # Crear sesión de Trabajo con post_energy_level (ΔE = -2) y transferencia a tema de Estudio
+    created_work = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_proj["id"],
+            "topic_id": work_milestone["id"],
+            "session_date": "2026-12-10",
+            "start_time": "10:00",
+            "end_time": "10:50",
+            "timer_mode": "free_stopwatch",
+            "interruptions_count": 0,
+            "energy_level": 5,
+            "post_energy_level": 3,
+            "activities": ["programacion", "pruebas_revision"],
+            "ai_delegation_level": 2,
+            "perceived_effort": "retadora",
+            "applied_topic_ids": [study_topic["id"]],
+            "notes": "Siguiente paso: probar downgrade base -> upgrade head",
+        },
+    )
+    assert created_work.status_code == 201
+    work_data = created_work.json()
+    assert work_data["subject_tracking_mode"] == "work"
+    assert work_data["medium"] is None
+    assert work_data["work_block_type"] == "profundo"
+    assert work_data["post_energy_level"] == 3
+    assert work_data["energy_delta"] == -2
+    assert work_data["mastery_xp_earned"] == 0
+    assert work_data["avatar_xp_earned"] == 90  # 50 base + 15 foco profundo + 25 transferencia
+
+    # El hito de Trabajo NO altera DSR ni acumula Maestría XP
+    milestone_after = client.get(f"/api/topics/{work_milestone['id']}").json()
+    assert milestone_after["review_count"] == 0
+    assert milestone_after["mastery_xp"] == 0
+    assert milestone_after["mastery_tier"] == "Sin_Iniciar"
+
+    # El tema de Estudio aplicado en el proyecto real SÍ recibe transferencia (+40 Maestría XP)
+    study_topic_after = client.get(f"/api/topics/{study_topic['id']}").json()
+    assert study_topic_after["mastery_xp"] == 40
+    assert study_topic_after["estimated_stability_days"] == 4.0
+
+    # Filtrado por tracking_mode en sesiones, analítica y CSV
+    only_work = client.get("/api/sessions", params={"tracking_mode": "work"}).json()
+    assert len(only_work) == 1
+
+    work_analytics = client.get("/api/analytics/summary", params={"tracking_mode": "work"}).json()
+    assert work_analytics["kpis"]["total_sessions"] == 1
+    assert work_analytics["kpis"]["consolidated_hours"] == 0.83  # 50 min profundos
+    assert work_analytics["optimal_review_map"] == []
+    assert work_analytics["fluency_vs_retention_by_method"] == []
+    assert work_analytics["sequence_and_medium_summary"] == {"by_sequence": [], "by_medium": []}
+    assert work_analytics["heatmap_time_energy"][0]["avg_energy_delta"] == -2.0
+
+    csv_work = client.get("/api/sessions/export/csv", params={"tracking_mode": "work"})
+    assert csv_work.status_code == 200
+    assert 'filename="heurix_sessions.csv"' in csv_work.headers["content-disposition"]
+    csv_text = csv_work.content.decode("utf-8-sig")
+    assert "modo_seguimiento" in csv_text
+    assert "profundo" in csv_text

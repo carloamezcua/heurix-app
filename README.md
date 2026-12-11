@@ -1,8 +1,8 @@
-# StudyTracker (`studytracker-app`)
+# Heurix (`HX` · antes `StudyTracker`)
 
-Aplicación web contenerizada para el registro y análisis de sesiones de estudio basada en ciencia cognitiva: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), jerarquía flexible de 3 niveles (`Contexto → Materia/Proyecto → Tema`), índice de agencia e IA (`Nivel 0–3`), modelo DSR simplificado de memoria, motor de Doble XP con **Candado Anti-Trampa** y un **Espejo Analítico Visual** en tema **Tokyo Night** con 5 visualizaciones basadas en Munzner.
+Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo intelectual**: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), seguimiento adaptable por espacio (`Estudio: Materia → Tema` con modelo DSR de memoria, y `Trabajo: Proyecto → Tarea / Hito` con foco profundo/fragmentado y drenaje de energía $\Delta E$), índice de agencia e IA (`Nivel 0–3`), motor de XP ético con **Honestidad Protegida** y visualizaciones basadas en Munzner.
 
-> **Versión estable:** **`v1.0.0`** — Fase I completada (dominio puro, esquema PostgreSQL 16, API REST completa, motor analítico, interfaz modular Tokyo Night con guías interactivas y carga inicial idempotente).
+> **Versión en desarrollo:** **`v1.1.0`** — Modo Trabajo (`HU-005`), migraciones con Alembic (`HU-004`) y rebranding visible a **Heurix (`HX`)** (`docs/DECISION_REBRANDING.md`).
 >
 > **Entregables del proyecto:**
 > - **Video de presentación y demo en vivo:** [Ver en YouTube](https://www.youtube.com/watch?v=RKhZ4_klMK4)

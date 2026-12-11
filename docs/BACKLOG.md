@@ -68,13 +68,14 @@
 
 ---
 
-### `[ ]` HU-005 · Modo Trabajo por materia/proyecto (`tracking_mode = study | work`)
+### `[x]` HU-005 · Modo Trabajo por materia/proyecto (`tracking_mode = study | work`)
 **Como** usuario que registra trabajo en proyectos (p. ej. desarrollo de software en vacaciones),  
 **quiero** marcar una materia/proyecto en modo `Trabajo`,  
 **para** capturar sesiones con los indicadores definidos en `HU-002`, sin que me exija métricas de memoria/recall ni me penalice por usar agentes de IA de forma productiva.
 
+- **Implementado:** Migración `0002_work_tracking_mode` (`subjects.tracking_mode`, `study_sessions.work_block_type`, `post_energy_level` y `medium` opcional), catálogo fijo de 7 actividades de trabajo, escala IA `0–3` de verificación humana con Honestidad Protegida (`mastery_xp = 0`, `avatar_xp` con tope ~4 h/día), pista *ready-to-resume* al marcar `Me atoré`, aislamiento de métricas DSR y **Capa 1 del rebranding a Heurix (`HX`)** aplicada en UI, FastAPI y `README.md`. Verificado con `alembic check` y 51/51 pruebas en verde.
 - **Dependencias:** `HU-002` (modelo de indicadores y regla de XP/IA) y `HU-004` (Alembic).
-- **Referencia previa:** `docs/PROPUESTA_MODO_TRABAJO_GENERAL.md` (Opción C).
+- **Referencia previa:** `docs/PROPUESTA_MODO_TRABAJO_GENERAL.md` (Opción C), `docs/CONTEXTO_FUENTES_TRABAJO.md` (§4).
 
 ---
 
@@ -131,7 +132,7 @@
 **para** actualizar la marca comercial sin introducir regresiones ni migraciones riesgosas innecesarias.
 
 - **Estrategia por capas:**
-  1. **Capa 1 — Marca visible *(prioritaria y de bajo riesgo)*:** centralizar `APP_NAME` en `app/config.py`, actualizar `<title>`/header/siglas en `app/static/index.html`, título de FastAPI en `app/main.py`, `README.md` y documentación.
+  1. **Capa 1 — Marca visible *(completada en `dev` junto con `HU-005`)*:** centralizado `APP_NAME = "Heurix"` en `app/config.py`, actualizados `<title>`/header/siglas (`HX`) en `app/static/index.html`, título de FastAPI en `app/main.py` y `README.md`.
   2. **Capa 2 — Infraestructura y repositorio *(planeada, con respaldo previo)*:** renombrar repositorio en GitHub, `COMPOSE_PROJECT_NAME`, `POSTGRES_DB` y volumen Docker si aplica.
   3. **Capa 3 — Nombres internos de código y BD *(opcional / solo si aporta claridad real)*:** evaluar si conviene generalizar `study_sessions` / `StudySession` (`app/models.py`), `StudyMedium` (`app/domain.py`) y prefijos CSS `st-*` mediante migración controlada con Alembic, o conservarlos como nombres internos históricos.
 - **Producción / terceros *(solo si se comercializa o abre a otros usuarios)*:** autenticación, multiusuario, permisos y estrategia de respaldos.

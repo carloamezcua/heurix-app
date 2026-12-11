@@ -15,18 +15,24 @@ from app.domain import (
     StudyMedium,
     SubjectContext,
     TimerMode,
+    TrackingMode,
+    WorkActivityType,
+    WorkBlockType,
     apply_transfer_boost,
     calculate_anti_cramming_factor,
     calculate_duration_minutes,
     calculate_level_progress,
     calculate_retrievability,
     calculate_session_xp,
+    calculate_work_session_xp,
     classify_daily_sequence,
     classify_progress_layer,
+    classify_work_progress_layer,
     determine_mastery_tier,
     determine_time_slot,
     is_in_optimal_window,
     should_prompt_recall_check,
+    suggest_work_block_type,
     update_topic_memory_state,
     xp_required_for_level,
 )
@@ -471,3 +477,87 @@ def test_domain_module_has_no_framework_imports() -> None:
 
     forbidden = {"fastapi", "sqlalchemy", "pydantic", "psycopg"}
     assert imported_roots.isdisjoint(forbidden)
+
+
+# ---------------------------------------------------------------------------
+# Modo Trabajo (HU-005): bloques, XP ética (SDT) y ausencia de recall DSR
+# ---------------------------------------------------------------------------
+
+
+def test_should_prompt_recall_check_never_for_work_mode() -> None:
+    assert (
+        should_prompt_recall_check(
+            SubjectContext.ESCUELA,
+            days_since_last_touch=3.0,
+            tracking_mode=TrackingMode.WORK,
+        )
+        is False
+    )
+    assert should_prompt_recall_check(SubjectContext.TRABAJO, days_since_last_touch=5.0) is False
+
+
+def test_suggest_work_block_type_and_work_progress_layer() -> None:
+    assert suggest_work_block_type(interruptions_count=0, duration_minutes=45) == (
+        WorkBlockType.PROFUNDO
+    )
+    assert suggest_work_block_type(interruptions_count=0, duration_minutes=15) == (
+        WorkBlockType.SUPERFICIAL
+    )
+    assert suggest_work_block_type(interruptions_count=1, duration_minutes=45) == (
+        WorkBlockType.FRAGMENTADO
+    )
+    assert suggest_work_block_type(interruptions_count=3, duration_minutes=60) == (
+        WorkBlockType.FRAGMENTADO
+    )
+
+    assert classify_work_progress_layer(WorkBlockType.PROFUNDO) == ProgressLayer.TRABAJO_PROFUNDO
+    assert (
+        classify_work_progress_layer(WorkBlockType.FRAGMENTADO) == ProgressLayer.TRABAJO_FRAGMENTADO
+    )
+    assert (
+        classify_work_progress_layer(WorkBlockType.SUPERFICIAL) == ProgressLayer.TRABAJO_FRAGMENTADO
+    )
+
+    with pytest.raises(ValueError, match="interruptions_count"):
+        suggest_work_block_type(interruptions_count=-1, duration_minutes=30)
+
+
+def test_work_session_xp_protected_honesty_zero_mastery_and_daily_cap() -> None:
+    verified_agent = calculate_work_session_xp(
+        duration_minutes=50,
+        timer_mode=TimerMode.FREE_STOPWATCH,
+        activities=[WorkActivityType.PROGRAMACION],
+        work_block_type=WorkBlockType.PROFUNDO,
+        ai_delegation_level=2,
+        perceived_effort=PerceivedEffort.FLUIDA,
+        interruptions_count=0,
+        post_energy_level=5,
+    )
+    opaque_and_stuck = calculate_work_session_xp(
+        duration_minutes=50,
+        timer_mode=TimerMode.FREE_STOPWATCH,
+        activities=[WorkActivityType.DEPURACION_BUGFIX],
+        work_block_type=WorkBlockType.PROFUNDO,
+        ai_delegation_level=3,
+        perceived_effort=PerceivedEffort.ME_ATORE,
+        interruptions_count=4,
+        post_energy_level=1,
+    )
+
+    # Honestidad Protegida: reportar IA opaca (Nv. 3), bloqueo o drenaje nunca penaliza Avatar XP
+    assert verified_agent.avatar_xp_earned == opaque_and_stuck.avatar_xp_earned == 65
+    # Maestría XP siempre es 0 en modo Trabajo
+    assert verified_agent.mastery_xp_earned == 0
+    assert opaque_and_stuck.mastery_xp_earned == 0
+
+    # Tope diario saludable (~4 h = 250 min): evita premiar sobretrabajo
+    capped = calculate_work_session_xp(
+        duration_minutes=60,
+        timer_mode=TimerMode.POMODORO_TO_FLOW,
+        activities=[WorkActivityType.PROGRAMACION],
+        work_block_type=WorkBlockType.PROFUNDO,
+        ai_delegation_level=1,
+        prior_daily_minutes=250,
+    )
+    assert capped.avatar_xp_earned == 0
+    assert capped.mastery_xp_earned == 0

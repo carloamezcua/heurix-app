@@ -37,11 +37,21 @@ class Subject(Base):
     __tablename__ = "subjects"
     __table_args__ = (
         CheckConstraint("weekly_goal_hours > 0", name="ck_subjects_weekly_goal_hours_pos"),
+        CheckConstraint(
+            "tracking_mode IN ('study', 'work')",
+            name="ck_subjects_tracking_mode",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     context: Mapped[str] = mapped_column(String(40), nullable=False)
+    tracking_mode: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="study",
+        server_default=text("'study'"),
+    )
     color: Mapped[str] = mapped_column(
         String(7),
         nullable=False,
@@ -177,6 +187,14 @@ class StudySession(Base):
             name="ck_sessions_energy_range",
         ),
         CheckConstraint(
+            "post_energy_level IS NULL OR (post_energy_level >= 1 AND post_energy_level <= 5)",
+            name="ck_sessions_post_energy_range",
+        ),
+        CheckConstraint(
+            "work_block_type IS NULL OR work_block_type IN ('profundo', 'fragmentado', 'superficial')",
+            name="ck_sessions_work_block_type",
+        ),
+        CheckConstraint(
             "ai_delegation_level >= 0 AND ai_delegation_level <= 3",
             name="ck_sessions_ai_level_range",
         ),
@@ -218,6 +236,8 @@ class StudySession(Base):
         server_default=text("0"),
     )
     energy_level: Mapped[int] = mapped_column(Integer, nullable=False)
+    post_energy_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    work_block_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
     delayed_recall_check: Mapped[str | None] = mapped_column(String(20), nullable=True)
     days_since_last_touch: Mapped[float | None] = mapped_column(
         Numeric(7, 2, asdecimal=False),
@@ -230,7 +250,7 @@ class StudySession(Base):
         server_default=text("false"),
     )
     activities: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
-    medium: Mapped[str] = mapped_column(String(30), nullable=False)
+    medium: Mapped[str | None] = mapped_column(String(30), nullable=True)
     ai_delegation_level: Mapped[int] = mapped_column(Integer, nullable=False)
     perceived_effort: Mapped[str] = mapped_column(String(20), nullable=False)
     daily_sequence_type: Mapped[str] = mapped_column(String(35), nullable=False)

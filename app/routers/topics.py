@@ -13,6 +13,7 @@ from app.database import get_db
 from app.domain import (
     MasteryTier,
     SubjectContext,
+    TrackingMode,
     calculate_retrievability,
     determine_mastery_tier,
     is_in_optimal_window,
@@ -46,6 +47,9 @@ def compute_topic_live_metrics(
     now_utc = _normalize_utc(reference_dt) if reference_dt is not None else datetime.now(timezone.utc)
     assert now_utc is not None
 
+    if topic.subject is not None and topic.subject.tracking_mode == TrackingMode.WORK.value:
+        return None, None, False
+
     last_reviewed = _normalize_utc(topic.last_reviewed_at)
     if last_reviewed is None:
         return None, None, False
@@ -75,6 +79,9 @@ def build_topic_response(
         subject_id=topic.subject_id,
         subject_name=subject.name if subject is not None else None,
         subject_context=SubjectContext(subject.context) if subject is not None else None,
+        subject_tracking_mode=(
+            TrackingMode(subject.tracking_mode) if subject is not None else None
+        ),
         subject_color=subject.color if subject is not None else None,
         name=topic.name,
         parent_topic_id=topic.parent_topic_id,
@@ -314,13 +321,15 @@ def get_topic_recall_status(
 
     days_since, retrievability_pct, in_optimal = compute_topic_live_metrics(topic)
     context = SubjectContext(topic.subject.context)
-    show_check = should_prompt_recall_check(context, days_since)
+    tracking_mode = TrackingMode(topic.subject.tracking_mode)
+    show_check = should_prompt_recall_check(context, days_since, tracking_mode=tracking_mode)
 
     return TopicRecallStatusResponse(
         topic_id=topic.id,
         topic_name=topic.name,
         subject_id=topic.subject_id,
         subject_context=context,
+        subject_tracking_mode=tracking_mode,
         show_recall_check=show_check,
         days_since_last_touch=days_since,
         retrievability_pct=retrievability_pct,

@@ -1,4 +1,4 @@
-"""Endpoints REST para Sesiones de Estudio, previsualización y exportación CSV."""
+"""Endpoints REST para Sesiones (Estudio y Trabajo), previsualización y exportación CSV."""
 
 from __future__ import annotations
 
@@ -22,19 +22,26 @@ from app.domain import (
     StudyMedium,
     SubjectContext,
     TimerMode,
+    TrackingMode,
+    WorkActivityType,
+    WorkBlockType,
     apply_transfer_boost,
     calculate_duration_minutes,
     calculate_session_xp,
+    calculate_work_session_xp,
     classify_daily_sequence,
     classify_progress_layer,
+    classify_work_progress_layer,
     determine_mastery_tier,
     determine_time_slot,
     is_in_optimal_window,
+    suggest_work_block_type,
     update_topic_memory_state,
 )
 from app.models import SessionAppliedTopic, StudySession, Subject, Topic
 from app.schemas import (
     AppliedTopicBrief,
+    SessionActivity,
     SessionCreate,
     SessionPreviewRequest,
     SessionPreviewResponse,
@@ -45,10 +52,14 @@ from app.schemas import (
 router = APIRouter(prefix="/api/sessions", tags=["Sesiones"])
 
 CONTEXTS_REQUIRING_TOPIC = (SubjectContext.ESCUELA, SubjectContext.CERTIFICACION)
+STUDY_ACTIVITY_VALUES = frozenset(a.value for a in ActivityType)
+WORK_ACTIVITY_VALUES = frozenset(a.value for a in WorkActivityType)
 
 
 @dataclass(frozen=True, slots=True)
 class _DerivedSessionMetrics:
+    tracking_mode: TrackingMode
+    work_block_type: WorkBlockType | None
     duration_minutes: int
     time_slot: str
     daily_sequence_type: DailySequenceType
@@ -59,6 +70,39 @@ class _DerivedSessionMetrics:
     avatar_xp_earned: int
     mastery_xp_earned: int
     session_dt: datetime
+
+
+def _parse_activity(raw: str) -> SessionActivity:
+    if raw in WORK_ACTIVITY_VALUES:
+        return WorkActivityType(raw)
+    return ActivityType(raw)
+
+
+def _validate_mode_specific_inputs(
+    tracking_mode: TrackingMode,
+    activities: list[SessionActivity],
+    medium: StudyMedium | None,
+) -> tuple[list[SessionActivity], StudyMedium | None]:
+    raw_values = [a.value for a in activities]
+    if tracking_mode == TrackingMode.STUDY:
+        if any(val not in STUDY_ACTIVITY_VALUES for val in raw_values):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Las actividades seleccionadas corresponden a modo Trabajo, no a Estudio.",
+            )
+        if medium is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="El campo medium es obligatorio para sesiones en modo Estudio.",
+            )
+        return [ActivityType(val) for val in raw_values], medium
+
+    if any(val not in WORK_ACTIVITY_VALUES for val in raw_values):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Las actividades seleccionadas corresponden a modo Estudio, no a Trabajo.",
+        )
+    return [WorkActivityType(val) for val in raw_values], None
 
 
 def _normalize_utc(dt: datetime | None) -> datetime | None:
@@ -84,7 +128,13 @@ def _validate_subject_and_topic(
         )
 
     context = SubjectContext(subject.context)
-    if require_topic_by_context and context in CONTEXTS_REQUIRING_TOPIC and topic_id is None:
+    tracking_mode = TrackingMode(subject.tracking_mode)
+    if (
+        require_topic_by_context
+        and tracking_mode == TrackingMode.STUDY
+        and context in CONTEXTS_REQUIRING_TOPIC
+        and topic_id is None
+    ):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
@@ -123,7 +173,11 @@ def _resolve_applied_topics(
         )
 
     topics = list(
-        db.scalars(select(Topic).where(Topic.id.in_(applied_topic_ids))).all()
+        db.scalars(
+            select(Topic)
+            .options(selectinload(Topic.subject))
+            .where(Topic.id.in_(applied_topic_ids))
+        ).all()
     )
     found_by_id = {topic.id: topic for topic in topics}
     missing = [tid for tid in applied_topic_ids if tid not in found_by_id]
@@ -139,14 +193,18 @@ def _compute_derived_metrics(
     db: Session,
     *,
     subject_id: int,
+    tracking_mode: TrackingMode,
     topic: Topic | None,
     session_date: date,
     start_time: time,
     end_time: time,
     timer_mode: TimerMode,
+    interruptions_count: int = 0,
+    work_block_type: WorkBlockType | None = None,
+    post_energy_level: int | None = None,
     delayed_recall_check: DelayedRecallCheck | None,
-    activities: list[ActivityType],
-    medium: StudyMedium,
+    activities: list[SessionActivity],
+    medium: StudyMedium | None,
     ai_delegation_level: int,
     perceived_effort: PerceivedEffort | None,
     applied_topics_count: int,
@@ -163,7 +221,7 @@ def _compute_derived_metrics(
     time_slot = determine_time_slot(start_time)
     session_dt = datetime.combine(session_date, start_time, tzinfo=timezone.utc)
 
-    # Contexto del mismo día para secuencia, anti-cramming y tope de fatiga
+    # Contexto del mismo día para secuencia, anti-cramming y tope de fatiga (~4 h/día)
     day_stmt = select(StudySession).where(StudySession.session_date == session_date)
     if exclude_session_id is not None:
         day_stmt = day_stmt.where(StudySession.id != exclude_session_id)
@@ -178,12 +236,48 @@ def _compute_derived_metrics(
     )
     same_topic_daily_block_index = same_topic_count + 1
     prior_daily_minutes = sum(s.duration_minutes for s in day_sessions)
+
+    if tracking_mode == TrackingMode.WORK:
+        resolved_block = work_block_type or suggest_work_block_type(
+            interruptions_count=interruptions_count,
+            duration_minutes=duration_minutes,
+        )
+        progress_layer = classify_work_progress_layer(resolved_block)
+        work_activities = [WorkActivityType(a.value) for a in activities]
+        xp_result = calculate_work_session_xp(
+            duration_minutes=duration_minutes,
+            timer_mode=timer_mode,
+            activities=work_activities,
+            work_block_type=resolved_block,
+            ai_delegation_level=ai_delegation_level,
+            applied_topics_count=applied_topics_count,
+            prior_daily_minutes=prior_daily_minutes,
+            perceived_effort=perceived_effort,
+            interruptions_count=interruptions_count,
+            post_energy_level=post_energy_level,
+        )
+        return _DerivedSessionMetrics(
+            tracking_mode=tracking_mode,
+            work_block_type=resolved_block,
+            duration_minutes=duration_minutes,
+            time_slot=time_slot,
+            daily_sequence_type=daily_sequence_type,
+            same_topic_daily_block_index=same_topic_daily_block_index,
+            progress_layer=progress_layer,
+            days_since_last_touch=None,
+            was_in_optimal_window=False,
+            avatar_xp_earned=xp_result.avatar_xp_earned,
+            mastery_xp_earned=0,
+            session_dt=session_dt,
+        )
+
+    assert medium is not None
+    study_activities = [ActivityType(a.value) for a in activities]
     interleaved_already_awarded = any(
         s.daily_sequence_type == DailySequenceType.INTERLEAVED_RELATED.value
         for s in day_sessions
     )
-
-    progress_layer = classify_progress_layer(activities, ai_delegation_level)
+    progress_layer = classify_progress_layer(study_activities, ai_delegation_level)
 
     # Accesibilidad y ventana óptima según último contacto del tema
     days_since_last_touch: float | None = None
@@ -203,7 +297,7 @@ def _compute_derived_metrics(
     xp_result = calculate_session_xp(
         duration_minutes=duration_minutes,
         timer_mode=timer_mode,
-        activities=activities,
+        activities=study_activities,
         medium=medium,
         ai_delegation_level=ai_delegation_level,
         delayed_recall_check=delayed_recall_check,
@@ -217,6 +311,8 @@ def _compute_derived_metrics(
     )
 
     return _DerivedSessionMetrics(
+        tracking_mode=tracking_mode,
+        work_block_type=None,
         duration_minutes=duration_minutes,
         time_slot=time_slot,
         daily_sequence_type=daily_sequence_type,
@@ -246,6 +342,7 @@ def _apply_session_filters(
     subject_id: int | None,
     topic_id: int | None,
     context: SubjectContext | None,
+    tracking_mode: TrackingMode | None,
     ai_delegation_level: int | None,
     medium: StudyMedium | None,
     progress_layer: ProgressLayer | None,
@@ -264,6 +361,11 @@ def _apply_session_filters(
         stmt = stmt.join(Subject, StudySession.subject_id == Subject.id)
         joined_subject = True
         stmt = stmt.where(Subject.context == context.value)
+    if tracking_mode is not None:
+        if not joined_subject:
+            stmt = stmt.join(Subject, StudySession.subject_id == Subject.id)
+            joined_subject = True
+        stmt = stmt.where(Subject.tracking_mode == tracking_mode.value)
     if ai_delegation_level is not None:
         stmt = stmt.where(StudySession.ai_delegation_level == ai_delegation_level)
     if medium is not None:
@@ -308,12 +410,21 @@ def build_session_response(session: StudySession) -> SessionResponse:
         if link.topic is not None
     ]
 
+    energy_delta = (
+        session.post_energy_level - session.energy_level
+        if session.post_energy_level is not None
+        else None
+    )
+
     return SessionResponse(
         id=session.id,
         subject_id=session.subject_id,
         subject_name=session.subject.name if session.subject is not None else None,
         subject_context=(
             SubjectContext(session.subject.context) if session.subject is not None else None
+        ),
+        subject_tracking_mode=(
+            TrackingMode(session.subject.tracking_mode) if session.subject is not None else None
         ),
         subject_color=session.subject.color if session.subject is not None else None,
         topic_id=session.topic_id,
@@ -327,6 +438,13 @@ def build_session_response(session: StudySession) -> SessionResponse:
         breaks_taken=session.breaks_taken,
         interruptions_count=session.interruptions_count,
         energy_level=session.energy_level,
+        post_energy_level=session.post_energy_level,
+        energy_delta=energy_delta,
+        work_block_type=(
+            WorkBlockType(session.work_block_type)
+            if session.work_block_type is not None
+            else None
+        ),
         delayed_recall_check=(
             DelayedRecallCheck(session.delayed_recall_check)
             if session.delayed_recall_check is not None
@@ -334,8 +452,8 @@ def build_session_response(session: StudySession) -> SessionResponse:
         ),
         days_since_last_touch=session.days_since_last_touch,
         was_in_optimal_window=session.was_in_optimal_window,
-        activities=[ActivityType(a) for a in session.activities],
-        medium=StudyMedium(session.medium),
+        activities=[_parse_activity(a) for a in session.activities],
+        medium=StudyMedium(session.medium) if session.medium is not None else None,
         ai_delegation_level=session.ai_delegation_level,
         perceived_effort=PerceivedEffort(session.perceived_effort),
         daily_sequence_type=DailySequenceType(session.daily_sequence_type),
@@ -355,6 +473,7 @@ def list_sessions(
     subject_id: int | None = Query(default=None, ge=1),
     topic_id: int | None = Query(default=None, ge=1),
     context: SubjectContext | None = Query(default=None),
+    tracking_mode: TrackingMode | None = Query(default=None),
     ai_delegation_level: int | None = Query(default=None, ge=0, le=3),
     medium: StudyMedium | None = Query(default=None),
     progress_layer: ProgressLayer | None = Query(default=None),
@@ -369,6 +488,7 @@ def list_sessions(
         subject_id=subject_id,
         topic_id=topic_id,
         context=context,
+        tracking_mode=tracking_mode,
         ai_delegation_level=ai_delegation_level,
         medium=medium,
         progress_layer=progress_layer,
@@ -385,32 +505,44 @@ def preview_session(
     payload: SessionPreviewRequest,
     db: Session = Depends(get_db),
 ) -> SessionPreviewResponse:
-    """Calcula derivados de dominio y Doble XP sin persistir en PostgreSQL."""
-    _, topic = _validate_subject_and_topic(
+    """Calcula derivados de dominio y XP sin persistir en PostgreSQL."""
+    subject, topic = _validate_subject_and_topic(
         db,
         payload.subject_id,
         payload.topic_id,
         require_topic_by_context=False,
     )
+    tracking_mode = TrackingMode(subject.tracking_mode)
+    validated_activities, validated_medium = _validate_mode_specific_inputs(
+        tracking_mode,
+        payload.activities,
+        payload.medium,
+    )
     applied_topics = _resolve_applied_topics(db, payload.applied_topic_ids, payload.topic_id)
+    effective_recall = payload.delayed_recall_check if tracking_mode == TrackingMode.STUDY else None
 
     derived = _compute_derived_metrics(
         db,
         subject_id=payload.subject_id,
+        tracking_mode=tracking_mode,
         topic=topic,
         session_date=payload.session_date,
         start_time=payload.start_time,
         end_time=payload.end_time,
         timer_mode=payload.timer_mode,
-        delayed_recall_check=payload.delayed_recall_check,
-        activities=payload.activities,
-        medium=payload.medium,
+        interruptions_count=payload.interruptions_count,
+        work_block_type=payload.work_block_type,
+        delayed_recall_check=effective_recall,
+        activities=validated_activities,
+        medium=validated_medium,
         ai_delegation_level=payload.ai_delegation_level,
         perceived_effort=payload.perceived_effort,
         applied_topics_count=len(applied_topics),
     )
 
     return SessionPreviewResponse(
+        tracking_mode=derived.tracking_mode,
+        work_block_type=derived.work_block_type,
         duration_minutes=derived.duration_minutes,
         time_slot=derived.time_slot,
         daily_sequence_type=derived.daily_sequence_type,
@@ -428,6 +560,7 @@ def export_sessions_csv(
     subject_id: int | None = Query(default=None, ge=1),
     topic_id: int | None = Query(default=None, ge=1),
     context: SubjectContext | None = Query(default=None),
+    tracking_mode: TrackingMode | None = Query(default=None),
     ai_delegation_level: int | None = Query(default=None, ge=0, le=3),
     medium: StudyMedium | None = Query(default=None),
     progress_layer: ProgressLayer | None = Query(default=None),
@@ -442,6 +575,7 @@ def export_sessions_csv(
         subject_id=subject_id,
         topic_id=topic_id,
         context=context,
+        tracking_mode=tracking_mode,
         ai_delegation_level=ai_delegation_level,
         medium=medium,
         progress_layer=progress_layer,
@@ -461,13 +595,16 @@ def export_sessions_csv(
             "hora_fin",
             "duracion_min",
             "franja",
+            "modo_seguimiento",
             "contexto",
-            "materia",
-            "tema",
+            "materia_proyecto",
+            "tema_hito",
             "modo_temporizador",
+            "tipo_bloque_trabajo",
             "descansos",
             "interrupciones",
             "energia_inicial",
+            "energia_final",
             "chequeo_recuerdo",
             "dias_desde_ultimo_contacto",
             "ventana_optima",
@@ -497,18 +634,21 @@ def export_sessions_csv(
                 s.end_time.strftime("%H:%M"),
                 s.duration_minutes,
                 s.time_slot,
+                s.subject.tracking_mode if s.subject is not None else "study",
                 s.subject.context if s.subject is not None else "",
                 s.subject.name if s.subject is not None else "",
                 s.topic.name if s.topic is not None else "",
                 s.timer_mode,
+                s.work_block_type or "",
                 s.breaks_taken,
                 s.interruptions_count,
                 s.energy_level,
+                s.post_energy_level if s.post_energy_level is not None else "",
                 s.delayed_recall_check or "",
                 s.days_since_last_touch if s.days_since_last_touch is not None else "",
                 "si" if s.was_in_optimal_window else "no",
                 "; ".join(s.activities or []),
-                s.medium,
+                s.medium or "",
                 s.ai_delegation_level,
                 s.perceived_effort,
                 s.daily_sequence_type,
@@ -525,32 +665,43 @@ def export_sessions_csv(
     return Response(
         content=csv_bytes,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="studytracker_sessions.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="heurix_sessions.csv"'},
     )
 
 
 @router.post("", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
 def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> SessionResponse:
-    """Registra una sesión, sus transferencias y actualiza estado DSR en una transacción ACID."""
-    _, topic = _validate_subject_and_topic(
+    """Registra una sesión (Estudio o Trabajo) en una transacción ACID."""
+    subject, topic = _validate_subject_and_topic(
         db,
         payload.subject_id,
         payload.topic_id,
         require_topic_by_context=True,
     )
+    tracking_mode = TrackingMode(subject.tracking_mode)
+    validated_activities, validated_medium = _validate_mode_specific_inputs(
+        tracking_mode,
+        payload.activities,
+        payload.medium,
+    )
     applied_topics = _resolve_applied_topics(db, payload.applied_topic_ids, payload.topic_id)
+    effective_recall = payload.delayed_recall_check if tracking_mode == TrackingMode.STUDY else None
 
     derived = _compute_derived_metrics(
         db,
         subject_id=payload.subject_id,
+        tracking_mode=tracking_mode,
         topic=topic,
         session_date=payload.session_date,
         start_time=payload.start_time,
         end_time=payload.end_time,
         timer_mode=payload.timer_mode,
-        delayed_recall_check=payload.delayed_recall_check,
-        activities=payload.activities,
-        medium=payload.medium,
+        interruptions_count=payload.interruptions_count,
+        work_block_type=payload.work_block_type,
+        post_energy_level=payload.post_energy_level,
+        delayed_recall_check=effective_recall,
+        activities=validated_activities,
+        medium=validated_medium,
         ai_delegation_level=payload.ai_delegation_level,
         perceived_effort=payload.perceived_effort,
         applied_topics_count=len(applied_topics),
@@ -568,13 +719,17 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> Ses
         breaks_taken=payload.breaks_taken,
         interruptions_count=payload.interruptions_count,
         energy_level=payload.energy_level,
+        post_energy_level=payload.post_energy_level,
+        work_block_type=(
+            derived.work_block_type.value if derived.work_block_type is not None else None
+        ),
         delayed_recall_check=(
-            payload.delayed_recall_check.value if payload.delayed_recall_check is not None else None
+            effective_recall.value if effective_recall is not None else None
         ),
         days_since_last_touch=derived.days_since_last_touch,
         was_in_optimal_window=derived.was_in_optimal_window,
-        activities=[a.value for a in payload.activities],
-        medium=payload.medium.value,
+        activities=[a.value for a in validated_activities],
+        medium=validated_medium.value if validated_medium is not None else None,
         ai_delegation_level=payload.ai_delegation_level,
         perceived_effort=payload.perceived_effort.value,
         daily_sequence_type=derived.daily_sequence_type.value,
@@ -588,30 +743,34 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> Ses
     db.add(session)
     db.flush()
 
-    # Transferencia Aplicada: enlazar y otorgar salto de estabilidad + 40 XP de Maestría
+    # Transferencia Aplicada: enlazar y otorgar salto DSR solo a temas de modo Estudio
     for applied_topic in applied_topics:
         db.add(SessionAppliedTopic(session_id=session.id, topic_id=applied_topic.id))
-        boosted = apply_transfer_boost(
-            stability_days=applied_topic.estimated_stability_days,
-            difficulty=applied_topic.empirical_difficulty,
-        )
-        applied_topic.estimated_stability_days = boosted.stability_days
-        applied_topic.empirical_difficulty = boosted.difficulty
-        applied_topic.mastery_xp += TRANSFER_MASTERY_XP_BONUS
-        applied_topic.mastery_tier = determine_mastery_tier(
-            stability_days=applied_topic.estimated_stability_days,
-            review_count=applied_topic.review_count,
-            mastery_xp=applied_topic.mastery_xp,
-        ).value
+        if (
+            applied_topic.subject is None
+            or applied_topic.subject.tracking_mode == TrackingMode.STUDY.value
+        ):
+            boosted = apply_transfer_boost(
+                stability_days=applied_topic.estimated_stability_days,
+                difficulty=applied_topic.empirical_difficulty,
+            )
+            applied_topic.estimated_stability_days = boosted.stability_days
+            applied_topic.empirical_difficulty = boosted.difficulty
+            applied_topic.mastery_xp += TRANSFER_MASTERY_XP_BONUS
+            applied_topic.mastery_tier = determine_mastery_tier(
+                stability_days=applied_topic.estimated_stability_days,
+                review_count=applied_topic.review_count,
+                mastery_xp=applied_topic.mastery_xp,
+            ).value
 
-    # Actualizar estado DSR y Maestría del tema principal
-    if topic is not None:
+    # Actualizar estado DSR y Maestría únicamente en modo Estudio
+    if tracking_mode == TrackingMode.STUDY and topic is not None:
         new_memory = update_topic_memory_state(
             stability_days=topic.estimated_stability_days,
             difficulty=topic.empirical_difficulty,
             review_count=topic.review_count,
             progress_layer=derived.progress_layer,
-            delayed_recall_check=payload.delayed_recall_check,
+            delayed_recall_check=effective_recall,
             days_since_last_touch=derived.days_since_last_touch,
         )
         topic.estimated_stability_days = new_memory.stability_days
@@ -682,6 +841,25 @@ def update_session(
         if "timer_mode" in fields_set and payload.timer_mode is not None
         else TimerMode(session.timer_mode)
     )
+    new_interruptions = (
+        payload.interruptions_count
+        if "interruptions_count" in fields_set and payload.interruptions_count is not None
+        else session.interruptions_count
+    )
+    new_post_energy = (
+        payload.post_energy_level
+        if "post_energy_level" in fields_set
+        else session.post_energy_level
+    )
+    new_work_block = (
+        payload.work_block_type
+        if "work_block_type" in fields_set
+        else (
+            WorkBlockType(session.work_block_type)
+            if session.work_block_type is not None
+            else None
+        )
+    )
     new_recall = (
         payload.delayed_recall_check
         if "delayed_recall_check" in fields_set
@@ -691,15 +869,15 @@ def update_session(
             else None
         )
     )
-    new_activities = (
+    new_activities: list[SessionActivity] = (
         payload.activities
         if "activities" in fields_set and payload.activities is not None
-        else [ActivityType(a) for a in session.activities]
+        else [_parse_activity(a) for a in session.activities]
     )
     new_medium = (
         payload.medium
-        if "medium" in fields_set and payload.medium is not None
-        else StudyMedium(session.medium)
+        if "medium" in fields_set
+        else (StudyMedium(session.medium) if session.medium is not None else None)
     )
     new_ai_level = (
         payload.ai_delegation_level
@@ -712,12 +890,19 @@ def update_session(
         else PerceivedEffort(session.perceived_effort)
     )
 
-    _, topic = _validate_subject_and_topic(
+    subject, topic = _validate_subject_and_topic(
         db,
         new_subject_id,
         new_topic_id,
         require_topic_by_context=True,
     )
+    tracking_mode = TrackingMode(subject.tracking_mode)
+    validated_activities, validated_medium = _validate_mode_specific_inputs(
+        tracking_mode,
+        new_activities,
+        new_medium,
+    )
+    effective_recall = new_recall if tracking_mode == TrackingMode.STUDY else None
 
     if "applied_topic_ids" in fields_set and payload.applied_topic_ids is not None:
         applied_topics = _resolve_applied_topics(db, payload.applied_topic_ids, new_topic_id)
@@ -735,14 +920,18 @@ def update_session(
     derived = _compute_derived_metrics(
         db,
         subject_id=new_subject_id,
+        tracking_mode=tracking_mode,
         topic=topic,
         session_date=new_session_date,
         start_time=new_start_time,
         end_time=new_end_time,
         timer_mode=new_timer_mode,
-        delayed_recall_check=new_recall,
-        activities=new_activities,
-        medium=new_medium,
+        interruptions_count=new_interruptions,
+        work_block_type=new_work_block,
+        post_energy_level=new_post_energy,
+        delayed_recall_check=effective_recall,
+        activities=validated_activities,
+        medium=validated_medium,
         ai_delegation_level=new_ai_level,
         perceived_effort=new_effort,
         applied_topics_count=applied_count,
@@ -762,15 +951,18 @@ def update_session(
     session.timer_mode = new_timer_mode.value
     if "breaks_taken" in fields_set and payload.breaks_taken is not None:
         session.breaks_taken = payload.breaks_taken
-    if "interruptions_count" in fields_set and payload.interruptions_count is not None:
-        session.interruptions_count = payload.interruptions_count
+    session.interruptions_count = new_interruptions
     if "energy_level" in fields_set and payload.energy_level is not None:
         session.energy_level = payload.energy_level
-    session.delayed_recall_check = new_recall.value if new_recall is not None else None
+    session.post_energy_level = new_post_energy
+    session.work_block_type = (
+        derived.work_block_type.value if derived.work_block_type is not None else None
+    )
+    session.delayed_recall_check = effective_recall.value if effective_recall is not None else None
     session.days_since_last_touch = derived.days_since_last_touch
     session.was_in_optimal_window = derived.was_in_optimal_window
-    session.activities = [a.value for a in new_activities]
-    session.medium = new_medium.value
+    session.activities = [a.value for a in validated_activities]
+    session.medium = validated_medium.value if validated_medium is not None else None
     session.ai_delegation_level = new_ai_level
     session.perceived_effort = new_effort.value
     session.daily_sequence_type = derived.daily_sequence_type.value
@@ -790,17 +982,18 @@ def update_session(
         for applied_topic in applied_topics:
             db.add(SessionAppliedTopic(session_id=session.id, topic_id=applied_topic.id))
 
-    # Ajustar delta de mastery_xp si sigue siendo el mismo tema o cambió
+    # Ajustar delta de mastery_xp solo cuando aplica (Estudio)
     if old_topic_id == new_topic_id and topic is not None:
-        xp_delta = derived.mastery_xp_earned - old_mastery_xp
-        topic.mastery_xp = max(0, topic.mastery_xp + xp_delta)
-        topic.mastery_tier = determine_mastery_tier(
-            stability_days=topic.estimated_stability_days,
-            review_count=topic.review_count,
-            mastery_xp=topic.mastery_xp,
-        ).value
+        if tracking_mode == TrackingMode.STUDY or old_mastery_xp > 0:
+            xp_delta = derived.mastery_xp_earned - old_mastery_xp
+            topic.mastery_xp = max(0, topic.mastery_xp + xp_delta)
+            topic.mastery_tier = determine_mastery_tier(
+                stability_days=topic.estimated_stability_days,
+                review_count=topic.review_count,
+                mastery_xp=topic.mastery_xp,
+            ).value
     else:
-        if old_topic_id is not None:
+        if old_topic_id is not None and old_mastery_xp > 0:
             old_topic = db.get(Topic, old_topic_id)
             if old_topic is not None:
                 old_topic.mastery_xp = max(0, old_topic.mastery_xp - old_mastery_xp)
@@ -809,7 +1002,7 @@ def update_session(
                     review_count=old_topic.review_count,
                     mastery_xp=old_topic.mastery_xp,
                 ).value
-        if topic is not None:
+        if tracking_mode == TrackingMode.STUDY and topic is not None:
             topic.mastery_xp += derived.mastery_xp_earned
             topic.mastery_tier = determine_mastery_tier(
                 stability_days=topic.estimated_stability_days,

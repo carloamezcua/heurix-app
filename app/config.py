@@ -2,11 +2,12 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-APP_VERSION = "1.0.0"
+APP_NAME = "Heurix"
+APP_VERSION = "1.1.0"
 
 
 class Settings(BaseSettings):
-    """Configuración de entorno para StudyTracker."""
+    """Configuración de entorno para Heurix."""
 
     database_url: str = "postgresql+psycopg://studytracker:cambia_esta_clave_local@db:5432/studytracker_db"
     auto_seed: bool = True

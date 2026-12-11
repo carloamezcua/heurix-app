@@ -1,4 +1,4 @@
-"""Contratos Pydantic v2 de entrada, actualización y salida para StudyTracker API."""
+"""Contratos Pydantic v2 de entrada, actualización y salida para Heurix API."""
 
 from __future__ import annotations
 
@@ -18,8 +18,12 @@ from app.domain import (
     StudyMedium,
     SubjectContext,
     TimerMode,
+    TrackingMode,
+    WorkActivityType,
+    WorkBlockType,
 )
 
+SessionActivity = ActivityType | WorkActivityType
 HEX_COLOR_REGEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
@@ -36,7 +40,7 @@ def _validate_non_empty_name(value: str) -> str:
     return cleaned
 
 
-def _validate_activities(activities: list[ActivityType]) -> list[ActivityType]:
+def _validate_activities(activities: list[SessionActivity]) -> list[SessionActivity]:
     if not (1 <= len(activities) <= 2):
         raise ValueError("Debe seleccionar entre 1 y 2 actividades por sesión.")
     if len(set(activities)) != len(activities):
@@ -52,6 +56,7 @@ def _validate_activities(activities: list[ActivityType]) -> list[ActivityType]:
 class SubjectCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     context: SubjectContext
+    tracking_mode: TrackingMode = Field(default=TrackingMode.STUDY)
     color: str = Field(default="#6366f1")
     weekly_goal_hours: float = Field(..., gt=0, le=168)
 
@@ -69,6 +74,7 @@ class SubjectCreate(BaseModel):
 class SubjectUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     context: SubjectContext | None = None
+    tracking_mode: TrackingMode | None = None
     color: str | None = None
     weekly_goal_hours: float | None = Field(default=None, gt=0, le=168)
 
@@ -90,6 +96,7 @@ class TopicResponse(BaseModel):
     subject_id: int
     subject_name: str | None = None
     subject_context: SubjectContext | None = None
+    subject_tracking_mode: TrackingMode | None = None
     subject_color: str | None = None
     name: str
     parent_topic_id: int | None
@@ -114,6 +121,7 @@ class SubjectResponse(BaseModel):
     id: int
     name: str
     context: SubjectContext
+    tracking_mode: TrackingMode = TrackingMode.STUDY
     color: str
     weekly_goal_hours: float
     created_at: datetime
@@ -126,6 +134,7 @@ class SubjectSummaryResponse(BaseModel):
     id: int
     name: str
     context: SubjectContext
+    tracking_mode: TrackingMode = TrackingMode.STUDY
     color: str
     weekly_goal_hours: float
     created_at: datetime
@@ -173,6 +182,7 @@ class TopicRecallStatusResponse(BaseModel):
     topic_name: str
     subject_id: int
     subject_context: SubjectContext
+    subject_tracking_mode: TrackingMode = TrackingMode.STUDY
     show_recall_check: bool
     days_since_last_touch: float | None
     retrievability_pct: float | None
@@ -182,7 +192,7 @@ class TopicRecallStatusResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Sesiones de Estudio
+# Sesiones (Estudio y Trabajo)
 # ---------------------------------------------------------------------------
 
 
@@ -196,9 +206,11 @@ class SessionCreate(BaseModel):
     breaks_taken: int = Field(default=0, ge=0)
     interruptions_count: int = Field(default=0, ge=0)
     energy_level: int = Field(..., ge=1, le=5)
+    post_energy_level: int | None = Field(default=None, ge=1, le=5)
+    work_block_type: WorkBlockType | None = None
     delayed_recall_check: DelayedRecallCheck | None = None
-    activities: list[ActivityType]
-    medium: StudyMedium
+    activities: list[SessionActivity]
+    medium: StudyMedium | None = None
     ai_delegation_level: int = Field(..., ge=0, le=3)
     perceived_effort: PerceivedEffort
     applied_topic_ids: list[int] = Field(default_factory=list)
@@ -207,7 +219,7 @@ class SessionCreate(BaseModel):
 
     @field_validator("activities")
     @classmethod
-    def validate_activities(cls, value: list[ActivityType]) -> list[ActivityType]:
+    def validate_activities(cls, value: list[SessionActivity]) -> list[SessionActivity]:
         return _validate_activities(value)
 
     @field_validator("applied_topic_ids")
@@ -236,8 +248,10 @@ class SessionUpdate(BaseModel):
     breaks_taken: int | None = Field(default=None, ge=0)
     interruptions_count: int | None = Field(default=None, ge=0)
     energy_level: int | None = Field(default=None, ge=1, le=5)
+    post_energy_level: int | None = Field(default=None, ge=1, le=5)
+    work_block_type: WorkBlockType | None = None
     delayed_recall_check: DelayedRecallCheck | None = None
-    activities: list[ActivityType] | None = None
+    activities: list[SessionActivity] | None = None
     medium: StudyMedium | None = None
     ai_delegation_level: int | None = Field(default=None, ge=0, le=3)
     perceived_effort: PerceivedEffort | None = None
@@ -247,7 +261,7 @@ class SessionUpdate(BaseModel):
 
     @field_validator("activities")
     @classmethod
-    def validate_activities(cls, value: list[ActivityType] | None) -> list[ActivityType] | None:
+    def validate_activities(cls, value: list[SessionActivity] | None) -> list[SessionActivity] | None:
         return _validate_activities(value) if value is not None else None
 
     @field_validator("applied_topic_ids")
@@ -278,16 +292,18 @@ class SessionPreviewRequest(BaseModel):
     start_time: time
     end_time: time
     timer_mode: TimerMode
+    interruptions_count: int = Field(default=0, ge=0)
+    work_block_type: WorkBlockType | None = None
     delayed_recall_check: DelayedRecallCheck | None = None
-    activities: list[ActivityType]
-    medium: StudyMedium
+    activities: list[SessionActivity]
+    medium: StudyMedium | None = None
     ai_delegation_level: int = Field(..., ge=0, le=3)
     perceived_effort: PerceivedEffort | None = None
     applied_topic_ids: list[int] = Field(default_factory=list)
 
     @field_validator("activities")
     @classmethod
-    def validate_activities(cls, value: list[ActivityType]) -> list[ActivityType]:
+    def validate_activities(cls, value: list[SessionActivity]) -> list[SessionActivity]:
         return _validate_activities(value)
 
     @field_validator("applied_topic_ids")
@@ -307,6 +323,8 @@ class SessionPreviewRequest(BaseModel):
 
 
 class SessionPreviewResponse(BaseModel):
+    tracking_mode: TrackingMode = TrackingMode.STUDY
+    work_block_type: WorkBlockType | None = None
     duration_minutes: int
     time_slot: str
     daily_sequence_type: DailySequenceType
@@ -332,6 +350,7 @@ class SessionResponse(BaseModel):
     subject_id: int
     subject_name: str | None = None
     subject_context: SubjectContext | None = None
+    subject_tracking_mode: TrackingMode | None = None
     subject_color: str | None = None
     topic_id: int | None
     topic_name: str | None = None
@@ -344,11 +363,14 @@ class SessionResponse(BaseModel):
     breaks_taken: int
     interruptions_count: int
     energy_level: int
+    post_energy_level: int | None = None
+    energy_delta: int | None = None
+    work_block_type: WorkBlockType | None = None
     delayed_recall_check: DelayedRecallCheck | None
     days_since_last_touch: float | None
     was_in_optimal_window: bool
-    activities: list[ActivityType]
-    medium: StudyMedium
+    activities: list[SessionActivity]
+    medium: StudyMedium | None
     ai_delegation_level: int
     perceived_effort: PerceivedEffort
     daily_sequence_type: DailySequenceType
@@ -398,6 +420,7 @@ class HeatmapCellSchema(BaseModel):
     time_slot: str
     avg_duration_minutes: float
     flow_rate_pct: float
+    avg_energy_delta: float | None = None
     session_count: int
 
 

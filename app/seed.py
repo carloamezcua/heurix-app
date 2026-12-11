@@ -24,14 +24,20 @@ from app.domain import (
     PerceivedEffort,
     StudyMedium,
     TimerMode,
+    TrackingMode,
+    WorkActivityType,
+    WorkBlockType,
     apply_transfer_boost,
     calculate_duration_minutes,
     calculate_session_xp,
+    calculate_work_session_xp,
     classify_daily_sequence,
     classify_progress_layer,
+    classify_work_progress_layer,
     determine_mastery_tier,
     determine_time_slot,
     is_in_optimal_window,
+    suggest_work_block_type,
     update_topic_memory_state,
 )
 from app.models import SessionAppliedTopic, StudySession, Subject, Topic
@@ -62,6 +68,7 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
         subject = Subject(
             name=item["name"],
             context=item["context"],
+            tracking_mode=item.get("tracking_mode", "study"),
             color=item["color"],
             weekly_goal_hours=float(item["weekly_goal_hours"]),
         )
@@ -131,17 +138,16 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
             seq == DailySequenceType.INTERLEAVED_RELATED.value for _, _, _, seq in prior_today
         )
 
-        activities = [ActivityType(a) for a in item["activities"]]
-        medium = StudyMedium(item["medium"])
+        tracking_mode = TrackingMode(subject.tracking_mode)
         timer_mode = TimerMode(item["timer_mode"])
         ai_level = int(item["ai_delegation_level"])
         effort = PerceivedEffort(item["perceived_effort"])
-        recall = (
-            DelayedRecallCheck(item["delayed_recall_check"])
-            if item.get("delayed_recall_check") is not None
+        interruptions = int(item.get("interruptions_count", 0))
+        post_energy = (
+            int(item["post_energy_level"])
+            if item.get("post_energy_level") is not None
             else None
         )
-        progress_layer = classify_progress_layer(activities, ai_level)
 
         applied_topics = [
             topics_by_name[name]
@@ -149,36 +155,71 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
             if name in topics_by_name and topics_by_name[name].id != topic_id
         ]
 
-        days_since: float | None = None
-        was_in_optimal = False
-        if topic is not None and topic.last_reviewed_at is not None:
-            delta_days = max(
-                0.0,
-                round((session_dt - topic.last_reviewed_at).total_seconds() / 86400.0, 2),
+        if tracking_mode == TrackingMode.WORK:
+            activities = [WorkActivityType(a) for a in item["activities"]]
+            medium = None
+            recall = None
+            work_block = (
+                WorkBlockType(item["work_block_type"])
+                if item.get("work_block_type") is not None
+                else suggest_work_block_type(interruptions, duration)
             )
-            days_since = delta_days
-            was_in_optimal = is_in_optimal_window(
-                days_since_last_touch=delta_days,
-                stability_days=topic.estimated_stability_days,
-                target_exam_date=topic.target_exam_date,
-                reference_date=session_date,
+            progress_layer = classify_work_progress_layer(work_block)
+            days_since = None
+            was_in_optimal = False
+            xp = calculate_work_session_xp(
+                duration_minutes=duration,
+                timer_mode=timer_mode,
+                activities=activities,
+                work_block_type=work_block,
+                ai_delegation_level=ai_level,
+                applied_topics_count=len(applied_topics),
+                prior_daily_minutes=prior_minutes,
+                perceived_effort=effort,
+                interruptions_count=interruptions,
+                post_energy_level=post_energy,
             )
+        else:
+            activities = [ActivityType(a) for a in item["activities"]]
+            medium = StudyMedium(item["medium"])
+            work_block = None
+            recall = (
+                DelayedRecallCheck(item["delayed_recall_check"])
+                if item.get("delayed_recall_check") is not None
+                else None
+            )
+            progress_layer = classify_progress_layer(activities, ai_level)
 
-        xp = calculate_session_xp(
-            duration_minutes=duration,
-            timer_mode=timer_mode,
-            activities=activities,
-            medium=medium,
-            ai_delegation_level=ai_level,
-            delayed_recall_check=recall,
-            was_in_optimal_window=was_in_optimal,
-            daily_sequence_type=daily_seq,
-            same_topic_daily_block_index=same_topic_index,
-            applied_topics_count=len(applied_topics),
-            prior_daily_minutes=prior_minutes,
-            interleaved_bonus_already_awarded_today=interleaved_already,
-            perceived_effort=effort,
-        )
+            days_since = None
+            was_in_optimal = False
+            if topic is not None and topic.last_reviewed_at is not None:
+                delta_days = max(
+                    0.0,
+                    round((session_dt - topic.last_reviewed_at).total_seconds() / 86400.0, 2),
+                )
+                days_since = delta_days
+                was_in_optimal = is_in_optimal_window(
+                    days_since_last_touch=delta_days,
+                    stability_days=topic.estimated_stability_days,
+                    target_exam_date=topic.target_exam_date,
+                    reference_date=session_date,
+                )
+
+            xp = calculate_session_xp(
+                duration_minutes=duration,
+                timer_mode=timer_mode,
+                activities=activities,
+                medium=medium,
+                ai_delegation_level=ai_level,
+                delayed_recall_check=recall,
+                was_in_optimal_window=was_in_optimal,
+                daily_sequence_type=daily_seq,
+                same_topic_daily_block_index=same_topic_index,
+                applied_topics_count=len(applied_topics),
+                prior_daily_minutes=prior_minutes,
+                interleaved_bonus_already_awarded_today=interleaved_already,
+                perceived_effort=effort,
+            )
 
         session = StudySession(
             subject_id=subject.id,
@@ -190,13 +231,15 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
             time_slot=time_slot,
             timer_mode=timer_mode.value,
             breaks_taken=int(item.get("breaks_taken", 0)),
-            interruptions_count=int(item.get("interruptions_count", 0)),
+            interruptions_count=interruptions,
             energy_level=int(item["energy_level"]),
+            post_energy_level=post_energy,
+            work_block_type=work_block.value if work_block is not None else None,
             delayed_recall_check=recall.value if recall is not None else None,
             days_since_last_touch=days_since,
             was_in_optimal_window=was_in_optimal,
             activities=[a.value for a in activities],
-            medium=medium.value,
+            medium=medium.value if medium is not None else None,
             ai_delegation_level=ai_level,
             perceived_effort=effort.value,
             daily_sequence_type=daily_seq.value,
@@ -212,20 +255,24 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
 
         for applied_topic in applied_topics:
             db.add(SessionAppliedTopic(session_id=session.id, topic_id=applied_topic.id))
-            boosted = apply_transfer_boost(
-                stability_days=applied_topic.estimated_stability_days,
-                difficulty=applied_topic.empirical_difficulty,
-            )
-            applied_topic.estimated_stability_days = boosted.stability_days
-            applied_topic.empirical_difficulty = boosted.difficulty
-            applied_topic.mastery_xp += TRANSFER_MASTERY_XP_BONUS
-            applied_topic.mastery_tier = determine_mastery_tier(
-                stability_days=applied_topic.estimated_stability_days,
-                review_count=applied_topic.review_count,
-                mastery_xp=applied_topic.mastery_xp,
-            ).value
+            if (
+                applied_topic.subject is None
+                or applied_topic.subject.tracking_mode == TrackingMode.STUDY.value
+            ):
+                boosted = apply_transfer_boost(
+                    stability_days=applied_topic.estimated_stability_days,
+                    difficulty=applied_topic.empirical_difficulty,
+                )
+                applied_topic.estimated_stability_days = boosted.stability_days
+                applied_topic.empirical_difficulty = boosted.difficulty
+                applied_topic.mastery_xp += TRANSFER_MASTERY_XP_BONUS
+                applied_topic.mastery_tier = determine_mastery_tier(
+                    stability_days=applied_topic.estimated_stability_days,
+                    review_count=applied_topic.review_count,
+                    mastery_xp=applied_topic.mastery_xp,
+                ).value
 
-        if topic is not None:
+        if tracking_mode == TrackingMode.STUDY and topic is not None:
             new_mem = update_topic_memory_state(
                 stability_days=topic.estimated_stability_days,
                 difficulty=topic.empirical_difficulty,

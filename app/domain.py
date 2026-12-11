@@ -1,8 +1,8 @@
-"""Capa de dominio pura de StudyTracker.
+"""Capa de dominio pura de Heurix (Estudio + Trabajo intelectual).
 
 Contiene catálogos controlados, cálculos de duración y ritmo circadiano,
-modelo DSR simplificado de memoria, clasificadores conductuales y motor
-matemático de Doble XP y progresión por niveles.
+modelo DSR simplificado de memoria, clasificadores conductuales (estudio y
+trabajo profundo/fragmentado) y motor matemático de Doble XP y progresión.
 
 Regla de arquitectura: este módulo utiliza únicamente la librería estándar
 de Python y todas sus funciones son puras y deterministas.
@@ -28,10 +28,16 @@ OPTIMAL_R_MIN: float = 0.65
 OPTIMAL_R_MAX: float = 0.90
 
 
+class TrackingMode(str, Enum):
+    STUDY = "study"
+    WORK = "work"
+
+
 class SubjectContext(str, Enum):
     ESCUELA = "Escuela"
     CERTIFICACION = "Certificación"
     PROYECTO_PERSONAL = "Proyecto Personal"
+    TRABAJO = "Trabajo"
     INTERES_LIBRE = "Interés Libre"
 
 
@@ -53,6 +59,22 @@ class ActivityType(str, Enum):
     EJEMPLOS_RESUELTOS = "ejemplos_resueltos"
     EJECUCION_CONSTRUCCION = "ejecucion_construccion"
     PASIVA = "pasiva"
+
+
+class WorkActivityType(str, Enum):
+    DISENO_PLANEACION = "diseno_planeacion"
+    PROGRAMACION = "programacion"
+    DEPURACION_BUGFIX = "depuracion_bugfix"
+    PRUEBAS_REVISION = "pruebas_revision"
+    INVESTIGACION = "investigacion"
+    DOCUMENTACION = "documentacion"
+    GESTION_OTROS = "gestion_otros"
+
+
+class WorkBlockType(str, Enum):
+    PROFUNDO = "profundo"
+    FRAGMENTADO = "fragmentado"
+    SUPERFICIAL = "superficial"
 
 
 class StudyMedium(str, Enum):
@@ -77,6 +99,8 @@ class ProgressLayer(str, Enum):
     CONSOLIDADO_GENERATIVO = "consolidado_generativo"
     CONSTRUCCION_ANDAMIAJE = "construccion_andamiaje"
     PASIVO_DELEGADO = "pasivo_delegado"
+    TRABAJO_PROFUNDO = "trabajo_profundo"
+    TRABAJO_FRAGMENTADO = "trabajo_fragmentado"
 
 
 class MasteryTier(str, Enum):
@@ -151,8 +175,11 @@ def calculate_retrievability(days_since_last_touch: float, stability_days: float
 def should_prompt_recall_check(
     context: SubjectContext | str,
     days_since_last_touch: float | None,
+    tracking_mode: TrackingMode | str = TrackingMode.STUDY,
 ) -> bool:
     """Determina si se debe mostrar el micro-chequeo de evocación de 30 s."""
+    if TrackingMode(tracking_mode) == TrackingMode.WORK:
+        return False
     ctx = SubjectContext(context)
     return (
         ctx in (SubjectContext.ESCUELA, SubjectContext.CERTIFICACION)
@@ -306,6 +333,33 @@ def classify_progress_layer(
     return ProgressLayer.CONSTRUCCION_ANDAMIAJE
 
 
+def suggest_work_block_type(
+    interruptions_count: int,
+    duration_minutes: int,
+) -> WorkBlockType:
+    """Sugiere el tipo de bloque de trabajo según continuidad e interrupciones."""
+    if interruptions_count < 0:
+        raise ValueError("interruptions_count debe ser >= 0.")
+    if duration_minutes <= 0:
+        raise ValueError("duration_minutes debe ser mayor a 0.")
+
+    if interruptions_count >= 3:
+        return WorkBlockType.FRAGMENTADO
+    if duration_minutes < 20:
+        return WorkBlockType.SUPERFICIAL if interruptions_count == 0 else WorkBlockType.FRAGMENTADO
+    if interruptions_count == 0 and duration_minutes >= 25:
+        return WorkBlockType.PROFUNDO
+    return WorkBlockType.FRAGMENTADO
+
+
+def classify_work_progress_layer(work_block_type: WorkBlockType | str) -> ProgressLayer:
+    """Mapea el tipo de bloque de trabajo a su etiqueta de capa sin mezclar con estudio."""
+    block = WorkBlockType(work_block_type)
+    if block == WorkBlockType.PROFUNDO:
+        return ProgressLayer.TRABAJO_PROFUNDO
+    return ProgressLayer.TRABAJO_FRAGMENTADO
+
+
 # ---------------------------------------------------------------------------
 # Motor de Doble XP y curva de niveles
 # ---------------------------------------------------------------------------
@@ -431,6 +485,58 @@ def calculate_session_xp(
         mastery_xp = mastery_base + b_m_recall + b_m_interleaved
 
     return SessionXpResult(avatar_xp_earned=avatar_xp, mastery_xp_earned=mastery_xp)
+
+
+def calculate_work_session_xp(
+    duration_minutes: int,
+    timer_mode: TimerMode | str,
+    activities: Sequence[WorkActivityType | str],
+    work_block_type: WorkBlockType | str,
+    ai_delegation_level: int,
+    applied_topics_count: int = 0,
+    prior_daily_minutes: int = 0,
+    perceived_effort: PerceivedEffort | str | None = None,
+    interruptions_count: int = 0,
+    post_energy_level: int | None = None,
+) -> SessionXpResult:
+    """Calcula XP ética en modo Trabajo (SDT + Honestidad Protegida).
+
+    - `mastery_xp_earned` es siempre 0 (exclusiva de consolidación de memoria en estudio).
+    - `avatar_xp_earned` respeta el tope diario saludable (~4 h = 250 min) y nunca
+      penaliza `ai_delegation_level` (0..3), `perceived_effort`, `interruptions_count`
+      ni drenaje en `post_energy_level`.
+    """
+    _ = (perceived_effort, interruptions_count, post_energy_level)
+
+    if duration_minutes <= 0:
+        raise ValueError("duration_minutes debe ser mayor a 0.")
+    if not activities:
+        raise ValueError("Debe especificarse al menos una actividad de trabajo.")
+    if ai_delegation_level not in (0, 1, 2, 3):
+        raise ValueError("ai_delegation_level debe estar entre 0 y 3.")
+    if applied_topics_count < 0:
+        raise ValueError("applied_topics_count debe ser >= 0.")
+    if prior_daily_minutes < 0:
+        raise ValueError("prior_daily_minutes debe ser >= 0.")
+
+    mode = TimerMode(timer_mode)
+    _ = {WorkActivityType(activity) for activity in activities}
+    block = WorkBlockType(work_block_type)
+
+    remaining_daily_cap = max(0, DAILY_AVATAR_XP_MAX_MINUTES - prior_daily_minutes)
+    effective_minutes = min(duration_minutes, remaining_daily_cap)
+    effective_blocks = effective_minutes / BLOCK_MINUTES
+
+    avatar_base = round(25 * effective_blocks)
+    is_deep_focus_bonus = effective_minutes > 0 and (
+        (mode == TimerMode.POMODORO_TO_FLOW and duration_minutes >= 40)
+        or (block == WorkBlockType.PROFUNDO and duration_minutes >= 40)
+    )
+    avatar_focus = 15 if is_deep_focus_bonus else 0
+    avatar_transfer = AVATAR_TRANSFER_XP_PER_TOPIC * applied_topics_count
+
+    avatar_xp = avatar_base + avatar_focus + avatar_transfer
+    return SessionXpResult(avatar_xp_earned=avatar_xp, mastery_xp_earned=0)
 
 
 def xp_required_for_level(level: int) -> int:

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StudyTracker — Espejo Analítico Visual</title>
+    <title>Heurix — Espejo Analítico para Estudio y Trabajo Intelectual</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,14 +36,14 @@
             <div class="flex items-center gap-3 min-w-0">
                 <div class="flex items-center gap-2 shrink-0">
                     <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-mono-num text-xs font-semibold">
-                        ST
+                        HX
                     </span>
                     <div class="leading-tight">
                         <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-semibold tracking-tight text-gray-900">StudyTracker</span>
-                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v1.0.0</span>
+                            <span class="text-sm font-semibold tracking-tight text-gray-900">Heurix</span>
+                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v1.1.0</span>
                         </div>
-                        <p class="hidden xl:block text-[10px] text-gray-500">Espejo Analítico Cognitivo</p>
+                        <p class="hidden xl:block text-[10px] text-gray-500">Aprendizaje profundo y trabajo intelectual</p>
                     </div>
                 </div>
 
@@ -210,7 +210,7 @@
                     Sesiones
                 </button>
                 <button type="button" class="st-tab" data-tab="catalog" role="tab" aria-selected="false">
-                    Materias y Temas
+                    Espacios y Temas
                 </button>
             </nav>
 
@@ -220,10 +220,11 @@
                     <option value="Escuela">Escuela</option>
                     <option value="Certificación">Certificación</option>
                     <option value="Proyecto Personal">Proyecto Personal</option>
+                    <option value="Trabajo">Trabajo</option>
                     <option value="Interés Libre">Interés Libre</option>
                 </select>
-                <select id="filter-subject" class="st-input max-w-[170px]" aria-label="Filtrar por materia">
-                    <option value="">Todas las materias</option>
+                <select id="filter-subject" class="st-input max-w-[170px]" aria-label="Filtrar por materia o proyecto">
+                    <option value="">Todos los espacios</option>
                 </select>
                 <input id="filter-date-from" type="date" class="st-input font-mono-num" aria-label="Fecha desde" />
                 <input id="filter-date-to" type="date" class="st-input font-mono-num" aria-label="Fecha hasta" />
@@ -403,6 +404,8 @@
                         <option value="consolidado_generativo">Consolidado / Generativo</option>
                         <option value="construccion_andamiaje">Construcción / Andamiaje</option>
                         <option value="pasivo_delegado">Pasivo / Delegado</option>
+                        <option value="trabajo_profundo">Trabajo profundo</option>
+                        <option value="trabajo_fragmentado">Trabajo fragmentado</option>
                     </select>
                 </div>
 
@@ -437,19 +440,19 @@
             </div>
         </section>
 
-        <!-- ==================== PESTAÑA 3: MATERIAS Y TEMAS ==================== -->
+        <!-- ==================== PESTAÑA 3: ESPACIOS (MATERIAS / PROYECTOS) ==================== -->
         <section id="view-catalog" class="hidden space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-semibold text-gray-900">Jerarquía de 3 Niveles (Contexto → Materia → Tema)</h2>
-                    <p class="text-xs text-gray-500">Crea materias, encadena evolución de temas y fusiona duplicados sin perder historial.</p>
+                    <h2 class="text-sm font-semibold text-gray-900">Espacios de Estudio y Trabajo (Materia → Tema · Proyecto → Tarea / Hito)</h2>
+                    <p class="text-xs text-gray-500">Elige modo Estudio (memoria DSR) o modo Trabajo (foco profundo y energía ΔE) por cada espacio.</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" id="btn-new-topic" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-800 hover:bg-gray-50 transition">
-                        + Nuevo Tema
+                        + Nuevo Tema / Hito
                     </button>
                     <button type="button" id="btn-new-subject" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
-                        + Nueva Materia
+                        + Nueva Materia / Proyecto
                     </button>
                 </div>
             </div>
@@ -473,13 +476,13 @@
             <form id="form-presession" class="p-4 space-y-3.5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1" for="pre-subject">Materia / Proyecto</label>
+                        <label id="pre-subject-label" class="block text-xs font-medium text-gray-700 mb-1" for="pre-subject">Materia / Proyecto</label>
                         <select id="pre-subject" class="st-input st-input-md w-full" required></select>
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label class="text-xs font-medium text-gray-700" for="pre-topic">
-                                Tema / Hito <span id="pre-topic-req" class="text-rose-600 hidden">*</span>
+                                <span id="pre-topic-label-text">Tema / Hito</span> <span id="pre-topic-req" class="text-rose-600 hidden">*</span>
                             </label>
                             <button type="button" id="btn-pre-quick-topic" class="text-[11px] font-medium text-indigo-600 hover:underline">+ Nuevo</button>
                         </div>
@@ -560,13 +563,13 @@
                 <div id="sess-details-block" class="space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <div class="sm:col-span-6">
-                            <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-subject">Materia / Proyecto</label>
+                            <label id="sess-subject-label" class="block text-xs font-medium text-gray-700 mb-1" for="sess-subject">Materia / Proyecto</label>
                             <select id="sess-subject" class="st-input st-input-md w-full" required></select>
                         </div>
                         <div class="sm:col-span-6">
                             <div class="flex items-center justify-between mb-1">
                                 <label class="text-xs font-medium text-gray-700" for="sess-topic">
-                                    Tema / Hito <span id="sess-topic-req" class="text-rose-600 hidden">*</span>
+                                    <span id="sess-topic-label-text">Tema / Hito</span> <span id="sess-topic-req" class="text-rose-600 hidden">*</span>
                                 </label>
                                 <button type="button" id="btn-sess-quick-topic" class="text-[11px] font-medium text-indigo-600 hover:underline">+ Nuevo</button>
                             </div>
@@ -620,7 +623,7 @@
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-interruptions">Interrupciones</label>
                             <input id="sess-interruptions" type="number" min="0" value="0" class="st-input w-full font-mono-num" />
                         </div>
-                        <div>
+                        <div id="sess-recall-wrap">
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-recall">Chequeo 30 s</label>
                             <select id="sess-recall" class="st-input w-full">
                                 <option value="">No aplica</option>
@@ -632,7 +635,20 @@
                     </div>
                 </div>
 
-                <!-- 1-2 Chips de actividad -->
+                <!-- Tipo de bloque en Modo Trabajo (oculto en Estudio) -->
+                <div id="sess-work-block-wrap" class="hidden">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-medium text-gray-700">Continuidad del bloque (1 clic)</label>
+                        <span id="sess-work-block-hint" class="text-[11px] text-gray-400">Sugerido según interrupciones</span>
+                    </div>
+                    <div id="sess-work-block-group" class="grid grid-cols-3 gap-1.5">
+                        <button type="button" class="st-chip justify-center is-selected" data-work-block="profundo">Profundo (sin cortes)</button>
+                        <button type="button" class="st-chip justify-center" data-work-block="fragmentado">Fragmentado</button>
+                        <button type="button" class="st-chip justify-center" data-work-block="superficial">Superficial / Rápido</button>
+                    </div>
+                </div>
+
+                <!-- 1-2 Chips de actividad (dinámicos según Estudio o Trabajo) -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="text-xs font-medium text-gray-700">¿Qué hiciste? (elige 1 o 2 chips)</label>
@@ -649,15 +665,15 @@
 
                 <!-- Soporte + Nivel IA -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <div class="sm:col-span-5">
+                    <div id="sess-medium-wrap" class="sm:col-span-5">
                         <label class="block text-xs font-medium text-gray-700 mb-1.5">Soporte físico</label>
                         <div id="sess-medium-group" class="grid grid-cols-2 gap-1.5">
                             <button type="button" class="st-chip justify-center is-selected" data-medium="paper_and_screen">Papel + pantalla</button>
                             <button type="button" class="st-chip justify-center" data-medium="screen_only">Solo pantalla</button>
                         </div>
                     </div>
-                    <div class="sm:col-span-7">
-                        <label class="block text-xs font-medium text-gray-700 mb-1.5">Uso de IA (Agencia 0 → 3)</label>
+                    <div id="sess-ai-wrap" class="sm:col-span-7">
+                        <label id="sess-ai-label" class="block text-xs font-medium text-gray-700 mb-1.5">Uso de IA (Agencia 0 → 3)</label>
                         <div id="sess-ai-group" class="grid grid-cols-4 gap-1.5">
                             <button type="button" class="st-chip justify-center is-selected-emerald" data-ai="0" title="Trabajo autónomo sin IA">Nv. 0 Sin IA</button>
                             <button type="button" class="st-chip justify-center" data-ai="1" title="Brain-First: intento propio + pistas/verificación">Nv. 1 Pistas</button>
@@ -667,14 +683,29 @@
                     </div>
                 </div>
 
-                <!-- Esfuerzo percibido -->
-                <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Sensación de esfuerzo (1 toque)</label>
-                    <div id="sess-effort-group" class="grid grid-cols-4 gap-1.5">
-                        <button type="button" class="st-chip justify-center" data-effort="fluida">Fluida</button>
-                        <button type="button" class="st-chip justify-center is-selected" data-effort="retadora">Retadora</button>
-                        <button type="button" class="st-chip justify-center" data-effort="pesada">Pesada</button>
-                        <button type="button" class="st-chip justify-center" data-effort="me_atore">Me atoré</button>
+                <!-- Esfuerzo percibido + Energía al cierre (opcional en Trabajo) -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div id="sess-effort-wrap" class="sm:col-span-12">
+                        <label id="sess-effort-label" class="block text-xs font-medium text-gray-700 mb-1.5">Sensación al cierre (1 toque)</label>
+                        <div id="sess-effort-group" class="grid grid-cols-4 gap-1.5">
+                            <button type="button" class="st-chip justify-center" data-effort="fluida">Fluida</button>
+                            <button type="button" class="st-chip justify-center is-selected" data-effort="retadora">Retadora</button>
+                            <button type="button" class="st-chip justify-center" data-effort="pesada">Pesada</button>
+                            <button type="button" class="st-chip justify-center" data-effort="me_atore">Me atoré</button>
+                        </div>
+                    </div>
+                    <div id="sess-post-energy-wrap" class="hidden sm:col-span-5">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-medium text-gray-700">Energía final (opcional)</label>
+                            <span id="sess-energy-delta-hint" class="font-mono-num text-[11px] text-gray-400">Sin capturar</span>
+                        </div>
+                        <div id="sess-post-energy-group" class="grid grid-cols-5 gap-1">
+                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="1">1</button>
+                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="2">2</button>
+                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="3">3</button>
+                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="4">4</button>
+                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="5">5</button>
+                        </div>
                     </div>
                 </div>
 
@@ -693,8 +724,8 @@
                             <div id="sess-applied-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-notes">Bitácora breve</label>
-                            <textarea id="sess-notes" rows="2" maxlength="2000" placeholder="¿Qué salió bien o qué falta destrabar?" class="st-textarea"></textarea>
+                            <label id="sess-notes-label" class="block text-xs font-medium text-gray-700 mb-1" for="sess-notes">Bitácora breve / Pista para retomar</label>
+                            <textarea id="sess-notes" rows="2" maxlength="2000" placeholder="¿Qué salió bien o cuál es el siguiente paso concreto?" class="st-textarea"></textarea>
                         </div>
                     </div>
                 </details>
@@ -711,7 +742,7 @@
                         <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
                             Avatar <strong id="prev-avatar-xp">+0</strong>
                         </span>
-                        <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span id="prev-mastery-wrap" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                             Maestría <strong id="prev-mastery-xp">+0</strong>
                         </span>
                     </div>
@@ -739,6 +770,13 @@
             <form id="form-subject" class="p-4 space-y-3">
                 <input type="hidden" id="subj-id" />
                 <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Modo de seguimiento</label>
+                    <div id="subj-tracking-mode-group" class="grid grid-cols-2 gap-1.5">
+                        <button type="button" class="st-chip justify-center is-selected" data-tracking-mode="study">Estudio (Memoria DSR)</button>
+                        <button type="button" class="st-chip justify-center" data-tracking-mode="work">Trabajo / Proyecto</button>
+                    </div>
+                </div>
+                <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1" for="subj-name">Nombre</label>
                     <input id="subj-name" type="text" maxlength="120" required class="st-input st-input-md w-full" placeholder="Ej. Cálculo Integral" />
                 </div>
@@ -749,6 +787,7 @@
                             <option value="Escuela">Escuela</option>
                             <option value="Certificación">Certificación</option>
                             <option value="Proyecto Personal">Proyecto Personal</option>
+                            <option value="Trabajo">Trabajo</option>
                             <option value="Interés Libre">Interés Libre</option>
                         </select>
                     </div>
@@ -782,20 +821,20 @@
             <form id="form-topic" class="p-4 space-y-3">
                 <input type="hidden" id="topic-id" />
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1" for="topic-subject">Materia</label>
+                    <label id="topic-subject-label" class="block text-xs font-medium text-gray-700 mb-1" for="topic-subject">Materia / Proyecto</label>
                     <select id="topic-subject" class="st-input st-input-md w-full" required></select>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1" for="topic-name">Nombre del tema</label>
+                    <label id="topic-name-label" class="block text-xs font-medium text-gray-700 mb-1" for="topic-name">Nombre del tema / hito</label>
                     <input id="topic-name" type="text" maxlength="160" required class="st-input st-input-md w-full" placeholder="Ej. Sumas de Riemann" />
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1" for="topic-parent">Viene de... (tema padre opcional)</label>
+                    <label id="topic-parent-label" class="block text-xs font-medium text-gray-700 mb-1" for="topic-parent">Viene de... (padre opcional)</label>
                     <select id="topic-parent" class="st-input st-input-md w-full">
-                        <option value="">Ninguno (tema raíz)</option>
+                        <option value="">Ninguno (raíz)</option>
                     </select>
                 </div>
-                <div>
+                <div id="topic-exam-date-wrap">
                     <label class="block text-xs font-medium text-gray-700 mb-1" for="topic-exam-date">Fecha objetivo / examen (opcional)</label>
                     <input id="topic-exam-date" type="date" class="st-input st-input-md w-full font-mono-num" />
                 </div>

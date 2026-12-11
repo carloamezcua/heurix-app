@@ -1,4 +1,4 @@
-"""Punto de entrada FastAPI para StudyTracker."""
+"""Punto de entrada FastAPI para Heurix."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import APP_VERSION
+from app.config import APP_NAME, APP_VERSION
 from app.database import get_db
 from app.migrations import run_migrations
 from app.routers import analytics, sessions, subjects, topics
@@ -31,7 +31,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="StudyTracker API",
+    title=f"{APP_NAME} API",
     version=APP_VERSION,
     lifespan=lifespan,
 )
