@@ -18,7 +18,7 @@
 
 ---
 
-## Fase 0 — Cimientos, Investigación e Identidad *(Ahora)*
+## Fase 0 — Cimientos, Investigación e Identidad *(Completada)*
 
 ### `[x]` HU-001 · Entorno `dev` aislado en paralelo al estable
 **Como** usuario y desarrollador del proyecto,  
@@ -32,32 +32,31 @@
 
 ---
 
-### `[~]` HU-002 · Investigación de Trabajo intelectual, Energía e IA en proyectos
+### `[x]` HU-002 · Investigación de Trabajo intelectual, Energía e IA en proyectos
 **Como** usuario que quiere descubrir patrones reales de su tiempo y energía,  
 **quiero** investigar y documentar en `docs/CONTEXTO_FUENTES_TRABAJO.md` qué preguntas quiero responder y qué indicadores tienen respaldo antes de diseñar tablas nuevas,  
 **para** evitar capturar datos inútiles o aplicar reglas de estudio que no tienen sentido en trabajo/desarrollo.
 
-- **Preguntas centrales a resolver:**
-  1. Qué indicadores miden mejor foco, trabajo profundo vs. superficial, fragmentación/interrupciones y energía en trabajo intelectual.
-  2. Qué diseño de etiquetas (libres, sugeridas o facetadas) ofrece baja fricción y alto valor analítico.
-  3. Cómo distinguir en desarrollo el **uso productivo de IA/agentes** frente a la **deuda técnica o de comprensión**, sin penalizar injustamente la productividad en la gamificación.
+- **Decisiones cerradas (Sección 4):**
+  1. Esquema `< 15 s` en `work`: reutiliza `study_sessions` + añade `subjects.tracking_mode`, `work_block_type` y `post_energy_level` (opcional, para medir $\Delta E$).
+  2. Etiquetado híbrido sin fatiga: catálogo fijo de 7 actividades claras + etiquetas transversales libres (`tags` / `session_tags`) normalizadas con autocompletado.
+  3. Política IA/XP (SDT): escala `0–3` basada en verificación/comprensión humana, `mastery_xp = 0` en trabajo y Honestidad Protegida sin rachas punitivas.
+  4. Dashboard sin duplicaciones: filtro `Estudio | Trabajo | Todo`, reutilizando *Mapa Circadiano* y *Radiografía IA*, + solo 2 gráficas nuevas (*Impacto de Fragmentación* y *Curva de Saturación y Drenaje Diario*).
 - **Documento asociado:** `docs/CONTEXTO_FUENTES_TRABAJO.md`
 
 ---
 
-### `[ ]` HU-003 · Rebranding e identidad comercializable
+### `[x]` HU-003 · Rebranding e identidad comercializable
 **Como** creador del producto,  
 **quiero** explorar y definir un nuevo nombre e identidad propia que no encasille la app solo en "estudio",  
 **para** que refleje su alcance real (estudio + trabajo intelectual/proyectos) y tenga potencial comercial a futuro.
 
-- **Notas de alcance:**
-  - Definir primero en papel: propuesta de valor, nombre candidato, tono y terminología neutra de UI.
-  - Centralizar el nombre visible en `APP_NAME` (`app/config.py`) cuando se aplique la marca.
-  - Ejecutar el cambio técnico en capas separadas y controladas (ver `HU-011`), sin romper `v1.1`.
+- **Decisión aprobada:** **Heurix (`HX`)** — *Espejo analítico para el aprendizaje profundo y el trabajo intelectual*, con terminología adaptativa en UI (`Materia → Tema` en `study`; `Proyecto → Tarea / Hito` en `work`) y aplicación técnica por capas en `HU-011`.
+- **Documento asociado:** `docs/DECISION_REBRANDING.md`
 
 ---
 
-## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(tras cerrar HU-002)*
+## Horizonte `v1.1` — Modo Trabajo + Etiquetas + Base segura *(Ahora)*
 
 ### `[ ]` HU-004 · Migraciones reales con Alembic
 **Como** desarrollador,  
@@ -154,3 +153,4 @@
 | 2026-12-10 | Investigar primero (`HU-002`) antes de agregar columnas de Trabajo o Etiquetas. | Mantener el mismo rigor basado en preguntas y evidencia que en el núcleo de estudio (`CONTEXTO_FUENTES.md`). |
 | 2026-12-10 | Separar el tratamiento de IA entre Estudio (deuda cognitiva) y Desarrollo/Trabajo (productividad vs. deuda técnica/de comprensión). | Evitar que la gamificación penalice el uso legítimo y productivo de agentes de IA en proyectos. |
 | 2026-12-10 | Explorar un rebranding antes de lanzar, sin renombrar internals prematuramente. | Evitar encasillar el producto en "estudio" sin introducir refactor destructivo en `v1.1`. |
+| 2026-12-10 | Aprobar **Heurix (`HX`)** como nombre oficial y terminología adaptativa de UI (`docs/DECISION_REBRANDING.md`). | Abarca estudio + trabajo intelectual con fricción cero bilingüe y proyección comercial limpia; se aplica por capas en `HU-011`. |
