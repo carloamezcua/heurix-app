@@ -162,14 +162,14 @@ def _catalog_and_profile_already_synced(db: Session, raw: dict[str, Any]) -> boo
     if len(existing_achievements) < len(expected_achievements):
         return False
     for entry in expected_achievements:
-        row = existing_achievements.get(entry["code"])
+        ach_row = existing_achievements.get(entry["code"])
         if (
-            row is None
-            or row.name != entry["name"]
-            or row.description != entry["description"]
-            or row.target_value != entry["target_value"]
-            or row.reward_gems != entry.get("reward_gems", 0)
-            or row.reward_title_code != entry.get("reward_title_code")
+            ach_row is None
+            or ach_row.name != entry["name"]
+            or ach_row.description != entry["description"]
+            or ach_row.target_value != entry["target_value"]
+            or ach_row.reward_gems != entry.get("reward_gems", 0)
+            or ach_row.reward_title_code != entry.get("reward_title_code")
         ):
             return False
 
@@ -219,9 +219,9 @@ def _upsert_catalog_rows(db: Session, raw: dict[str, Any]) -> dict[str, Cosmetic
     }
     for entry in raw.get("achievements", []):
         code = str(entry["code"])
-        row = existing_achievements.get(code)
-        if row is None:
-            row = Achievement(
+        ach_row = existing_achievements.get(code)
+        if ach_row is None:
+            ach_row = Achievement(
                 code=code,
                 name=entry["name"],
                 description=entry["description"],
@@ -235,20 +235,20 @@ def _upsert_catalog_rows(db: Session, raw: dict[str, Any]) -> dict[str, Cosmetic
                 sort_order=int(entry.get("sort_order", 0)),
                 is_active=True,
             )
-            db.add(row)
-            existing_achievements[code] = row
+            db.add(ach_row)
+            existing_achievements[code] = ach_row
         else:
-            row.name = entry["name"]
-            row.description = entry["description"]
-            row.branch = entry["branch"]
-            row.icon_emoji = entry["icon_emoji"]
-            row.target_value = int(entry["target_value"])
-            row.unit_label = entry["unit_label"]
-            row.reward_gems = int(entry.get("reward_gems", 0))
-            row.reward_coins = int(entry.get("reward_coins", 0))
-            row.reward_title_code = entry.get("reward_title_code")
-            row.sort_order = int(entry.get("sort_order", 0))
-            row.is_active = True
+            ach_row.name = entry["name"]
+            ach_row.description = entry["description"]
+            ach_row.branch = entry["branch"]
+            ach_row.icon_emoji = entry["icon_emoji"]
+            ach_row.target_value = int(entry["target_value"])
+            ach_row.unit_label = entry["unit_label"]
+            ach_row.reward_gems = int(entry.get("reward_gems", 0))
+            ach_row.reward_coins = int(entry.get("reward_coins", 0))
+            ach_row.reward_title_code = entry.get("reward_title_code")
+            ach_row.sort_order = int(entry.get("sort_order", 0))
+            ach_row.is_active = True
 
     db.flush()
     return existing_cosmetics
