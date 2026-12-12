@@ -75,6 +75,20 @@ export function renderSessionsTable() {
                 ? '<span class="text-gray-400" title="Maestría XP solo aplica en modo Estudio">—</span>'
                 : `<span class="text-emerald-700 font-semibold">+${s.mastery_xp_earned}</span>`;
 
+            const debtBadge =
+                !isWork && s.cognitive_debt_score !== null && s.cognitive_debt_score !== undefined
+                    ? (() => {
+                          const dCls =
+                              s.cognitive_debt_risk === "baja"
+                                  ? "text-emerald-700"
+                                  : s.cognitive_debt_risk === "moderada"
+                                      ? "text-amber-700"
+                                      : "text-rose-600";
+                          const gapTag = s.intention_processing_gap ? " · brecha" : "";
+                          return `<div class="font-mono-num text-[9px] ${dCls} mt-0.5">Deuda ${s.cognitive_debt_score}${gapTag}</div>`;
+                      })()
+                    : "";
+
             return `
                 <tr class="hover:bg-gray-50/80 transition">
                     <td class="py-2 px-3 whitespace-nowrap">
@@ -100,6 +114,7 @@ export function renderSessionsTable() {
                     <td class="py-2 px-3 whitespace-nowrap">
                         <span class="font-mono-num text-[10px] font-medium px-1.5 py-0.5 rounded border ${aiCls}">IA Nv.${s.ai_delegation_level}</span>
                         <div class="text-[10px] text-gray-500 mt-0.5">${escapeHtml(supportOrBlock)}</div>
+                        ${debtBadge}
                     </td>
                     <td class="py-2 px-3 whitespace-nowrap">
                         <span class="text-[10px] font-medium px-1.5 py-0.5 rounded border ${layer.cls}">${layer.text}</span>

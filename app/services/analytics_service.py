@@ -13,10 +13,12 @@ from sqlalchemy.orm import Session, selectinload
 from app.domain import (
     TRANSFER_MASTERY_XP_BONUS,
     ActivityType,
+    AiDesignMode,
     DailySequenceType,
     DelayedRecallCheck,
     MasteryTier,
     PerceivedEffort,
+    ProcessingModality,
     ProgressLayer,
     StudyMedium,
     SubjectContext,
@@ -25,6 +27,7 @@ from app.domain import (
     WorkActivityType,
     WorkBlockType,
     calculate_level_progress,
+    evaluate_cognitive_debt,
     normalize_tag_slug,
 )
 from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
@@ -35,6 +38,9 @@ from app.schemas import (
     AnalyticsKpisSchema,
     AnalyticsSummaryResponse,
     AvatarProgressSchema,
+    CognitiveDebtByAiModeSchema,
+    CognitiveDebtHighlightSchema,
+    CognitiveDebtSummarySchema,
     FluencyGapHighlightSchema,
     FluencyVsRetentionItemSchema,
     HeatmapCellSchema,
@@ -76,11 +82,11 @@ def _iso_week_label(day: date) -> str:
     return f"{iso_year}-W{iso_week:02d}"
 
 
-def _exact_four_bucket_percentages(counts: list[int]) -> list[float]:
-    """Calcula 4 porcentajes con 1 decimal garantizando suma exacta de 100.0%."""
+def _exact_bucket_percentages(counts: list[int]) -> list[float]:
+    """Calcula porcentajes con 1 decimal garantizando suma exacta de 100.0%."""
     total = sum(counts)
     if total <= 0:
-        return [0.0, 0.0, 0.0, 0.0]
+        return [0.0 for _ in counts]
 
     raw = [(c / total) * 100.0 for c in counts]
     rounded = [round(val, 1) for val in raw]
@@ -89,6 +95,11 @@ def _exact_four_bucket_percentages(counts: list[int]) -> list[float]:
         max_idx = max(range(len(raw)), key=lambda i: raw[i])
         rounded[max_idx] = round(rounded[max_idx] + diff, 1)
     return rounded
+
+
+def _exact_four_bucket_percentages(counts: list[int]) -> list[float]:
+    """Calcula 4 porcentajes con 1 decimal garantizando suma exacta de 100.0%."""
+    return _exact_bucket_percentages(counts)
 
 
 def _fetch_filtered_sessions(db: Session, filters: AnalyticsFilters) -> list[StudySession]:
@@ -677,6 +688,96 @@ def _build_work_activity_breakdown(
     return items
 
 
+def _build_cognitive_debt_summary(
+    study_sessions: list[StudySession],
+    revisit_outcomes: dict[int, bool],
+) -> CognitiveDebtSummarySchema:
+    """Agrega deuda cognitiva y brecha intención IA vs. procesamiento solo en Estudio."""
+    evaluated_scores: list[int] = []
+    evaluated_gaps: list[bool] = []
+    by_mode: dict[AiDesignMode, list[tuple[StudySession, int, bool]]] = defaultdict(list)
+
+    for s in study_sessions:
+        effective_mode: AiDesignMode | None = (
+            AiDesignMode(s.ai_design_mode)
+            if s.ai_design_mode is not None
+            else (AiDesignMode.SIN_IA if s.ai_delegation_level == 0 else None)
+        )
+        assessment = evaluate_cognitive_debt(
+            processing_modality=s.processing_modality,
+            ai_design_mode=effective_mode,
+            ai_delegation_level=s.ai_delegation_level,
+            tracking_mode=TrackingMode.STUDY,
+        )
+        if assessment is None:
+            continue
+
+        evaluated_scores.append(assessment.score)
+        evaluated_gaps.append(assessment.intention_processing_gap)
+        if effective_mode is not None:
+            by_mode[effective_mode].append((s, assessment.score, assessment.intention_processing_gap))
+
+    n_evaluated = len(evaluated_scores)
+    if n_evaluated == 0:
+        return CognitiveDebtSummarySchema()
+
+    rows: list[CognitiveDebtByAiModeSchema] = []
+    for mode_enum in AiDesignMode:
+        bucket = by_mode.get(mode_enum, [])
+        if not bucket:
+            continue
+        counts = [
+            sum(
+                1
+                for sess, _, _ in bucket
+                if sess.processing_modality == ProcessingModality.EXTRACCION_ESFORZADA.value
+            ),
+            sum(
+                1
+                for sess, _, _ in bucket
+                if sess.processing_modality == ProcessingModality.RECONOCIMIENTO_FLUIDO.value
+            ),
+            sum(
+                1
+                for sess, _, _ in bucket
+                if sess.processing_modality == ProcessingModality.COPIA_PASIVA.value
+            ),
+        ]
+        pcts = _exact_bucket_percentages(counts)
+        revisits = [
+            revisit_outcomes[sess.id]
+            for sess, _, _ in bucket
+            if sess.id in revisit_outcomes
+        ]
+        rows.append(
+            CognitiveDebtByAiModeSchema(
+                ai_design_mode=mode_enum,
+                n_sessions=len(bucket),
+                avg_debt_score=round(sum(score for _, score, _ in bucket) / len(bucket), 1),
+                extraccion_pct=pcts[0],
+                reconocimiento_pct=pcts[1],
+                copia_pasiva_pct=pcts[2],
+                intention_gap_rate_pct=round(
+                    (sum(1 for _, _, gap in bucket if gap) / len(bucket)) * 100.0, 1
+                ),
+                delayed_retention_rate_pct=(
+                    round((sum(1 for ok in revisits if ok) / len(revisits)) * 100.0, 1)
+                    if revisits
+                    else None
+                ),
+            )
+        )
+
+    return CognitiveDebtSummarySchema(
+        n_evaluated=n_evaluated,
+        overall_avg_debt_score=round(sum(evaluated_scores) / n_evaluated, 1),
+        overall_gap_rate_pct=round(
+            (sum(1 for gap in evaluated_gaps if gap) / n_evaluated) * 100.0, 1
+        ),
+        by_ai_design_mode=rows,
+    )
+
+
 def _build_insights(
     *,
     kpis: AnalyticsKpisSchema,
@@ -687,6 +788,7 @@ def _build_insights(
     progress_weekly: list[WeeklyProgressLayerSchema],
     work_fragmentation: list[WorkFragmentationBucketSchema],
     work_saturation: list[WorkDailySaturationPointSchema],
+    cognitive_debt: CognitiveDebtSummarySchema,
 ) -> AnalyticsInsightsSchema:
     """Calcula resúmenes ipsativos en backend para evitar lógica analítica duplicada en JS."""
     optimal_candidates = [
@@ -806,6 +908,41 @@ def _build_insights(
             over_4h_days=len(over),
         )
 
+    debt_highlight: CognitiveDebtHighlightSchema | None = None
+    if (
+        cognitive_debt.n_evaluated > 0
+        and cognitive_debt.overall_avg_debt_score is not None
+        and cognitive_debt.overall_gap_rate_pct is not None
+    ):
+        gap_modes = [
+            row for row in cognitive_debt.by_ai_design_mode if row.intention_gap_rate_pct > 0
+        ]
+        highest_gap = (
+            max(gap_modes, key=lambda r: (r.intention_gap_rate_pct, r.n_sessions))
+            if gap_modes
+            else None
+        )
+        best_ext = (
+            max(
+                cognitive_debt.by_ai_design_mode,
+                key=lambda r: (r.extraccion_pct, r.n_sessions),
+            )
+            if cognitive_debt.by_ai_design_mode
+            else None
+        )
+        debt_highlight = CognitiveDebtHighlightSchema(
+            overall_avg_debt_score=cognitive_debt.overall_avg_debt_score,
+            overall_gap_rate_pct=cognitive_debt.overall_gap_rate_pct,
+            n_evaluated=cognitive_debt.n_evaluated,
+            is_initial_sample=cognitive_debt.n_evaluated < 15,
+            highest_gap_mode=highest_gap.ai_design_mode if highest_gap is not None else None,
+            highest_gap_rate_pct=(
+                highest_gap.intention_gap_rate_pct if highest_gap is not None else None
+            ),
+            best_extraction_mode=best_ext.ai_design_mode if best_ext is not None else None,
+            best_extraction_pct=best_ext.extraccion_pct if best_ext is not None else None,
+        )
+
     return AnalyticsInsightsSchema(
         optimal_review_candidates=optimal_candidates,
         fluency_gap_highlight=fluency_highlight,
@@ -814,6 +951,7 @@ def _build_insights(
         layers_latest_week=layers_latest,
         work_fragmentation_summary=frag_summary,
         work_saturation_summary=sat_summary,
+        cognitive_debt_highlight=debt_highlight,
     )
 
 
@@ -854,6 +992,7 @@ def get_analytics_summary(
     work_fragmentation = _build_work_fragmentation_impact(work_sessions)
     work_saturation = _build_work_daily_saturation(work_sessions)
     work_activity_breakdown = _build_work_activity_breakdown(work_sessions)
+    cognitive_debt = _build_cognitive_debt_summary(study_sessions, revisit_outcomes)
 
     return AnalyticsSummaryResponse(
         kpis=kpis,
@@ -869,6 +1008,7 @@ def get_analytics_summary(
         work_fragmentation_impact=work_fragmentation,
         work_daily_saturation=work_saturation,
         work_activity_breakdown=work_activity_breakdown,
+        cognitive_debt_summary=cognitive_debt,
         insights=_build_insights(
             kpis=kpis,
             heatmap=heatmap,
@@ -878,5 +1018,6 @@ def get_analytics_summary(
             progress_weekly=progress_weekly,
             work_fragmentation=work_fragmentation,
             work_saturation=work_saturation,
+            cognitive_debt=cognitive_debt,
         ),
     )

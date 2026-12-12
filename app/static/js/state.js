@@ -84,6 +84,20 @@ export const MEDIUM_LABELS = {
     screen_only: "Solo pantalla",
 };
 
+export const AI_DESIGN_MODE_LABELS = {
+    sin_ia: "Sin IA",
+    tutor_andamiaje: "Tutor / Andamiaje",
+    co_disenador: "Co-diseñador",
+    evaluador_socratico: "Evaluador socrático",
+    generacion_automatica: "Generación automática",
+};
+
+export const PROCESSING_MODALITY_LABELS = {
+    extraccion_esforzada: "Extracción esforzada",
+    reconocimiento_fluido: "Reconocimiento fluido",
+    copia_pasiva: "Copia pasiva",
+};
+
 export const state = {
     activeTab: "dashboard",
     aiChartView: "subject", // "subject" | "weekly"
@@ -121,6 +135,8 @@ export const state = {
         activities: ["recuperacion_activa"],
         medium: "paper_and_screen",
         ai_delegation_level: 0,
+        ai_design_mode: null,
+        processing_modality: null,
         perceived_effort: "retadora",
         applied_topic_ids: [],
         tags: [],

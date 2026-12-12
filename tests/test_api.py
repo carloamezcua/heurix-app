@@ -1459,3 +1459,154 @@ def test_frontend_offline_assets_modular_js_and_clean_css(client: TestClient) ->
         res = client.get(f"/static/js/{module_name}")
         assert res.status_code == 200, f"Faltó módulo {module_name}"
         assert "?v=" not in res.text
+
+
+# ---------------------------------------------------------------------------
+# Deuda cognitiva e intención de IA en Estudio (HU-008)
+# ---------------------------------------------------------------------------
+
+
+def test_cognitive_debt_dimensions_study_analytics_csv_and_work_isolation(
+    client: TestClient,
+) -> None:
+    study_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Compiladores",
+            "context": "Escuela",
+            "tracking_mode": "study",
+            "color": "#6366f1",
+            "weekly_goal_hours": 5,
+        },
+    ).json()
+    work_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Heurix v1.2",
+            "context": "Trabajo",
+            "tracking_mode": "work",
+            "color": "#38bdf8",
+            "weekly_goal_hours": 8,
+        },
+    ).json()
+    topic = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Analizador LR(1)"},
+    ).json()
+
+    # Sesión 1 (Estudio, IA=0, extraccion_esforzada) -> auto-infiere ai_design_mode=sin_ia, deuda=0
+    s_clean = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic["id"],
+            "session_date": "2026-12-01",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "processing_modality": "extraccion_esforzada",
+            "perceived_effort": "retadora",
+        },
+    )
+    assert s_clean.status_code == 201
+    s1 = s_clean.json()
+    assert s1["ai_design_mode"] == "sin_ia"
+    assert s1["processing_modality"] == "extraccion_esforzada"
+    assert s1["cognitive_debt_score"] == 0
+    assert s1["cognitive_debt_risk"] == "baja"
+    assert s1["intention_processing_gap"] is False
+
+    # Sesión 2 (Estudio, IA=2 tutor_andamiaje pero copia_pasiva) -> brecha True, deuda 95, XP intacta
+    s_gap_res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic["id"],
+            "session_date": "2026-12-03",
+            "start_time": "10:00",
+            "end_time": "10:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 3,
+            "delayed_recall_check": "effortful_ok",
+            "activities": ["ejemplos_resueltos"],
+            "medium": "screen_only",
+            "ai_delegation_level": 2,
+            "ai_design_mode": "tutor_andamiaje",
+            "processing_modality": "copia_pasiva",
+            "perceived_effort": "fluida",
+        },
+    )
+    assert s_gap_res.status_code == 201
+    s2 = s_gap_res.json()
+    assert s2["ai_design_mode"] == "tutor_andamiaje"
+    assert s2["cognitive_debt_score"] == 95
+    assert s2["cognitive_debt_risk"] == "alta"
+    assert s2["intention_processing_gap"] is True
+    xp_with_debt = (s2["avatar_xp_earned"], s2["mastery_xp_earned"])
+
+    # Editar modalidad a extraccion_esforzada -> cambia deuda a 0 sin alterar XP (Honestidad Protegida)
+    edited_ok = client.put(
+        f"/api/sessions/{s2['id']}",
+        json={"processing_modality": "extraccion_esforzada"},
+    ).json()
+    assert edited_ok["cognitive_debt_score"] == 0
+    assert edited_ok["intention_processing_gap"] is False
+    assert (edited_ok["avatar_xp_earned"], edited_ok["mastery_xp_earned"]) == xp_with_debt
+
+    # Restaurar copia_pasiva para verificar agregación analítica
+    client.put(f"/api/sessions/{s2['id']}", json={"processing_modality": "copia_pasiva"})
+
+    # Sesión de Trabajo ignora dimensiones cognitivas de Estudio (aislamiento total)
+    s_work = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-03",
+            "start_time": "15:00",
+            "end_time": "16:00",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 2,
+            "ai_design_mode": "co_disenador",
+            "processing_modality": "copia_pasiva",
+            "perceived_effort": "fluida",
+        },
+    )
+    assert s_work.status_code == 201
+    sw = s_work.json()
+    assert sw["ai_design_mode"] is None
+    assert sw["processing_modality"] is None
+    assert sw["cognitive_debt_score"] is None
+    assert sw["intention_processing_gap"] is False
+
+    # Analítica Estudio/Global agrega deuda cognitiva e insight de brecha
+    summary = client.get("/api/analytics/summary").json()
+    debt_sum = summary["cognitive_debt_summary"]
+    assert debt_sum["n_evaluated"] == 2
+    assert debt_sum["overall_avg_debt_score"] == 47.5
+    assert debt_sum["overall_gap_rate_pct"] == 50.0
+    by_mode = {row["ai_design_mode"]: row for row in debt_sum["by_ai_design_mode"]}
+    assert by_mode["sin_ia"]["extraccion_pct"] == 100.0
+    assert by_mode["tutor_andamiaje"]["copia_pasiva_pct"] == 100.0
+    assert by_mode["tutor_andamiaje"]["intention_gap_rate_pct"] == 100.0
+
+    hl = summary["insights"]["cognitive_debt_highlight"]
+    assert hl is not None
+    assert hl["highest_gap_mode"] == "tutor_andamiaje"
+    assert hl["best_extraction_mode"] == "sin_ia"
+    assert hl["is_initial_sample"] is True
+
+    # Filtro Trabajo no mezcla deuda cognitiva
+    work_summary = client.get("/api/analytics/summary", params={"tracking_mode": "work"}).json()
+    assert work_summary["cognitive_debt_summary"]["n_evaluated"] == 0
+    assert work_summary["insights"]["cognitive_debt_highlight"] is None
+
+    # CSV incluye las nuevas columnas cognitivas
+    csv_text = client.get("/api/sessions/export/csv").content.decode("utf-8-sig")
+    assert "modo_diseno_ia,modalidad_procesamiento,deuda_cognitiva_score" in csv_text
+    assert "tutor_andamiaje,copia_pasiva,95" in csv_text

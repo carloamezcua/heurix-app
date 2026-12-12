@@ -113,7 +113,7 @@
 
 ---
 
-## Horizonte `v1.2` — Salud estructural, migración selectiva y resiliencia offline
+## Horizonte `v1.2` — Salud estructural, resiliencia offline y deuda cognitiva *(Completado en `dev` — `v1.2.0`)*
 
 ### `[x]` HU-009 · Arquitectura de servicios backend, paginación y linting en CI *(adelantada)*
 **Como** desarrollador que está conociendo a fondo una base originalmente vibecodeada,  
@@ -124,16 +124,6 @@
   - **Servicios backend sin dependencia HTTP (`DT-04`):** extraídos `app/services/exceptions.py`, `app/services/topic_service.py`, `app/services/session_service.py` y `app/services/analytics_service.py`, reduciendo `sessions.py` (133 L), `analytics.py` (39 L) y `topics.py` (79 L) a routers delgados sin imports cruzados entre routers ni de FastAPI en `services/` (asegurado por prueba AST en `tests/test_domain.py`).
   - **Eliminación de duplicación y N+1 (`DT-04`):** `app/seed.py` ahora delega en `session_service.create_session_record` + `recalculate_affected_state` en lote; `topic_service.validate_parent_topic` valida ciclos con una sola consulta SQL; `GET /api/sessions` incorpora paginación opcional `limit`/`offset` retrocompatible.
   - **Calidad estática y pruebas (`DT-07`):** añadidos `pyproject.toml`, `requirements-dev.txt` (`ruff`, `mypy`) y pasos `ruff check app tests alembic` + `mypy app` en `.github/workflows/ci.yml`, además de pruebas para paginación de sesiones, idempotencia/consistencia de `seed.py` y límites de arquitectura (**61/61 pruebas en verde**).
-- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
-
----
-
-### `[ ]` HU-007 · Importación CSV compatible desde `study-tracker` (18/20/22 columnas)
-**Como** usuario con historial en el prototipo anterior (`study-tracker`),  
-**quiero** importar mis registros CSV con vista previa, validación de errores e idempotencia,  
-**para** consolidar mis datos históricos sin duplicados y poder retirar el repositorio antiguo con seguridad.
-
-- **Dependencias:** `HU-013` (recálculo cronológico DSR/día para registros históricos) y `HU-009` (consumir `session_service` sin duplicar lógica y paginar listados grandes).
 - **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
 
 ---
@@ -149,17 +139,30 @@
 
 ---
 
-### `[ ]` HU-008 · Rescate selectivo de dimensiones cognitivas y analítica
-**Como** usuario,  
-**quiero** incorporar solo las dimensiones y gráficas del prototipo anterior que sigan aportando valor real (p. ej. deuda cognitiva, modo de diseño IA en estudio, práctica bloqueada/intercalada, ayudas contextuales),  
-**para** conservar lo mejor del prototipo dejando atrás el monolito JS y el almacenamiento local CSV.
+### `[x]` HU-008 · Deuda cognitiva e intención de IA en modo Estudio (`v1.2.0`)
+**Como** usuario en modo Estudio,  
+**quiero** registrar de forma opcional (< 15 s) cómo usé la IA y cómo procesé lo estudiado,  
+**para** visualizar deuda cognitiva y posibles brechas entre mi intención y mi procesamiento real sin penalizar mi XP ni mi honestidad.
 
-- **Dependencias:** `HU-009` (toda fórmula nueva vive en `app/domain.py` / `analytics_service.py`, con pruebas unitarias) y `HU-014` (componentes de formulario y gráficas sobre frontend modular, sin duplicar cálculos en JS).
+- **Implementado:**
+  - **Dominio y persistencia (`0004_cognitive_debt_dimensions`):** nuevos enums `AiDesignMode`, `ProcessingModality`, `CognitiveDebtRisk` y función pura `evaluate_cognitive_debt` en `app/domain.py` (solo en modo `study`; nunca altera `avatar_xp_earned` ni `mastery_xp_earned`, preservando *Honestidad Protegida*); columnas opcionales con `CheckConstraint` en `StudySession` y migración reversible `0004_cognitive_debt_dimensions`.
+  - **Servicios, analítica y exportación:** auto-inferencia de `sin_ia` cuando `ai_delegation_level == 0`, aislamiento estricto respecto a modo `work`, `CognitiveDebtSummarySchema` + `cognitive_debt_highlight` en `analytics_service.py`, columnas CSV (`modo_diseno_ia`, `modalidad_procesamiento`, `deuda_cognitiva_score`) y `data/seed_example.json` enriquecido.
+  - **Interfaz modular offline:** chips opcionales de 1 clic en el modal post-sesión (`modals.js`), tarjeta `Deuda cognitiva e intención de IA` con gráfica 100 % apilada por rol de IA (`charts.js`, `dashboard.js`) y sub-etiqueta sutil en el historial (`sessions-view.js`). Verificado con `alembic downgrade`/`upgrade`/`check`, `65/65` pruebas, `ruff` y `mypy` en verde (`v1.2.0`).
 - **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
 
 ---
 
 ## Horizonte `v2.0` / Futuro — Evaluar después
+
+### `[?]` HU-007 · Importación CSV compatible desde `study-tracker` *(Pospuesta — sin CSV histórico por migrar)*
+**Como** usuario con historial en el prototipo anterior (`study-tracker`),  
+**quiero** importar mis registros CSV con vista previa, validación de errores e idempotencia,  
+**para** consolidar mis datos históricos sin duplicados si en el futuro se recuperara un archivo legado.
+
+- **Estado:** Pospuesta el `2026-12-11` al confirmar que no hay CSV histórico por importar; las dependencias estructurales (`HU-013` y `HU-009`) ya quedaron listas por si se reactiva.
+- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
+
+---
 
 ### `[?]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA
 **Como** usuario,  
@@ -219,3 +222,4 @@
 | 2026-12-10 | Explorar un rebranding antes de lanzar, sin renombrar internals prematuramente. | Evitar encasillar el producto en "estudio" sin introducir refactor destructivo en `v1.1`. |
 | 2026-12-10 | Aprobar **Heurix (`HX`)** como nombre oficial y terminología adaptativa de UI (`docs/DECISION_REBRANDING.md`). | Abarca estudio + trabajo intelectual con fricción cero bilingüe y proyección comercial limpia; se aplica por capas en `HU-011`. |
 | 2026-12-11 | Integrar la auditoría de deuda técnica (`DT-01`–`DT-08`) por severidad: crear `HU-013` (`v1.1.1`), adelantar `HU-009` antes de `HU-007` y crear `HU-014` antes de `HU-008`. | Corregir de inmediato bugs de datos/zona horaria que afectan `stable/`, evitar duplicar por tercera vez la lógica de sesiones en `HU-007` y habilitar soporte offline + frontend modular antes de añadir nuevas vistas. |
+| 2026-12-11 | Posponer `HU-007` (importador CSV legado) y cerrar `v1.2.0` con `HU-008` enfocada en deuda cognitiva e intención de IA en modo Estudio. | No existe CSV histórico por migrar desde `study-tracker`; se priorizó entregar valor inmediato en Estudio sin penalizar XP (*Honestidad Protegida*) ni aumentar la fricción de captura (< 15 s). |

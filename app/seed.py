@@ -18,8 +18,10 @@ from app.config import get_settings
 from app.database import SessionLocal
 from app.domain import (
     ActivityType,
+    AiDesignMode,
     DelayedRecallCheck,
     PerceivedEffort,
+    ProcessingModality,
     StudyMedium,
     TimerMode,
     TrackingMode,
@@ -155,6 +157,17 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
                 else None
             ),
             ai_delegation_level=int(item["ai_delegation_level"]),
+            ai_design_mode=(
+                AiDesignMode(item["ai_design_mode"])
+                if tracking_mode == TrackingMode.STUDY and item.get("ai_design_mode") is not None
+                else None
+            ),
+            processing_modality=(
+                ProcessingModality(item["processing_modality"])
+                if tracking_mode == TrackingMode.STUDY
+                and item.get("processing_modality") is not None
+                else None
+            ),
             perceived_effort=PerceivedEffort(item["perceived_effort"]),
             applied_topic_ids=applied_topic_ids,
             tags=list(item.get("tags", [])),

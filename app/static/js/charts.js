@@ -10,6 +10,7 @@ const instances = {
     progressLayers: null,
     workFragmentation: null,
     workSaturation: null,
+    cognitiveDebt: null,
 };
 
 const ACTIVITY_LABELS = {
@@ -977,5 +978,117 @@ export function renderWorkSaturationChart(days = []) {
             },
         },
         plugins: [workSaturationLinesPlugin],
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 8. Estudio — Deuda Cognitiva y Brecha de Procesamiento por Rol de IA (HU-008)
+// ---------------------------------------------------------------------------
+
+const AI_DESIGN_SHORT_LABELS = {
+    sin_ia: "Sin IA",
+    tutor_andamiaje: "Tutor / Andamiaje",
+    co_disenador: "Co-diseñador",
+    evaluador_socratico: "Socrático",
+    generacion_automatica: "Generación auto.",
+};
+
+export function renderCognitiveDebtChart(summary = null) {
+    destroyChart("cognitiveDebt");
+    const canvas = document.getElementById("chart-cognitive-debt");
+    const rows = summary?.by_ai_design_mode || [];
+    toggleEmpty("empty-cognitive-debt", rows.length === 0);
+    if (!canvas || rows.length === 0) return;
+
+    const t = getThemeTokens();
+    const labels = rows.map(
+        (r) => `${AI_DESIGN_SHORT_LABELS[r.ai_design_mode] || r.ai_design_mode} (n=${r.n_sessions})`,
+    );
+
+    instances.cognitiveDebt = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: "Extracción esforzada",
+                    data: rows.map((r) => r.extraccion_pct),
+                    backgroundColor: t.emerald,
+                    borderRadius: 2,
+                },
+                {
+                    label: "Reconocimiento fluido",
+                    data: rows.map((r) => r.reconocimiento_pct),
+                    backgroundColor: t.amber,
+                    borderRadius: 2,
+                },
+                {
+                    label: "Copia pasiva",
+                    data: rows.map((r) => r.copia_pasiva_pct),
+                    backgroundColor: t.rose,
+                    borderRadius: 2,
+                },
+            ],
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 220 },
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        boxWidth: 10,
+                        boxHeight: 10,
+                        padding: 10,
+                        font: { family: FONT_FAMILY, size: 10 },
+                        color: t.label,
+                    },
+                },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
+                    bodyFont: { family: MONO_FAMILY, size: 11 },
+                    callbacks: {
+                        afterBody(items) {
+                            const row = rows[items[0].dataIndex];
+                            const lines = [
+                                `Deuda media: ${row.avg_debt_score}/100`,
+                                `Brecha intención→proc.: ${row.intention_gap_rate_pct}%`,
+                            ];
+                            if (row.delayed_retention_rate_pct !== null) {
+                                lines.push(`Retención ≥24h: ${row.delayed_retention_rate_pct}%`);
+                            }
+                            return lines;
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    stacked: true,
+                    min: 0,
+                    max: 100,
+                    ticks: {
+                        callback: (v) => `${v}%`,
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { color: t.grid },
+                },
+                y: {
+                    stacked: true,
+                    ticks: {
+                        font: { family: FONT_FAMILY, size: 10, weight: "500" },
+                        color: t.label,
+                    },
+                    grid: { display: false },
+                },
+            },
+        },
     });
 }

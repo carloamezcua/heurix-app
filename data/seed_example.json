@@ -372,7 +372,9 @@
       "notes": "MNIST: tenía prisa por acabarlo y entregarlo (95% delegado a IA).",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 46,
@@ -395,7 +397,9 @@
       "notes": "MNIST: segunda sesión con baja energía; delegué el código completo para entregar.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 45,
@@ -415,7 +419,9 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Charter Analítico (CRISP-DM): tenía prisa por terminarlo y atender otras actividades."
+      "notes": "Charter Analítico (CRISP-DM): tenía prisa por terminarlo y atender otras actividades.",
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 45,
@@ -435,7 +441,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Trabajo de escribir a mano los conceptos: se nota mejor retención."
+      "notes": "Trabajo de escribir a mano los conceptos: se nota mejor retención.",
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 45,
@@ -455,7 +463,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Apuntes a mano mejor retenidos."
+      "notes": "Apuntes a mano mejor retenidos.",
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 45,
@@ -475,7 +485,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Hay más retención porque son temas ya vistos y está escrito a mano."
+      "notes": "Hay más retención porque son temas ya vistos y está escrito a mano.",
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 45,
@@ -515,7 +527,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Aunque use IA de apoyo, escribir a mano me deja mejor retención."
+      "notes": "Aunque use IA de apoyo, escribir a mano me deja mejor retención.",
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 44,
@@ -538,7 +552,9 @@
       "notes": "Primera parte del examen de práctica sin IA.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 43,
@@ -561,7 +577,9 @@
       "notes": "Hay conceptos que se mencionan y no entendí del todo; los apunté para estudiarlos después.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 43,
@@ -584,7 +602,9 @@
       "notes": "No esperaba hacer tantas derivadas a mano en esta parte.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 43,
@@ -605,7 +625,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "CUDA: clase y actividad breve en aula."
+      "notes": "CUDA: clase y actividad breve en aula.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 43,
@@ -628,7 +650,9 @@
       "notes": "Noté que la parte de métricas me cuesta trabajo; me confunde la matriz de confusión.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 43,
@@ -674,7 +698,9 @@
       "notes": "Parte final del examen de práctica.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 43,
@@ -697,7 +723,9 @@
       "notes": "Transformers LLMs QWEN: tenía prisa por acabarlo y ponerme a estudiar para el examen.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 43,
@@ -720,7 +748,9 @@
       "notes": "Correcciones del examen de práctica a mano.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 43,
@@ -743,7 +773,9 @@
       "notes": "Correcciones a mano: ya estaba muy cansado y tenía que entregar lo que tuviera.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 42,
@@ -766,7 +798,9 @@
       "notes": "Correcciones finales del examen de práctica; tuve que pausar para comer.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 41,
@@ -789,7 +823,9 @@
       "notes": "Práctica nocturna de Nmap y enumeración guiada con IA.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 40,
@@ -835,7 +871,9 @@
       "notes": "Preparación con tutoría IA para la mesa redonda de GANs.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 38,
@@ -858,7 +896,9 @@
       "notes": "Mañana con sueño; seguí tutorial guiado de endpoints FastAPI.",
       "tags": [
         "fastapi"
-      ]
+      ],
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 37,
@@ -878,7 +918,9 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Lectura rápida de Spark RDDs con ejemplos generados directo por IA."
+      "notes": "Lectura rápida de Spark RDDs con ejemplos generados directo por IA.",
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 36,
@@ -901,7 +943,9 @@
       "notes": "Lectura de payloads SQLi generados con IA sin probar en laboratorio.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 35,
@@ -926,7 +970,9 @@
       "notes": "Primer boceto del nuevo StudyTracker en FastAPI para migrar el tracker anterior.",
       "tags": [
         "fastapi"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 34,
@@ -949,7 +995,9 @@
       "notes": "Leí el paper en inglés y respondí preguntas del profesor con pistas mínimas; no acabé.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 33,
@@ -995,7 +1043,9 @@
       "notes": "Segunda parte del cuestionario del paper con IA como tutor (extracción esforzada).",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 32,
@@ -1018,7 +1068,9 @@
       "notes": "Tercera parte del cuestionario del paper.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 32,
@@ -1041,7 +1093,9 @@
       "notes": "Realicé dos secciones consecutivas del cuestionario porque eran pequeñas.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "evaluador_socratico",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 32,
@@ -1064,7 +1118,9 @@
       "notes": "Última parte de la tarea: se me acababa el tiempo y se la tuve que delegar a la IA.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 31,
@@ -1084,7 +1140,9 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Continuación del cheatsheet a mano y en español (copiando síntesis generada por IA)."
+      "notes": "Continuación del cheatsheet a mano y en español (copiando síntesis generada por IA).",
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 31,
@@ -1104,7 +1162,9 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Continuación nocturna del cheatsheet a mano (90% generación automática)."
+      "notes": "Continuación nocturna del cheatsheet a mano (90% generación automática).",
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 30,
@@ -1147,7 +1207,9 @@
       "notes": "Repasamos en clase lo estudiado de tarea sobre GANs (lucha productiva sin IA).",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 30,
@@ -1170,7 +1232,9 @@
       "notes": "Fine-Tuning: revisamos en clase el concepto y detalles que lo componen.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 30,
@@ -1190,7 +1254,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Clase de Big Data: revisamos conceptos de escalabilidad horizontal y vertical."
+      "notes": "Clase de Big Data: revisamos conceptos de escalabilidad horizontal y vertical.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 29,
@@ -1213,7 +1279,9 @@
       "notes": "Práctica de RAGs en la que solo corrimos un notebook; en realidad no fue un RAG real.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 29,
@@ -1233,7 +1301,9 @@
       "ai_delegation_level": 3,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Se armó un pipeline completo para analizar indicadores del Banco Mundial (100% IA por entrega)."
+      "notes": "Se armó un pipeline completo para analizar indicadores del Banco Mundial (100% IA por entrega).",
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 28,
@@ -1253,7 +1323,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Continuación del cheatsheet a mano; costó recordar lo copiado días atrás."
+      "notes": "Continuación del cheatsheet a mano; costó recordar lo copiado días atrás.",
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 28,
@@ -1300,7 +1372,9 @@
       "notes": "Transformers: realizamos una práctica guiada en Google Colab.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "evaluador_socratico",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 28,
@@ -1323,7 +1397,9 @@
       "notes": "En clase vimos Trading Algorítmico; de esto tratará el proyecto final de DNN.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 28,
@@ -1343,7 +1419,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "me_atore",
       "applied_topics": [],
-      "notes": "Continuación del cheatsheet: de repente veo cosas que no recuerdo muy bien y otras que sí."
+      "notes": "Continuación del cheatsheet: de repente veo cosas que no recuerdo muy bien y otras que sí.",
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 28,
@@ -1363,7 +1441,9 @@
       "ai_delegation_level": 1,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Ya lo tenía que entregar, no lo acabé a tiempo y se registró con entrega tardía."
+      "notes": "Ya lo tenía que entregar, no lo acabé a tiempo y se registró con entrega tardía.",
+      "ai_design_mode": "evaluador_socratico",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 27,
@@ -1386,7 +1466,9 @@
       "notes": "No recordaba la diferencia entre políticas basadas en identidad y en recursos; anoté esquema.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 26,
@@ -1406,7 +1488,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Dockerfile por capas, volumen studytracker_pgdata y healthchecks en PostgreSQL 16."
+      "notes": "Dockerfile por capas, volumen studytracker_pgdata y healthchecks en PostgreSQL 16.",
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 25,
@@ -1454,7 +1538,9 @@
       "notes": "Enumeración en laboratorio escribiendo flags de Nmap sin copiar de IA.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 23,
@@ -1474,7 +1560,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Madrugada repasando transformaciones lazy y shuffles después de haberlo visto pasivo."
+      "notes": "Madrugada repasando transformaciones lazy y shuffles después de haberlo visto pasivo.",
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 22,
@@ -1494,7 +1582,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "RAPIDS: clase y algunos ejercicios prácticos en GPU."
+      "notes": "RAPIDS: clase y algunos ejercicios prácticos en GPU.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 22,
@@ -1517,7 +1607,9 @@
       "notes": "Práctica de DCGAN: le terminé delegando todo a la IA para entregar a tiempo.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 21,
@@ -1541,7 +1633,9 @@
       "notes": "Rehice el training loop de MNIST en PyTorch sin copiar código para corregir la brecha detectada en el examen.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 21,
@@ -1564,7 +1658,9 @@
       "notes": "Repaso entrelazado: matriz de confusión, precisión, recall y F1 explicados en cuaderno sin IA.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 20,
@@ -1606,7 +1702,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Revisé línea por línea el pipeline del Banco Mundial que había delegado y reescribí agregaciones con guía."
+      "notes": "Revisé línea por línea el pipeline del Banco Mundial que había delegado y reescribí agregaciones con guía.",
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 19,
@@ -1630,7 +1728,9 @@
       "notes": "Efecto real de haber delegado la práctica de DCGAN: rehice generador y discriminador paso a paso.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "evaluador_socratico",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 19,
@@ -1654,7 +1754,9 @@
       "notes": "Armé un RAG real con chunking, embeddings y similitud coseno con andamiaje IA en lugar del notebook pasivo.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 18,
@@ -1677,7 +1779,9 @@
       "notes": "Laboratorio SQLi intentando payloads propios en cuaderno antes de verificar.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 17,
@@ -1700,7 +1804,9 @@
       "notes": "Esquema en papel de subredes privadas, Security Groups, NACLs y reglas WAF.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 16,
@@ -1721,7 +1827,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Clase de noviembre fue muy breve y pasiva; comparé scale-up vs scale-out y cuellos de botella en papel."
+      "notes": "Clase de noviembre fue muy breve y pasiva; comparé scale-up vs scale-out y cuellos de botella en papel.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 16,
@@ -1773,7 +1881,9 @@
       "notes": "Diseño guiado del pipeline de series de tiempo y validación temporal para Trading Algorítmico.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 15,
@@ -1796,7 +1906,9 @@
       "notes": "Derivación en papel de Scaled Dot-Product Attention (Q, K, V) y multi-head sin consultar apuntes.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 14,
@@ -1820,7 +1932,9 @@
       "notes": "Validadores Pydantic, códigos HTTP 409/422 y pruebas SAVEPOINT sin copiar código.",
       "tags": [
         "fastapi"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 14,
@@ -1840,7 +1954,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Entrelazado Prog IV: redes internas, volúmenes y healthchecks de Postgres sin IA."
+      "notes": "Entrelazado Prog IV: redes internas, volúmenes y healthchecks de Postgres sin IA.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 13,
@@ -1863,7 +1979,9 @@
       "notes": "Convoluciones transpuestas, BatchNorm y LeakyReLU en DCGAN reconstruidos de memoria.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 13,
@@ -1886,7 +2004,9 @@
       "notes": "Entrelazado Visión: función minimax y mode collapse comparados contra DCGAN.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 12,
@@ -1929,7 +2049,9 @@
       "ai_delegation_level": 2,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "DAGs, stages, repartition vs coalesce explicados en cuaderno verificando con tutor IA."
+      "notes": "DAGs, stages, repartition vs coalesce explicados en cuaderno verificando con tutor IA.",
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 11,
@@ -1949,7 +2071,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Auto-examen de fases CRISP-DM y criterios de éxito del negocio sin IA."
+      "notes": "Auto-examen de fases CRISP-DM y criterios de éxito del negocio sin IA.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 11,
@@ -1969,7 +2093,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "La parte que hice con prisa el 5 de noviembre se me olvidó; la reconstruí en limpio sin IA."
+      "notes": "La parte que hice con prisa el 5 de noviembre se me olvidó; la reconstruí en limpio sin IA.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 10,
@@ -1994,7 +2120,9 @@
       "notes": "Enlacé MOC de Visión Computacional (GANs y DCGAN) dentro de mi bóveda de Obsidian.",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 9,
@@ -2018,7 +2146,9 @@
       "notes": "Contraste entre fine-tuning completo, congelado de capas y LoRA en cuaderno sin abrir apuntes.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 8,
@@ -2041,7 +2171,9 @@
       "notes": "Enumeración completa en máquina de práctica sin pistas ni IA.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 7,
@@ -2086,7 +2218,9 @@
       "notes": "Auditoría de consultas parametrizadas SQLAlchemy y validación Pydantic anti-inyección.",
       "tags": [
         "fastapi"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 6,
@@ -2110,7 +2244,9 @@
       "notes": "Evaluación de recuperación top-k y chunk overlap de memoria sin depender del notebook.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "evaluador_socratico",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 6,
@@ -2130,7 +2266,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "pesada",
       "applied_topics": [],
-      "notes": "Después de 16 días olvidé cómo mapear bloques e hilos CUDA; rehice diagramas y comparé con cuDF."
+      "notes": "Después de 16 días olvidé cómo mapear bloques e hilos CUDA; rehice diagramas y comparé con cuDF.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 5,
@@ -2150,7 +2288,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Sharding, replicación y teorema CAP esquematizados en papel sin consultar notas."
+      "notes": "Sharding, replicación y teorema CAP esquematizados en papel sin consultar notas.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 5,
@@ -2171,7 +2311,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Reconstruí las transformaciones de limpieza y normalización de indicadores del Banco Mundial sin IA."
+      "notes": "Reconstruí las transformaciones de limpieza y normalización de indicadores del Banco Mundial sin IA.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 5,
@@ -2195,7 +2337,9 @@
       "notes": "Expliqué estilo Feynman el codificador-decodificador, masking causal y positional encoding sin notas.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 4,
@@ -2241,7 +2385,9 @@
       "notes": "Diseño de arquitectura de red segura en papel (NAT Gateway, SG, WAF) sin IA.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 4,
@@ -2264,7 +2410,9 @@
       "notes": "Mitigación de SQLi, XSS y pruebas de autorización en laboratorio.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 3,
@@ -2284,7 +2432,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "fluida",
       "applied_topics": [],
-      "notes": "Repaso espaciado previo a cierre: dominio sólido de los conceptos escritos a mano."
+      "notes": "Repaso espaciado previo a cierre: dominio sólido de los conceptos escritos a mano.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 3,
@@ -2305,7 +2455,9 @@
       "ai_delegation_level": 0,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Pruebas de persistencia de volúmenes, transacciones ACID y reinicio limpio en Docker."
+      "notes": "Pruebas de persistencia de volúmenes, transacciones ACID y reinicio limpio en Docker.",
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 3,
@@ -2328,7 +2480,9 @@
       "notes": "Derivadas de backprop y métricas de clasificación resueltas limpiamente en papel sin IA.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 2,
@@ -2354,7 +2508,9 @@
       "notes": "Implementación de backtesting y atención temporal sobre velas financieras con apoyo guiado.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 2,
@@ -2397,7 +2553,9 @@
       "ai_delegation_level": 1,
       "perceived_effort": "retadora",
       "applied_topics": [],
-      "notes": "Repaso activo de broadcast joins, skew y optimización de particiones."
+      "notes": "Repaso activo de broadcast joins, skew y optimización de particiones.",
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 1,
@@ -2423,7 +2581,9 @@
       "notes": "Espejo Analítico Visual en tema Tokyo Night y validación de la migración de datos reales.",
       "tags": [
         "fastapi"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 1,
@@ -2446,7 +2606,9 @@
       "notes": "Escribí DataLoader, forward, loss.backward y optimizer.step en PyTorch sin consultar.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 0,
@@ -2470,7 +2632,9 @@
       "notes": "Repaso final de arquitectura por capas, routers y contratos OpenAPI sin IA.",
       "tags": [
         "fastapi"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 0,
@@ -2493,7 +2657,9 @@
       "notes": "Simulacro nocturno de IAM, políticas de confianza y cifrado KMS: 92%.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 13,
@@ -3466,7 +3632,9 @@
       "notes": "Boceto en papel de jerarquía de canales visuales (posición > longitud > luminancia).",
       "tags": [
         "ux"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 13,
@@ -3513,7 +3681,9 @@
       "notes": "Reconstruí de memoria las fórmulas de R(Δt, S), cresta de Cepeda y anti-cramming.",
       "tags": [
         "fastapi"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 4,
@@ -3536,7 +3706,9 @@
       "notes": "Contraste de vistas sin duplicación para Estudio y Trabajo.",
       "tags": [
         "ux"
-      ]
+      ],
+      "ai_design_mode": "evaluador_socratico",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 26,
@@ -3559,7 +3731,9 @@
       "notes": "Lectura guiada de subnets públicas/privadas, NACLs y reglas WAF.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "co_disenador",
+      "processing_modality": "reconocimiento_fluido"
     },
     {
       "days_ago": 22,
@@ -3582,7 +3756,9 @@
       "notes": "Confundí stateful (SG) vs stateless (NACL); rehice esquema en cuaderno.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 18,
@@ -3606,7 +3782,9 @@
       "notes": "Comparativa de envelope encryption en KMS y políticas IAM de mínimo privilegio.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 14,
@@ -3629,7 +3807,9 @@
       "notes": "Simulacro de arquitectura VPC multi-AZ: 88% sin apuntes.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 6,
@@ -3676,7 +3856,9 @@
       "notes": "Resumen de flags de nmap generado con IA (poca retención posterior).",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "generacion_automatica",
+      "processing_modality": "copia_pasiva"
     },
     {
       "days_ago": 20,
@@ -3700,7 +3882,9 @@
       "notes": "Laboratorio real de enumeración SMB/HTTP sin copiar comandos.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 15,
@@ -3723,7 +3907,9 @@
       "notes": "Consultas parametrizadas vs concatenación vulnerable y blind SQLi.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 9,
@@ -3746,7 +3932,9 @@
       "notes": "Chequeo de metodología de reconocimiento pasivo y activo recordado al 100%.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "evaluador_socratico",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 3,
@@ -3770,7 +3958,9 @@
       "notes": "Explicación Feynman de SSRF, Broken Access Control y SQLi.",
       "tags": [
         "seguridad"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 24,
@@ -3793,7 +3983,9 @@
       "notes": "Reestructuración de MOCs por conceptos en lugar de carpetas por semestre.",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 21,
@@ -3841,7 +4033,9 @@
       "notes": "Síntesis en propias palabras de 5 notas de auto-cuestionamiento (King, 1992).",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 13,
@@ -3864,7 +4058,9 @@
       "notes": "Plantilla semanal de revisión ligera en Obsidian (<10 min).",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 10,
@@ -3887,7 +4083,9 @@
       "notes": "Enlace bidireccional de notas de ciencia cognitiva con decisiones de Heurix.",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 6,
@@ -3910,7 +4108,9 @@
       "notes": "Dashboard de notas activas por etiqueta facetada.",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 3,
@@ -3933,7 +4133,9 @@
       "notes": "Resumen atómico sobre atención residual y fronteras naturales de tarea.",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 1,
@@ -3956,7 +4158,9 @@
       "notes": "Limpieza de etiquetas duplicadas aplicando el problema del vocabulario (Furnas).",
       "tags": [
         "pkm"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 22,
@@ -4003,7 +4207,9 @@
       "notes": "Mapa conceptual en papel de los 4 tipos de lapsos de Lived Informatics.",
       "tags": [
         "ciencia-cognitiva"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 16,
@@ -4026,7 +4232,9 @@
       "notes": "Capítulos de marcas y canales: por qué evitar gráficos de pastel para comparar.",
       "tags": [
         "ux"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 12,
@@ -4049,7 +4257,9 @@
       "notes": "Recordé la jerarquía de efectividad de canales para datos ordenados y categóricos.",
       "tags": [
         "ux"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 9,
@@ -4072,7 +4282,9 @@
       "notes": "Comparación entre folksonomías y facetas ortogonales para el diseño de Heurix.",
       "tags": [
         "ciencia-cognitiva"
-      ]
+      ],
+      "ai_design_mode": "tutor_andamiaje",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 5,
@@ -4095,7 +4307,9 @@
       "notes": "Aplicación de small multiples y líneas de referencia para saturación de 4h/6h.",
       "tags": [
         "ux"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 2,
@@ -4119,7 +4333,9 @@
       "notes": "Síntesis final de Beyond Abandonment y tolerancia a lapsos sin culpa.",
       "tags": [
         "ciencia-cognitiva"
-      ]
+      ],
+      "ai_design_mode": "sin_ia",
+      "processing_modality": "extraccion_esforzada"
     },
     {
       "days_ago": 0,

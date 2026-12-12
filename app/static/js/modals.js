@@ -317,6 +317,22 @@ function syncSessionChipStyles() {
         }
     });
 
+    document.querySelectorAll("#sess-processing-group [data-processing]").forEach((btn) => {
+        const mod = btn.dataset.processing;
+        const active = mod === state.sessionForm.processing_modality;
+        btn.classList.remove("is-selected", "is-selected-emerald", "is-selected-amber", "is-selected-rose");
+        if (active) {
+            if (mod === "extraccion_esforzada") btn.classList.add("is-selected-emerald");
+            else if (mod === "reconocimiento_fluido") btn.classList.add("is-selected-amber");
+            else btn.classList.add("is-selected-rose");
+        }
+    });
+    const showAiDesign = !isWork && state.sessionForm.ai_delegation_level > 0;
+    document.getElementById("sess-ai-design-wrap")?.classList.toggle("hidden", !showAiDesign);
+    document.querySelectorAll("#sess-ai-design-group [data-ai-design]").forEach((btn) => {
+        btn.classList.toggle("is-selected", btn.dataset.aiDesign === state.sessionForm.ai_design_mode);
+    });
+
     document.querySelectorAll("#sess-effort-group [data-effort]").forEach((btn) => {
         btn.classList.toggle("is-selected", btn.dataset.effort === state.sessionForm.perceived_effort);
     });
@@ -370,6 +386,7 @@ function applySessionModeUI(subject, { preserveSelection = false } = {}) {
     document.getElementById("sess-recall-wrap")?.classList.toggle("hidden", isWork);
     document.getElementById("sess-work-block-wrap")?.classList.toggle("hidden", !isWork);
     document.getElementById("sess-medium-wrap")?.classList.toggle("hidden", isWork);
+    document.getElementById("sess-cognitive-wrap")?.classList.toggle("hidden", isWork);
     const aiWrap = document.getElementById("sess-ai-wrap");
     if (aiWrap) aiWrap.className = isWork ? "sm:col-span-12" : "sm:col-span-7";
     document.getElementById("sess-ai-label").textContent = isWork
@@ -476,6 +493,11 @@ function collectSessionFormPayload() {
         activities: [...state.sessionForm.activities],
         medium: isWork ? null : state.sessionForm.medium,
         ai_delegation_level: state.sessionForm.ai_delegation_level,
+        ai_design_mode:
+            isWork || state.sessionForm.ai_delegation_level === 0
+                ? null
+                : state.sessionForm.ai_design_mode,
+        processing_modality: isWork ? null : state.sessionForm.processing_modality,
         perceived_effort: state.sessionForm.perceived_effort,
         applied_topic_ids: [...state.sessionForm.applied_topic_ids],
         tags: [...(state.sessionForm.tags || [])],
@@ -604,6 +626,8 @@ export function openSessionModal(prefill = {}) {
                 : [mode === "work" ? "programacion" : "recuperacion_activa"],
         medium: prefill.medium || "paper_and_screen",
         ai_delegation_level: prefill.ai_delegation_level ?? 0,
+        ai_design_mode: prefill.ai_design_mode || null,
+        processing_modality: prefill.processing_modality || null,
         perceived_effort: prefill.perceived_effort || "retadora",
         applied_topic_ids: Array.isArray(prefill.applied_topic_ids)
             ? prefill.applied_topic_ids.map(Number)
@@ -985,8 +1009,28 @@ export function bindModalEvents({ getTimer, onDataMutated }) {
         const btn = e.target.closest("[data-ai]");
         if (!btn) return;
         state.sessionForm.ai_delegation_level = Number(btn.dataset.ai);
+        if (state.sessionForm.ai_delegation_level === 0) {
+            state.sessionForm.ai_design_mode = null;
+        }
         syncSessionChipStyles();
         scheduleSessionPreview();
+    });
+
+    document.getElementById("sess-processing-group")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-processing]");
+        if (!btn) return;
+        const val = btn.dataset.processing;
+        state.sessionForm.processing_modality =
+            state.sessionForm.processing_modality === val ? null : val;
+        syncSessionChipStyles();
+    });
+
+    document.getElementById("sess-ai-design-group")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ai-design]");
+        if (!btn) return;
+        const val = btn.dataset.aiDesign;
+        state.sessionForm.ai_design_mode = state.sessionForm.ai_design_mode === val ? null : val;
+        syncSessionChipStyles();
     });
 
     document.getElementById("sess-work-block-group")?.addEventListener("click", (e) => {

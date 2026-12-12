@@ -10,10 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.domain import (
     ActivityType,
+    AiDesignMode,
+    CognitiveDebtRisk,
     DailySequenceType,
     DelayedRecallCheck,
     MasteryTier,
     PerceivedEffort,
+    ProcessingModality,
     ProgressLayer,
     StudyMedium,
     SubjectContext,
@@ -264,6 +267,8 @@ class SessionCreate(BaseModel):
     activities: list[SessionActivity]
     medium: StudyMedium | None = None
     ai_delegation_level: int = Field(..., ge=0, le=3)
+    ai_design_mode: AiDesignMode | None = None
+    processing_modality: ProcessingModality | None = None
     perceived_effort: PerceivedEffort
     applied_topic_ids: list[int] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
@@ -312,6 +317,8 @@ class SessionUpdate(BaseModel):
     activities: list[SessionActivity] | None = None
     medium: StudyMedium | None = None
     ai_delegation_level: int | None = Field(default=None, ge=0, le=3)
+    ai_design_mode: AiDesignMode | None = None
+    processing_modality: ProcessingModality | None = None
     perceived_effort: PerceivedEffort | None = None
     applied_topic_ids: list[int] | None = None
     tags: list[str] | None = None
@@ -362,6 +369,8 @@ class SessionPreviewRequest(BaseModel):
     activities: list[SessionActivity]
     medium: StudyMedium | None = None
     ai_delegation_level: int = Field(..., ge=0, le=3)
+    ai_design_mode: AiDesignMode | None = None
+    processing_modality: ProcessingModality | None = None
     perceived_effort: PerceivedEffort | None = None
     applied_topic_ids: list[int] = Field(default_factory=list)
 
@@ -436,6 +445,11 @@ class SessionResponse(BaseModel):
     activities: list[SessionActivity]
     medium: StudyMedium | None
     ai_delegation_level: int
+    ai_design_mode: AiDesignMode | None = None
+    processing_modality: ProcessingModality | None = None
+    cognitive_debt_score: int | None = None
+    cognitive_debt_risk: CognitiveDebtRisk | None = None
+    intention_processing_gap: bool = False
     perceived_effort: PerceivedEffort
     daily_sequence_type: DailySequenceType
     same_topic_daily_block_index: int
@@ -604,6 +618,35 @@ class WorkSaturationInsightSchema(BaseModel):
     over_4h_days: int = 0
 
 
+class CognitiveDebtByAiModeSchema(BaseModel):
+    ai_design_mode: AiDesignMode
+    n_sessions: int
+    avg_debt_score: float
+    extraccion_pct: float
+    reconocimiento_pct: float
+    copia_pasiva_pct: float
+    intention_gap_rate_pct: float
+    delayed_retention_rate_pct: float | None = None
+
+
+class CognitiveDebtSummarySchema(BaseModel):
+    n_evaluated: int = 0
+    overall_avg_debt_score: float | None = None
+    overall_gap_rate_pct: float | None = None
+    by_ai_design_mode: list[CognitiveDebtByAiModeSchema] = Field(default_factory=list)
+
+
+class CognitiveDebtHighlightSchema(BaseModel):
+    overall_avg_debt_score: float
+    overall_gap_rate_pct: float
+    n_evaluated: int
+    is_initial_sample: bool
+    highest_gap_mode: AiDesignMode | None = None
+    highest_gap_rate_pct: float | None = None
+    best_extraction_mode: AiDesignMode | None = None
+    best_extraction_pct: float | None = None
+
+
 class AnalyticsInsightsSchema(BaseModel):
     optimal_review_candidates: list[OptimalReviewTopicSchema] = Field(default_factory=list)
     fluency_gap_highlight: FluencyGapHighlightSchema | None = None
@@ -612,6 +655,7 @@ class AnalyticsInsightsSchema(BaseModel):
     layers_latest_week: LayersLatestWeekInsightSchema | None = None
     work_fragmentation_summary: WorkFragmentationInsightSchema | None = None
     work_saturation_summary: WorkSaturationInsightSchema | None = None
+    cognitive_debt_highlight: CognitiveDebtHighlightSchema | None = None
 
 
 class AnalyticsSummaryResponse(BaseModel):
@@ -626,4 +670,7 @@ class AnalyticsSummaryResponse(BaseModel):
     work_fragmentation_impact: list[WorkFragmentationBucketSchema] = Field(default_factory=list)
     work_daily_saturation: list[WorkDailySaturationPointSchema] = Field(default_factory=list)
     work_activity_breakdown: list[WorkActivitySummarySchema] = Field(default_factory=list)
+    cognitive_debt_summary: CognitiveDebtSummarySchema = Field(
+        default_factory=CognitiveDebtSummarySchema
+    )
     insights: AnalyticsInsightsSchema = Field(default_factory=AnalyticsInsightsSchema)

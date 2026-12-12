@@ -7,10 +7,13 @@ import pytest
 
 from app.domain import (
     ActivityType,
+    AiDesignMode,
+    CognitiveDebtRisk,
     DailySequenceType,
     DelayedRecallCheck,
     MasteryTier,
     PerceivedEffort,
+    ProcessingModality,
     ProgressLayer,
     StudyMedium,
     SubjectContext,
@@ -30,6 +33,7 @@ from app.domain import (
     classify_work_progress_layer,
     determine_mastery_tier,
     determine_time_slot,
+    evaluate_cognitive_debt,
     is_in_optimal_window,
     normalize_tag_slug,
     should_prompt_recall_check,
@@ -608,3 +612,65 @@ def test_normalize_tag_slug() -> None:
         normalize_tag_slug("   ###  ")
     with pytest.raises(ValueError, match="letra o número"):
         normalize_tag_slug("!!!")
+
+
+def test_evaluate_cognitive_debt_scores_risks_and_intention_gap() -> None:
+    assert evaluate_cognitive_debt(None, AiDesignMode.TUTOR_ANDAMIAJE, 1) is None
+    assert (
+        evaluate_cognitive_debt(
+            ProcessingModality.COPIA_PASIVA,
+            AiDesignMode.GENERACION_AUTOMATICA,
+            3,
+            tracking_mode=TrackingMode.WORK,
+        )
+        is None
+    )
+
+    clean_no_ai = evaluate_cognitive_debt(
+        ProcessingModality.EXTRACCION_ESFORZADA,
+        AiDesignMode.SIN_IA,
+        0,
+    )
+    assert clean_no_ai is not None
+    assert clean_no_ai.score == 0
+    assert clean_no_ai.risk == CognitiveDebtRisk.BAJA
+    assert clean_no_ai.intention_processing_gap is False
+
+    clean_tutor = evaluate_cognitive_debt(
+        ProcessingModality.EXTRACCION_ESFORZADA,
+        AiDesignMode.TUTOR_ANDAMIAJE,
+        1,
+    )
+    assert clean_tutor is not None
+    assert clean_tutor.score == 0
+    assert clean_tutor.intention_processing_gap is False
+
+    fluid_gap = evaluate_cognitive_debt(
+        ProcessingModality.RECONOCIMIENTO_FLUIDO,
+        AiDesignMode.TUTOR_ANDAMIAJE,
+        2,
+    )
+    assert fluid_gap is not None
+    assert fluid_gap.score == 55
+    assert fluid_gap.risk == CognitiveDebtRisk.MODERADA
+    assert fluid_gap.intention_processing_gap is True
+
+    passive_gap = evaluate_cognitive_debt(
+        ProcessingModality.COPIA_PASIVA,
+        AiDesignMode.CO_DISENADOR,
+        2,
+    )
+    assert passive_gap is not None
+    assert passive_gap.score == 95
+    assert passive_gap.risk == CognitiveDebtRisk.ALTA
+    assert passive_gap.intention_processing_gap is True
+
+    auto_gen = evaluate_cognitive_debt(
+        ProcessingModality.COPIA_PASIVA,
+        AiDesignMode.GENERACION_AUTOMATICA,
+        3,
+    )
+    assert auto_gen is not None
+    assert auto_gen.score == 100
+    assert auto_gen.risk == CognitiveDebtRisk.ALTA
+    assert auto_gen.intention_processing_gap is False
