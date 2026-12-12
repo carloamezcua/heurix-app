@@ -2,7 +2,7 @@
 
 Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo intelectual**: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), seguimiento adaptable por espacio (`Estudio: Materia → Tema` con modelo DSR de memoria, y `Trabajo: Proyecto → Tarea / Hito` con foco profundo/fragmentado y drenaje de energía $\Delta E$), índice de agencia e IA (`Nivel 0–3`), motor de XP ético con **Honestidad Protegida** y visualizaciones basadas en Munzner.
 
-> **Versión en desarrollo:** **`v1.1.0`** — Modo Trabajo (`HU-005`), migraciones con Alembic (`HU-004`) y rebranding visible a **Heurix (`HX`)** (`docs/DECISION_REBRANDING.md`).
+> **Versión actual (`dev`):** **`v1.1.1`** — Modo Trabajo (`HU-005`), Etiquetas transversales (`HU-006`), migraciones con Alembic (`HU-004`), lanzador Linux bajo demanda (`HU-012`), estabilización DSR/zona horaria (`HU-013`) y rebranding visible a **Heurix (`HX`)** (`docs/DECISION_REBRANDING.md`).
 >
 > **Entregables del proyecto:**
 > - **Video de presentación y demo en vivo:** [Ver en YouTube](https://www.youtube.com/watch?v=RKhZ4_klMK4)
@@ -12,7 +12,10 @@ Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo inte
 > **Documentación del proyecto:**
 > - **Fase I (`v1.0.0` — Núcleo Analítico y Motor de Estudio):** [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md)
 > - **Fase II (`v2.0.0` — Gamificación Ética, Cofres, Avatar y Laboratorio):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
-> - **Fundamento Científico y Banco de Referencias:** [`docs/CONTEXTO_FUENTES.md`](docs/CONTEXTO_FUENTES.md)
+> - **Backlog y hoja de ruta viva:** [`docs/BACKLOG.md`](docs/BACKLOG.md)
+> - **Fundamento Científico — Estudio:** [`docs/CONTEXTO_FUENTES.md`](docs/CONTEXTO_FUENTES.md)
+> - **Fundamento Científico — Trabajo intelectual, Energía e IA:** [`docs/CONTEXTO_FUENTES_TRABAJO.md`](docs/CONTEXTO_FUENTES_TRABAJO.md)
+> - **Decisión de Rebranding (`Heurix` / `HX`):** [`docs/DECISION_REBRANDING.md`](docs/DECISION_REBRANDING.md)
 > - **Decisión de arquitectura y migración desde `study-tracker`:** [`docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`](docs/DECISION_ARQUITECTURA_Y_MIGRACION.md)
 
 ---
@@ -34,14 +37,15 @@ flowchart LR
     subgraph DOCKER["Docker Compose (Red Interna)"]
         subgraph APP["Contenedor: app (Python 3.12 + FastAPI)"]
             UI["Frontend Modular Tokyo Night<br/>(HTML / Tailwind / ES Modules / Chart.js)"]
-            API["API REST<br/>(subjects, topics, sessions, analytics)"]
+            API["API REST<br/>(subjects, topics, sessions, tags, analytics)"]
+            SRV["Servicios y Reloj Local<br/>(recalculation, time_utils)"]
             SCH["Contratos Pydantic v2<br/>(app/schemas.py)"]
             DOM["Dominio Puro<br/>(app/domain.py)"]
-            ORM["Persistencia ORM<br/>(SQLAlchemy 2.0)"]
+            ORM["Persistencia ORM + Alembic<br/>(SQLAlchemy 2.0)"]
         end
 
         subgraph DB["Contenedor: db (PostgreSQL 16)"]
-            PG[("studytracker_db<br/>4 tablas + JSONB + CHECK")]
+            PG[("studytracker_db<br/>6 tablas + JSONB + CHECK")]
         end
 
         VOL[("Volumen Docker<br/>studytracker_pgdata")]
@@ -50,8 +54,11 @@ flowchart LR
     USER <-->|"HTTP :8080"| UI
     UI <-->|"fetch /api/*"| API
     API --> SCH
+    API --> SRV
+    SRV --> DOM
     API --> DOM
     API --> ORM
+    SRV --> ORM
     ORM <-->|"TCP :5432 (psycopg v3)"| PG
     PG <-->|"Persistencia"| VOL
 ```
@@ -59,10 +66,10 @@ flowchart LR
 ### Stack tecnológico
 
 - **Contenedores:** Docker y Docker Compose (healthchecks encadenados `db` → `app` y volumen persistente `studytracker_pgdata`)
-- **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 4 tablas + `JSONB` + `CHECK constraints` + índices)
-- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, `psycopg` v3, Pydantic v2 y Uvicorn
+- **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 6 tablas gestionado con **Alembic** + `JSONB` + `CHECK constraints` + índices)
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, `psycopg` v3, Pydantic v2, `zoneinfo`/`tzdata` (`APP_TIMEZONE`) y Uvicorn
 - **Frontend:** HTML5, Tailwind CSS, JavaScript modular (`api.js`, `timer.js`, `charts.js`, `app.js`) y Chart.js
-- **Pruebas:** `pytest` y `httpx` (40 unitarias de dominio + 7 de integración aisladas con `SAVEPOINT` en PostgreSQL)
+- **Pruebas y CI:** `pytest`, `httpx` y GitHub Actions (58 pruebas: 44 unitarias de dominio + 14 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
 
 ---
 
@@ -98,17 +105,21 @@ Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga 
 | **Materias** | `GET/POST /api/subjects`, `GET/PUT/DELETE /api/subjects/{id}` | CRUD de materias/proyectos con horas consolidadas y Tasa *Brain-First*. |
 | **Temas** | `GET/POST /api/topics`, `GET/PUT/DELETE /api/topics/{id}` | CRUD con métricas DSR en vivo y prevención de ciclos jerárquicos. |
 | **Recuerdo y Fusión** | `GET /api/topics/{id}/recall-status`, `POST /api/topics/{id}/merge` | Micro-chequeo condicional de 30 s y fusión transaccional ACID con alias. |
-| **Sesiones** | `GET/POST /api/sessions`, `GET/PUT/DELETE /api/sessions/{id}` | Registro atómico con secuencia diaria, DSR y Transferencia Aplicada (`+40 XP`). |
+| **Sesiones** | `GET/POST /api/sessions`, `GET/PUT/DELETE /api/sessions/{id}` | Registro atómico con recálculo cronológico de secuencia diaria, DSR y Transferencia Aplicada (`+40 XP`). |
+| **Etiquetas** | `GET/POST /api/tags`, `DELETE /api/tags/{id}` | Catálogo de etiquetas transversales `#tags` con normalización de slugs y conteo por frecuencia. |
 | **Preview y CSV** | `POST /api/sessions/preview`, `GET /api/sessions/export/csv` | Previsualización en vivo de Doble XP y descarga CSV UTF-8 con BOM para Excel. |
-| **Analítica** | `GET /api/analytics/summary` | KPIs globales + las 5 series estructuradas del Dashboard + métricas de estrategia. |
+| **Analítica** | `GET /api/analytics/summary` | KPIs globales + series adaptativas de Estudio y Trabajo (incluyendo Fragmentación y Saturación Diaria) filtrables por modo y `#tag`. |
 
 ---
 
 ## Comandos útiles de operación y pruebas
 
 ```bash
-# Ejecutar toda la suite de pruebas (47 pruebas: dominio + integración PostgreSQL)
+# Ejecutar toda la suite de pruebas (58 pruebas: dominio + integración PostgreSQL)
 docker compose exec app pytest -v
+
+# Verificar integridad de migraciones Alembic (cero drift contra modelos ORM)
+docker compose exec app alembic check
 
 # Ver logs de la aplicación en vivo
 docker compose logs -f app
@@ -141,43 +152,56 @@ Para abrir la instancia estable en un clic desde el menú de aplicaciones o el D
 ## Estructura del repositorio
 
 ```text
-studytracker-app/
-├── .env.example                 # Plantilla pública de variables de entorno
+heurix-app/
+├── .github/workflows/ci.yml     # CI: Alembic check, pytest sobre PostgreSQL 16 y bash -n
+├── .env.example                 # Plantilla pública de variables de entorno (incluye APP_TIMEZONE)
 ├── .gitignore                   # Exclusiones de Git (.env, .venv/, context/)
 ├── .dockerignore                # Exclusiones de imagen Docker
 ├── Dockerfile                   # Imagen Python 3.12-slim optimizada por capas
 ├── docker-compose.yml           # Orquestación app + db + volumen + healthchecks
+├── alembic.ini                  # Configuración de migraciones Alembic
+├── alembic/versions/            # Migraciones versionadas (0001..0003)
 ├── requirements.txt             # Dependencias Python con versiones fijadas
+├── scripts/desktop/             # Lanzador bajo demanda Linux (HX en Dock) e instalador
 ├── docs/
-│   ├── CONTEXTO_FUENTES.md      # Evidencia científica y referencias
+│   ├── BACKLOG.md               # Backlog priorizado e historial de decisiones
+│   ├── CONTEXTO_FUENTES.md      # Evidencia científica (Estudio)
+│   ├── CONTEXTO_FUENTES_TRABAJO.md # Evidencia científica (Trabajo, Energía e IA)
+│   ├── DECISION_REBRANDING.md   # Identidad oficial Heurix (HX)
 │   ├── GUIA_DESARROLLO.md       # Guía paso a paso (Fase I: v1.0.0)
 │   └── GUIA_DESARROLLO_V2.md    # Guía de expansión (Fase II: v2.0.0)
 ├── data/
-│   └── seed_example.json        # Conjunto realista de muestra (fechas relativas)
+│   └── seed_example.json        # Conjunto realista de muestra multicontexto
 ├── app/
-│   ├── config.py                # APP_VERSION y configuración pydantic-settings
+│   ├── config.py                # APP_NAME, APP_VERSION y pydantic-settings (APP_TIMEZONE)
 │   ├── database.py              # Engine SQLAlchemy, SessionLocal, Base y get_db()
-│   ├── domain.py                # Reglas puras (DSR, secuencia, capas, Doble XP)
-│   ├── models.py                # ORM: Subject, Topic, StudySession, SessionAppliedTopic
+│   ├── migrations.py            # Arranque seguro de Alembic con stamp para bases v1.0
+│   ├── time_utils.py            # Reloj local y conversión determinista a TIMESTAMPTZ
+│   ├── domain.py                # Reglas puras (DSR, Trabajo, Tags, Doble XP)
+│   ├── models.py                # ORM: Subject, Topic, StudySession, SessionAppliedTopic, Tag, SessionTag
 │   ├── schemas.py               # Contratos Pydantic v2 (entrada, salida y analítica)
 │   ├── seed.py                  # Cargador inicial idempotente vía app/domain.py
-│   ├── main.py                  # FastAPI, lifespan, /api/health, routers y estáticos
+│   ├── main.py                  # FastAPI, lifespan, /api/health, favicon, routers y estáticos
+│   ├── services/
+│   │   └── recalculation.py     # Recálculo cronológico determinista de DSR, XP y días
 │   ├── routers/
 │   │   ├── subjects.py          # /api/subjects
 │   │   ├── topics.py            # /api/topics (+ recall-status y merge)
 │   │   ├── sessions.py          # /api/sessions (+ preview y export/csv)
+│   │   ├── tags.py              # /api/tags
 │   │   └── analytics.py         # /api/analytics/summary
 │   └── static/
 │       ├── index.html           # Interfaz modular del Espejo Analítico Visual
+│       ├── img/                 # Icono oficial HX y favicon
 │       ├── css/styles.css       # Tema Tokyo Night, heatmap y componentes
 │       └── js/
 │           ├── api.js           # Cliente HTTP centralizado
 │           ├── timer.js         # Motor dual Pomodoro -> Flow y Cronómetro Libre
-│           ├── charts.js        # Las 5 visualizaciones Munzner con Chart.js
+│           ├── charts.js        # Visualizaciones Munzner (Estudio + Trabajo) con Chart.js
 │           └── app.js           # Orquestador de vistas, modales y flujos CRUD
 └── tests/
-    ├── test_domain.py           # 40 pruebas unitarias del dominio puro
-    └── test_api.py              # 7 pruebas de integración aisladas en PostgreSQL
+    ├── test_domain.py           # 44 pruebas unitarias del dominio puro
+    └── test_api.py              # 14 pruebas de integración aisladas en PostgreSQL
 ```
 
 ## Convenciones del repositorio

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import delete, func, select, update
@@ -27,16 +27,9 @@ from app.schemas import (
     TopicResponse,
     TopicUpdate,
 )
+from app.time_utils import normalize_utc, now_local, to_local_date
 
 router = APIRouter(prefix="/api/topics", tags=["Temas"])
-
-
-def _normalize_utc(dt: datetime | None) -> datetime | None:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
 
 
 def compute_topic_live_metrics(
@@ -44,13 +37,13 @@ def compute_topic_live_metrics(
     reference_dt: datetime | None = None,
 ) -> tuple[float | None, float | None, bool]:
     """Calcula delta_t en días, accesibilidad R (%) y si está en ventana óptima."""
-    now_utc = _normalize_utc(reference_dt) if reference_dt is not None else datetime.now(timezone.utc)
+    now_utc = normalize_utc(reference_dt) if reference_dt is not None else normalize_utc(now_local())
     assert now_utc is not None
 
     if topic.subject is not None and topic.subject.tracking_mode == TrackingMode.WORK.value:
         return None, None, False
 
-    last_reviewed = _normalize_utc(topic.last_reviewed_at)
+    last_reviewed = normalize_utc(topic.last_reviewed_at)
     if last_reviewed is None:
         return None, None, False
 
@@ -61,7 +54,7 @@ def compute_topic_live_metrics(
         days_since_last_touch=delta_days,
         stability_days=topic.estimated_stability_days,
         target_exam_date=topic.target_exam_date,
-        reference_date=now_utc.date(),
+        reference_date=to_local_date(now_utc),
     )
     return delta_days, retrievability_pct, in_optimal
 
@@ -168,12 +161,12 @@ def list_topics(
     ).all()
     applied_counts = {tid: int(cnt) for tid, cnt in applied_counts_rows}
 
-    now_utc = datetime.now(timezone.utc)
+    now_ref = now_local()
     return [
         build_topic_response(
             topic,
             applied_sessions_count=applied_counts.get(topic.id, 0),
-            reference_dt=now_utc,
+            reference_dt=now_ref,
         )
         for topic in topics
     ]
@@ -429,8 +422,8 @@ def merge_topics(
     if target.target_exam_date is None and source.target_exam_date is not None:
         target.target_exam_date = source.target_exam_date
 
-    target_dt = _normalize_utc(target.last_reviewed_at)
-    source_dt = _normalize_utc(source.last_reviewed_at)
+    target_dt = normalize_utc(target.last_reviewed_at)
+    source_dt = normalize_utc(source.last_reviewed_at)
     if target_dt is not None and source_dt is not None:
         target.last_reviewed_at = max(target_dt, source_dt)
     elif source_dt is not None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time
 import io
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.domain import (
-    TRANSFER_MASTERY_XP_BONUS,
     ActivityType,
     DailySequenceType,
     DelayedRecallCheck,
@@ -25,19 +24,16 @@ from app.domain import (
     TrackingMode,
     WorkActivityType,
     WorkBlockType,
-    apply_transfer_boost,
     calculate_duration_minutes,
     calculate_session_xp,
     calculate_work_session_xp,
     classify_daily_sequence,
     classify_progress_layer,
     classify_work_progress_layer,
-    determine_mastery_tier,
     determine_time_slot,
     is_in_optimal_window,
     normalize_tag_slug,
     suggest_work_block_type,
-    update_topic_memory_state,
 )
 from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 from app.schemas import (
@@ -50,6 +46,11 @@ from app.schemas import (
     SessionUpdate,
     TagBrief,
 )
+from app.services.recalculation import (
+    recalculate_affected_state,
+    replay_topic_state_before,
+)
+from app.time_utils import combine_session_datetime
 
 router = APIRouter(prefix="/api/sessions", tags=["Sesiones"])
 
@@ -107,12 +108,37 @@ def _validate_mode_specific_inputs(
     return [WorkActivityType(val) for val in raw_values], None
 
 
-def _normalize_utc(dt: datetime | None) -> datetime | None:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+def _compute_single_session_fields(
+    *,
+    tracking_mode: TrackingMode,
+    start_time: time,
+    end_time: time,
+    interruptions_count: int,
+    work_block_type: WorkBlockType | None,
+    activities: list[SessionActivity],
+    ai_delegation_level: int,
+) -> tuple[int, str, WorkBlockType | None, ProgressLayer]:
+    """Calcula duración, franja, tipo de bloque de trabajo y capa de progreso."""
+    try:
+        duration_minutes = calculate_duration_minutes(start_time, end_time)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    time_slot = determine_time_slot(start_time)
+    if tracking_mode == TrackingMode.WORK:
+        resolved_block = work_block_type or suggest_work_block_type(
+            interruptions_count=interruptions_count,
+            duration_minutes=duration_minutes,
+        )
+        progress_layer = classify_work_progress_layer(resolved_block)
+        return duration_minutes, time_slot, resolved_block, progress_layer
+
+    study_activities = [ActivityType(a.value) for a in activities]
+    progress_layer = classify_progress_layer(study_activities, ai_delegation_level)
+    return duration_minutes, time_slot, None, progress_layer
 
 
 def _validate_subject_and_topic(
@@ -212,19 +238,26 @@ def _compute_derived_metrics(
     applied_topics_count: int,
     exclude_session_id: int | None = None,
 ) -> _DerivedSessionMetrics:
-    try:
-        duration_minutes = calculate_duration_minutes(start_time, end_time)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
-        ) from exc
+    duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
+        tracking_mode=tracking_mode,
+        start_time=start_time,
+        end_time=end_time,
+        interruptions_count=interruptions_count,
+        work_block_type=work_block_type,
+        activities=activities,
+        ai_delegation_level=ai_delegation_level,
+    )
+    session_dt = combine_session_datetime(session_date, start_time)
 
-    time_slot = determine_time_slot(start_time)
-    session_dt = datetime.combine(session_date, start_time, tzinfo=timezone.utc)
-
-    # Contexto del mismo día para secuencia, anti-cramming y tope de fatiga (~4 h/día)
-    day_stmt = select(StudySession).where(StudySession.session_date == session_date)
+    # Contexto cronológico previo del mismo día para secuencia, anti-cramming y tope (~4 h/día)
+    day_stmt = (
+        select(StudySession)
+        .where(
+            StudySession.session_date == session_date,
+            StudySession.start_time <= start_time,
+        )
+        .order_by(StudySession.start_time.asc(), StudySession.id.asc())
+    )
     if exclude_session_id is not None:
         day_stmt = day_stmt.where(StudySession.id != exclude_session_id)
     day_sessions = list(db.scalars(day_stmt).all())
@@ -240,11 +273,7 @@ def _compute_derived_metrics(
     prior_daily_minutes = sum(s.duration_minutes for s in day_sessions)
 
     if tracking_mode == TrackingMode.WORK:
-        resolved_block = work_block_type or suggest_work_block_type(
-            interruptions_count=interruptions_count,
-            duration_minutes=duration_minutes,
-        )
-        progress_layer = classify_work_progress_layer(resolved_block)
+        assert resolved_block is not None
         work_activities = [WorkActivityType(a.value) for a in activities]
         xp_result = calculate_work_session_xp(
             duration_minutes=duration_minutes,
@@ -279,22 +308,29 @@ def _compute_derived_metrics(
         s.daily_sequence_type == DailySequenceType.INTERLEAVED_RELATED.value
         for s in day_sessions
     )
-    progress_layer = classify_progress_layer(study_activities, ai_delegation_level)
 
-    # Accesibilidad y ventana óptima según último contacto del tema
+    # Accesibilidad y ventana óptima según historial cronológico previo del tema
     days_since_last_touch: float | None = None
     was_in_optimal = False
-    if topic is not None and topic.last_reviewed_at is not None:
-        last_reviewed = _normalize_utc(topic.last_reviewed_at)
-        assert last_reviewed is not None
-        delta_days = max(0.0, round((session_dt - last_reviewed).total_seconds() / 86400.0, 2))
-        days_since_last_touch = delta_days
-        was_in_optimal = is_in_optimal_window(
-            days_since_last_touch=delta_days,
-            stability_days=topic.estimated_stability_days,
-            target_exam_date=topic.target_exam_date,
-            reference_date=session_date,
+    if topic is not None:
+        prior_stability, _, prior_last_reviewed = replay_topic_state_before(
+            db,
+            topic,
+            session_date=session_date,
+            start_time=start_time,
+            exclude_session_id=exclude_session_id,
         )
+        if prior_last_reviewed is not None:
+            delta_days = max(
+                0.0, round((session_dt - prior_last_reviewed).total_seconds() / 86400.0, 2)
+            )
+            days_since_last_touch = delta_days
+            was_in_optimal = is_in_optimal_window(
+                days_since_last_touch=delta_days,
+                stability_days=prior_stability,
+                target_exam_date=topic.target_exam_date,
+                reference_date=session_date,
+            )
 
     xp_result = calculate_session_xp(
         duration_minutes=duration_minutes,
@@ -728,8 +764,8 @@ def export_sessions_csv(
 
 @router.post("", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
 def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> SessionResponse:
-    """Registra una sesión (Estudio o Trabajo) en una transacción ACID."""
-    subject, topic = _validate_subject_and_topic(
+    """Registra una sesión (Estudio o Trabajo) en una transacción ACID con recálculo cronológico."""
+    subject, _topic = _validate_subject_and_topic(
         db,
         payload.subject_id,
         payload.topic_id,
@@ -744,24 +780,14 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> Ses
     applied_topics = _resolve_applied_topics(db, payload.applied_topic_ids, payload.topic_id)
     effective_recall = payload.delayed_recall_check if tracking_mode == TrackingMode.STUDY else None
 
-    derived = _compute_derived_metrics(
-        db,
-        subject_id=payload.subject_id,
+    duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
         tracking_mode=tracking_mode,
-        topic=topic,
-        session_date=payload.session_date,
         start_time=payload.start_time,
         end_time=payload.end_time,
-        timer_mode=payload.timer_mode,
         interruptions_count=payload.interruptions_count,
         work_block_type=payload.work_block_type,
-        post_energy_level=payload.post_energy_level,
-        delayed_recall_check=effective_recall,
         activities=validated_activities,
-        medium=validated_medium,
         ai_delegation_level=payload.ai_delegation_level,
-        perceived_effort=payload.perceived_effort,
-        applied_topics_count=len(applied_topics),
     )
 
     session = StudySession(
@@ -770,30 +796,28 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> Ses
         session_date=payload.session_date,
         start_time=payload.start_time,
         end_time=payload.end_time,
-        duration_minutes=derived.duration_minutes,
-        time_slot=derived.time_slot,
+        duration_minutes=duration_minutes,
+        time_slot=time_slot,
         timer_mode=payload.timer_mode.value,
         breaks_taken=payload.breaks_taken,
         interruptions_count=payload.interruptions_count,
         energy_level=payload.energy_level,
         post_energy_level=payload.post_energy_level,
-        work_block_type=(
-            derived.work_block_type.value if derived.work_block_type is not None else None
-        ),
+        work_block_type=resolved_block.value if resolved_block is not None else None,
         delayed_recall_check=(
             effective_recall.value if effective_recall is not None else None
         ),
-        days_since_last_touch=derived.days_since_last_touch,
-        was_in_optimal_window=derived.was_in_optimal_window,
+        days_since_last_touch=None,
+        was_in_optimal_window=False,
         activities=[a.value for a in validated_activities],
         medium=validated_medium.value if validated_medium is not None else None,
         ai_delegation_level=payload.ai_delegation_level,
         perceived_effort=payload.perceived_effort.value,
-        daily_sequence_type=derived.daily_sequence_type.value,
-        same_topic_daily_block_index=derived.same_topic_daily_block_index,
-        progress_layer=derived.progress_layer.value,
-        avatar_xp_earned=derived.avatar_xp_earned,
-        mastery_xp_earned=derived.mastery_xp_earned,
+        daily_sequence_type=DailySequenceType.BLOCKED.value,
+        same_topic_daily_block_index=1,
+        progress_layer=progress_layer.value,
+        avatar_xp_earned=0,
+        mastery_xp_earned=0,
         notes=payload.notes,
         experimental_modules=dict(payload.experimental_modules),
     )
@@ -803,53 +827,26 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> Ses
     for tag_obj in _resolve_or_create_tags(db, payload.tags):
         db.add(SessionTag(session_id=session.id, tag_id=tag_obj.id))
 
-    # Transferencia Aplicada: enlazar y otorgar salto DSR solo a temas de modo Estudio
     for applied_topic in applied_topics:
         db.add(SessionAppliedTopic(session_id=session.id, topic_id=applied_topic.id))
-        if (
-            applied_topic.subject is None
-            or applied_topic.subject.tracking_mode == TrackingMode.STUDY.value
-        ):
-            boosted = apply_transfer_boost(
-                stability_days=applied_topic.estimated_stability_days,
-                difficulty=applied_topic.empirical_difficulty,
-            )
-            applied_topic.estimated_stability_days = boosted.stability_days
-            applied_topic.empirical_difficulty = boosted.difficulty
-            applied_topic.mastery_xp += TRANSFER_MASTERY_XP_BONUS
-            applied_topic.mastery_tier = determine_mastery_tier(
-                stability_days=applied_topic.estimated_stability_days,
-                review_count=applied_topic.review_count,
-                mastery_xp=applied_topic.mastery_xp,
-            ).value
 
-    # Actualizar estado DSR y Maestría únicamente en modo Estudio
-    if tracking_mode == TrackingMode.STUDY and topic is not None:
-        new_memory = update_topic_memory_state(
-            stability_days=topic.estimated_stability_days,
-            difficulty=topic.empirical_difficulty,
-            review_count=topic.review_count,
-            progress_layer=derived.progress_layer,
-            delayed_recall_check=effective_recall,
-            days_since_last_touch=derived.days_since_last_touch,
-        )
-        topic.estimated_stability_days = new_memory.stability_days
-        topic.empirical_difficulty = new_memory.difficulty
-        topic.review_count += 1
-        topic.mastery_xp += derived.mastery_xp_earned
-        topic.mastery_tier = determine_mastery_tier(
-            stability_days=topic.estimated_stability_days,
-            review_count=topic.review_count,
-            mastery_xp=topic.mastery_xp,
-        ).value
-
-        previous_dt = _normalize_utc(topic.last_reviewed_at)
-        if previous_dt is None or derived.session_dt > previous_dt:
-            topic.last_reviewed_at = derived.session_dt
-
+    affected_topic_ids = {
+        tid
+        for tid in [payload.topic_id, *(t.id for t in applied_topics)]
+        if tid is not None
+    }
+    recalculate_affected_state(
+        db,
+        affected_dates={payload.session_date},
+        affected_topic_ids=affected_topic_ids,
+    )
     db.commit()
 
-    created = db.scalar(_session_query_with_relations().where(StudySession.id == session.id))
+    created = db.scalar(
+        _session_query_with_relations()
+        .where(StudySession.id == session.id)
+        .execution_options(populate_existing=True)
+    )
     assert created is not None
     return build_session_response(created)
 
@@ -950,7 +947,7 @@ def update_session(
         else PerceivedEffort(session.perceived_effort)
     )
 
-    subject, topic = _validate_subject_and_topic(
+    subject, _topic = _validate_subject_and_topic(
         db,
         new_subject_id,
         new_topic_id,
@@ -964,50 +961,39 @@ def update_session(
     )
     effective_recall = new_recall if tracking_mode == TrackingMode.STUDY else None
 
+    old_date = session.session_date
+    old_topic_id = session.topic_id
+    old_applied_ids = {link.topic_id for link in session.applied_topics}
+
     if "applied_topic_ids" in fields_set and payload.applied_topic_ids is not None:
         applied_topics = _resolve_applied_topics(db, payload.applied_topic_ids, new_topic_id)
-        applied_count = len(applied_topics)
+        new_applied_ids = {t.id for t in applied_topics}
     else:
-        existing_applied_ids = [link.topic_id for link in session.applied_topics]
-        if new_topic_id is not None and new_topic_id in existing_applied_ids:
+        if new_topic_id is not None and new_topic_id in old_applied_ids:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Un tema no puede enlazarse a sí mismo en applied_topic_ids.",
             )
         applied_topics = None
-        applied_count = len(existing_applied_ids)
+        new_applied_ids = set(old_applied_ids)
 
-    derived = _compute_derived_metrics(
-        db,
-        subject_id=new_subject_id,
+    duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
         tracking_mode=tracking_mode,
-        topic=topic,
-        session_date=new_session_date,
         start_time=new_start_time,
         end_time=new_end_time,
-        timer_mode=new_timer_mode,
         interruptions_count=new_interruptions,
         work_block_type=new_work_block,
-        post_energy_level=new_post_energy,
-        delayed_recall_check=effective_recall,
         activities=validated_activities,
-        medium=validated_medium,
         ai_delegation_level=new_ai_level,
-        perceived_effort=new_effort,
-        applied_topics_count=applied_count,
-        exclude_session_id=session.id,
     )
-
-    old_topic_id = session.topic_id
-    old_mastery_xp = session.mastery_xp_earned
 
     session.subject_id = new_subject_id
     session.topic_id = new_topic_id
     session.session_date = new_session_date
     session.start_time = new_start_time
     session.end_time = new_end_time
-    session.duration_minutes = derived.duration_minutes
-    session.time_slot = derived.time_slot
+    session.duration_minutes = duration_minutes
+    session.time_slot = time_slot
     session.timer_mode = new_timer_mode.value
     if "breaks_taken" in fields_set and payload.breaks_taken is not None:
         session.breaks_taken = payload.breaks_taken
@@ -1015,21 +1001,13 @@ def update_session(
     if "energy_level" in fields_set and payload.energy_level is not None:
         session.energy_level = payload.energy_level
     session.post_energy_level = new_post_energy
-    session.work_block_type = (
-        derived.work_block_type.value if derived.work_block_type is not None else None
-    )
+    session.work_block_type = resolved_block.value if resolved_block is not None else None
     session.delayed_recall_check = effective_recall.value if effective_recall is not None else None
-    session.days_since_last_touch = derived.days_since_last_touch
-    session.was_in_optimal_window = derived.was_in_optimal_window
     session.activities = [a.value for a in validated_activities]
     session.medium = validated_medium.value if validated_medium is not None else None
     session.ai_delegation_level = new_ai_level
     session.perceived_effort = new_effort.value
-    session.daily_sequence_type = derived.daily_sequence_type.value
-    session.same_topic_daily_block_index = derived.same_topic_daily_block_index
-    session.progress_layer = derived.progress_layer.value
-    session.avatar_xp_earned = derived.avatar_xp_earned
-    session.mastery_xp_earned = derived.mastery_xp_earned
+    session.progress_layer = progress_layer.value
     if "notes" in fields_set:
         session.notes = payload.notes
     if "experimental_modules" in fields_set and payload.experimental_modules is not None:
@@ -1047,51 +1025,54 @@ def update_session(
         for tag_obj in _resolve_or_create_tags(db, payload.tags):
             db.add(SessionTag(session_id=session.id, tag_id=tag_obj.id))
 
-    # Ajustar delta de mastery_xp solo cuando aplica (Estudio)
-    if old_topic_id == new_topic_id and topic is not None:
-        if tracking_mode == TrackingMode.STUDY or old_mastery_xp > 0:
-            xp_delta = derived.mastery_xp_earned - old_mastery_xp
-            topic.mastery_xp = max(0, topic.mastery_xp + xp_delta)
-            topic.mastery_tier = determine_mastery_tier(
-                stability_days=topic.estimated_stability_days,
-                review_count=topic.review_count,
-                mastery_xp=topic.mastery_xp,
-            ).value
-    else:
-        if old_topic_id is not None and old_mastery_xp > 0:
-            old_topic = db.get(Topic, old_topic_id)
-            if old_topic is not None:
-                old_topic.mastery_xp = max(0, old_topic.mastery_xp - old_mastery_xp)
-                old_topic.mastery_tier = determine_mastery_tier(
-                    stability_days=old_topic.estimated_stability_days,
-                    review_count=old_topic.review_count,
-                    mastery_xp=old_topic.mastery_xp,
-                ).value
-        if tracking_mode == TrackingMode.STUDY and topic is not None:
-            topic.mastery_xp += derived.mastery_xp_earned
-            topic.mastery_tier = determine_mastery_tier(
-                stability_days=topic.estimated_stability_days,
-                review_count=topic.review_count,
-                mastery_xp=topic.mastery_xp,
-            ).value
-
+    affected_topic_ids = {
+        tid
+        for tid in [old_topic_id, new_topic_id, *old_applied_ids, *new_applied_ids]
+        if tid is not None
+    }
+    recalculate_affected_state(
+        db,
+        affected_dates={old_date, new_session_date},
+        affected_topic_ids=affected_topic_ids,
+    )
     db.commit()
 
-    updated = db.scalar(_session_query_with_relations().where(StudySession.id == session.id))
+    updated = db.scalar(
+        _session_query_with_relations()
+        .where(StudySession.id == session.id)
+        .execution_options(populate_existing=True)
+    )
     assert updated is not None
     return build_session_response(updated)
 
 
 @router.delete("/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_session(session_id: int, db: Session = Depends(get_db)) -> Response:
-    """Elimina una sesión de estudio."""
-    session = db.get(StudySession, session_id)
+    """Elimina una sesión y recalcula de forma consistente el día y estado DSR/XP afectado."""
+    session = db.scalar(
+        select(StudySession)
+        .options(selectinload(StudySession.applied_topics))
+        .where(StudySession.id == session_id)
+    )
     if session is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"No existe la sesión con id={session_id}.",
         )
 
+    affected_dates = {session.session_date}
+    affected_topic_ids = {
+        tid
+        for tid in [session.topic_id, *(link.topic_id for link in session.applied_topics)]
+        if tid is not None
+    }
+
     db.delete(session)
+    db.flush()
+    recalculate_affected_state(
+        db,
+        affected_dates=affected_dates,
+        affected_topic_ids=affected_topic_ids,
+    )
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

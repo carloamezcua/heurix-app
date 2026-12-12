@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
@@ -27,7 +27,7 @@ from app.domain import (
     calculate_level_progress,
     normalize_tag_slug,
 )
-from app.models import SessionTag, StudySession, Subject, Tag, Topic
+from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 from app.routers.topics import compute_topic_live_metrics
 from app.schemas import (
     AiAgencyBreakdownSchema,
@@ -45,6 +45,7 @@ from app.schemas import (
     WorkDailySaturationPointSchema,
     WorkFragmentationBucketSchema,
 )
+from app.time_utils import now_local
 
 router = APIRouter(prefix="/api/analytics", tags=["Analítica"])
 
@@ -108,13 +109,15 @@ def get_analytics_summary(
     db: Session = Depends(get_db),
 ) -> AnalyticsSummaryResponse:
     """Devuelve KPIs globales, series de Estudio y series de Trabajo (sin duplicación)."""
-    now_utc = datetime.now(timezone.utc)
+    now_ref = now_local()
 
     # 1. Consultar sesiones filtradas con relaciones necesarias
     stmt = select(StudySession).options(
         selectinload(StudySession.subject),
         selectinload(StudySession.topic),
-        selectinload(StudySession.applied_topics),
+        selectinload(StudySession.applied_topics)
+        .selectinload(SessionAppliedTopic.topic)
+        .selectinload(Topic.subject),
     )
     joined_subject = False
     if subject_id is not None:
@@ -180,21 +183,30 @@ def get_analytics_summary(
         round((brain_first_count / total_sessions) * 100.0, 1) if total_sessions > 0 else None
     )
 
-    recall_sessions = [s for s in sessions if s.delayed_recall_check is not None]
+    recall_sessions = [s for s in study_sessions if s.delayed_recall_check is not None]
     recall_successes = sum(
         1 for s in recall_sessions if s.delayed_recall_check in RETENTION_SUCCESS
     )
-    transfer_events = sum(len(s.applied_topics) for s in sessions)
-    retention_denominator = len(recall_sessions) + transfer_events
+    study_transfer_events = sum(
+        1
+        for s in sessions
+        for link in s.applied_topics
+        if link.topic is not None
+        and (
+            link.topic.subject is None
+            or link.topic.subject.tracking_mode == TrackingMode.STUDY.value
+        )
+    )
+    retention_denominator = len(recall_sessions) + study_transfer_events
     delayed_retention_rate_pct = (
-        round(((recall_successes + transfer_events) / retention_denominator) * 100.0, 1)
-        if retention_denominator > 0
+        round(((recall_successes + study_transfer_events) / retention_denominator) * 100.0, 1)
+        if retention_denominator > 0 and tracking_mode != TrackingMode.WORK
         else None
     )
 
     # Consistencia semanal y Nivel de Avatar son SIEMPRE globales (identidad transversal
     # de Estudio + Trabajo: filtrar el dashboard no debe encoger tu nivel ni tu semana).
-    current_iso_year, current_iso_week, _ = now_utc.date().isocalendar()
+    current_iso_year, current_iso_week, _ = now_ref.date().isocalendar()
     week_start = date.fromisocalendar(current_iso_year, current_iso_week, 1)
     week_end = date.fromisocalendar(current_iso_year, current_iso_week, 7)
     active_days_this_week = int(
@@ -225,7 +237,8 @@ def get_analytics_summary(
         progress_pct=float(level_info["progress_pct"]),
     )
     total_mastery_xp = (
-        sum(s.mastery_xp_earned for s in sessions) + transfer_events * TRANSFER_MASTERY_XP_BONUS
+        sum(s.mastery_xp_earned for s in sessions)
+        + study_transfer_events * TRANSFER_MASTERY_XP_BONUS
     )
 
     all_energy_deltas = [
@@ -315,44 +328,53 @@ def get_analytics_summary(
     # 4. Gráfica 2: Mapa de Ventana Óptima de Repaso (solo Estudio: Escuela y Certificación)
     optimal_review_map: list[OptimalReviewTopicSchema] = []
     if tracking_mode != TrackingMode.WORK:
-        topic_stmt = (
-            select(Topic)
-            .join(Subject, Topic.subject_id == Subject.id)
-            .options(selectinload(Topic.subject))
-            .where(
-                Subject.context.in_(REVIEW_MAP_CONTEXTS),
-                Subject.tracking_mode == TrackingMode.STUDY.value,
-                Topic.last_reviewed_at.is_not(None),
-            )
-        )
-        if subject_id is not None:
-            topic_stmt = topic_stmt.where(Topic.subject_id == subject_id)
-        if context is not None:
-            topic_stmt = topic_stmt.where(Subject.context == context.value)
-
-        active_topics = list(db.scalars(topic_stmt).all())
-        for topic in active_topics:
-            days_since, retrievability_pct, in_optimal = compute_topic_live_metrics(topic, now_utc)
-            optimal_review_map.append(
-                OptimalReviewTopicSchema(
-                    topic_id=topic.id,
-                    topic_name=topic.name,
-                    subject_id=topic.subject_id,
-                    subject_name=topic.subject.name,
-                    subject_color=topic.subject.color,
-                    days_since_last_touch=days_since,
-                    stability_days=topic.estimated_stability_days,
-                    retrievability_pct=retrievability_pct,
-                    in_optimal_window=in_optimal,
-                    mastery_tier=MasteryTier(topic.mastery_tier),
+        has_tag_filter = tag is not None and bool(tag.strip())
+        tagged_study_topic_ids = {
+            s.topic_id for s in study_sessions if s.topic_id is not None
+        }
+        if not has_tag_filter or tagged_study_topic_ids:
+            topic_stmt = (
+                select(Topic)
+                .join(Subject, Topic.subject_id == Subject.id)
+                .options(selectinload(Topic.subject))
+                .where(
+                    Subject.context.in_(REVIEW_MAP_CONTEXTS),
+                    Subject.tracking_mode == TrackingMode.STUDY.value,
+                    Topic.last_reviewed_at.is_not(None),
                 )
             )
-        optimal_review_map.sort(
-            key=lambda item: (
-                not item.in_optimal_window,
-                item.retrievability_pct if item.retrievability_pct is not None else 101.0,
+            if subject_id is not None:
+                topic_stmt = topic_stmt.where(Topic.subject_id == subject_id)
+            if context is not None:
+                topic_stmt = topic_stmt.where(Subject.context == context.value)
+            if has_tag_filter:
+                topic_stmt = topic_stmt.where(Topic.id.in_(tagged_study_topic_ids))
+
+            active_topics = list(db.scalars(topic_stmt).all())
+            for topic in active_topics:
+                days_since, retrievability_pct, in_optimal = compute_topic_live_metrics(
+                    topic, now_ref
+                )
+                optimal_review_map.append(
+                    OptimalReviewTopicSchema(
+                        topic_id=topic.id,
+                        topic_name=topic.name,
+                        subject_id=topic.subject_id,
+                        subject_name=topic.subject.name,
+                        subject_color=topic.subject.color,
+                        days_since_last_touch=days_since,
+                        stability_days=topic.estimated_stability_days,
+                        retrievability_pct=retrievability_pct,
+                        in_optimal_window=in_optimal,
+                        mastery_tier=MasteryTier(topic.mastery_tier),
+                    )
+                )
+            optimal_review_map.sort(
+                key=lambda item: (
+                    not item.in_optimal_window,
+                    item.retrievability_pct if item.retrievability_pct is not None else 101.0,
+                )
             )
-        )
 
     # 5. Gráfica 3: Sensación de Fluidez vs. Retención Real (Dumbbell por actividad de Estudio)
     revisit_outcomes = _build_next_revisit_outcomes(study_sessions)

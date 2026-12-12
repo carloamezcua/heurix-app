@@ -932,3 +932,365 @@ def test_branding_favicon_and_header_icon_assets(client: TestClient) -> None:
     assert timer_js.status_code == 200
     assert "Heurix — Espejo Analítico" in timer_js.text
     assert "— StudyTracker" not in timer_js.text
+
+
+# ---------------------------------------------------------------------------
+# Integridad de datos, recálculo cronológico, zona horaria e invariantes (HU-013)
+# ---------------------------------------------------------------------------
+
+
+def test_delete_session_reverts_dsr_mastery_and_transfer_boosts(client: TestClient) -> None:
+    school = client.post(
+        "/api/subjects",
+        json={"name": "Sistemas Operativos", "context": "Escuela", "color": "#4f46e5", "weekly_goal_hours": 5},
+    ).json()
+    project = client.post(
+        "/api/subjects",
+        json={"name": "Kernel Lab", "context": "Proyecto Personal", "color": "#0ea5e9", "weekly_goal_hours": 4},
+    ).json()
+    topic = client.post(
+        "/api/topics",
+        json={"subject_id": school["id"], "name": "Planificación CPU"},
+    ).json()
+
+    s1 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": topic["id"],
+            "session_date": "2026-11-10",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    ).json()
+    t_after_s1 = client.get(f"/api/topics/{topic['id']}").json()
+
+    s2 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": topic["id"],
+            "session_date": "2026-11-12",
+            "start_time": "09:00",
+            "end_time": "09:40",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "delayed_recall_check": "effortful_ok",
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    ).json()
+    t_after_s2 = client.get(f"/api/topics/{topic['id']}").json()
+
+    s3_transfer = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": project["id"],
+            "session_date": "2026-11-13",
+            "start_time": "16:00",
+            "end_time": "17:00",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["ejecucion_construccion"],
+            "medium": "screen_only",
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+            "applied_topic_ids": [topic["id"]],
+        },
+    ).json()
+    t_after_s3 = client.get(f"/api/topics/{topic['id']}").json()
+    assert t_after_s3["mastery_xp"] == t_after_s2["mastery_xp"] + 40
+    assert t_after_s3["estimated_stability_days"] == round(t_after_s2["estimated_stability_days"] * 2.0, 2)
+
+    # 1. Borrar transferencia -> revierte +40 XP y salto 2x de estabilidad
+    assert client.delete(f"/api/sessions/{s3_transfer['id']}").status_code == 204
+    t_revert_s3 = client.get(f"/api/topics/{topic['id']}").json()
+    assert t_revert_s3["mastery_xp"] == t_after_s2["mastery_xp"]
+    assert t_revert_s3["estimated_stability_days"] == t_after_s2["estimated_stability_days"]
+    assert t_revert_s3["applied_sessions_count"] == 0
+
+    # 2. Borrar revisita s2 -> vuelve exactamente al estado tras s1
+    assert client.delete(f"/api/sessions/{s2['id']}").status_code == 204
+    t_revert_s2 = client.get(f"/api/topics/{topic['id']}").json()
+    assert t_revert_s2["review_count"] == 1
+    assert t_revert_s2["mastery_xp"] == t_after_s1["mastery_xp"]
+    assert t_revert_s2["estimated_stability_days"] == t_after_s1["estimated_stability_days"]
+    assert t_revert_s2["last_reviewed_at"] == t_after_s1["last_reviewed_at"]
+
+    # 3. Borrar s1 -> tema vuelve a Sin_Iniciar limpio
+    assert client.delete(f"/api/sessions/{s1['id']}").status_code == 204
+    t_empty = client.get(f"/api/topics/{topic['id']}").json()
+    assert t_empty["review_count"] == 0
+    assert t_empty["mastery_xp"] == 0
+    assert t_empty["mastery_tier"] == "Sin_Iniciar"
+    assert t_empty["estimated_stability_days"] == 2.0
+    assert t_empty["last_reviewed_at"] is None
+
+
+def test_update_and_backdated_session_recalculate_dsr_transfers_and_day_sequence(
+    client: TestClient,
+) -> None:
+    school = client.post(
+        "/api/subjects",
+        json={"name": "Álgebra Lineal", "context": "Escuela", "color": "#6366f1", "weekly_goal_hours": 5},
+    ).json()
+    t1 = client.post("/api/topics", json={"subject_id": school["id"], "name": "Espacios Vectoriales"}).json()
+    t2 = client.post("/api/topics", json={"subject_id": school["id"], "name": "Valores Propios"}).json()
+
+    # Registrar primero la revisita del día 3 (como ocurre al importar o capturar fuera de orden)
+    s_later = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t1["id"],
+            "session_date": "2026-11-17",
+            "start_time": "10:00",
+            "end_time": "10:40",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "delayed_recall_check": "effortful_ok",
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+            "applied_topic_ids": [t2["id"]],
+        },
+    ).json()
+    assert s_later["days_since_last_touch"] is None
+    assert client.get(f"/api/topics/{t2['id']}").json()["mastery_xp"] == 40
+
+    # Insertar sesión pasada en día 1 -> s_later se recalcula cronológicamente
+    s_earlier = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t1["id"],
+            "session_date": "2026-11-15",
+            "start_time": "09:00",
+            "end_time": "09:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    ).json()
+    s_later_reloaded = client.get(f"/api/sessions/{s_later['id']}").json()
+    assert s_later_reloaded["days_since_last_touch"] == 2.04  # 49 horas = 2.04 días
+    t1_after_backdate = client.get(f"/api/topics/{t1['id']}").json()
+    assert t1_after_backdate["review_count"] == 2
+    assert t1_after_backdate["estimated_stability_days"] > 2.0
+
+    # Preview en hora previa del mismo día respeta orden cronológico (blocked)
+    earlier_preview = client.post(
+        "/api/sessions/preview",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t2["id"],
+            "session_date": "2026-11-15",
+            "start_time": "08:00",
+            "end_time": "08:30",
+            "timer_mode": "pomodoro",
+            "activities": ["generativa_elaborativa"],
+            "medium": "screen_only",
+            "ai_delegation_level": 0,
+        },
+    )
+    assert earlier_preview.status_code == 200
+    assert earlier_preview.json()["daily_sequence_type"] == "blocked"
+
+    # Añadir segunda sesión del día 1 para t2 -> interleaved_related
+    s_day1_t2 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": school["id"],
+            "topic_id": t2["id"],
+            "session_date": "2026-11-15",
+            "start_time": "11:00",
+            "end_time": "11:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["generativa_elaborativa"],
+            "medium": "screen_only",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    ).json()
+    assert s_day1_t2["daily_sequence_type"] == "interleaved_related"
+
+    # Editar s_later: quitar transferencia a t2 y cambiar recall a forgot
+    upd_later = client.put(
+        f"/api/sessions/{s_later['id']}",
+        json={"applied_topic_ids": [], "delayed_recall_check": "forgot"},
+    )
+    assert upd_later.status_code == 200
+    t1_after_forgot = client.get(f"/api/topics/{t1['id']}").json()
+    assert t1_after_forgot["estimated_stability_days"] == 1.0  # max(1.0, 2.0 * 0.45)
+    t2_after_unlink = client.get(f"/api/topics/{t2['id']}").json()
+    assert t2_after_unlink["applied_sessions_count"] == 0
+    assert t2_after_unlink["mastery_xp"] == s_day1_t2["mastery_xp_earned"]
+
+    # Mover s_earlier al día 14 -> s_day1_t2 pasa de interleaved_related a blocked
+    moved = client.put(
+        f"/api/sessions/{s_earlier['id']}",
+        json={"session_date": "2026-11-14"},
+    )
+    assert moved.status_code == 200
+    s_day1_t2_after = client.get(f"/api/sessions/{s_day1_t2['id']}").json()
+    assert s_day1_t2_after["daily_sequence_type"] == "blocked"
+    assert s_day1_t2_after["mastery_xp_earned"] < s_day1_t2["mastery_xp_earned"]
+
+
+def test_local_timezone_clock_prevents_utc_week_rollover(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime, time as dt_time
+    from zoneinfo import ZoneInfo
+
+    from app.config import Settings
+    import app.routers.analytics as analytics_router
+    from app.time_utils import combine_session_datetime, to_local_date
+
+    # Validar rechazo de zona horaria inválida en Settings
+    with pytest.raises(ValueError):
+        Settings(app_timezone="Invalid/Not_A_Zone")
+
+    # Domingo 2026-12-13 20:30 en America/Mexico_City ya es Lunes 2026-12-14 02:30 UTC
+    mx_tz = ZoneInfo("America/Mexico_City")
+    sunday_night_local = datetime(2026, 12, 13, 20, 30, tzinfo=mx_tz)
+    combined_utc = combine_session_datetime(date(2026, 12, 13), dt_time(20, 0), tz=mx_tz)
+    assert combined_utc.day == 14
+    assert to_local_date(combined_utc, tz=mx_tz) == date(2026, 12, 13)
+
+    monkeypatch.setattr(analytics_router, "now_local", lambda tz=None: sunday_night_local)
+
+    subj = client.post(
+        "/api/subjects",
+        json={"name": "Heurix TZ", "context": "Trabajo", "tracking_mode": "work", "color": "#0ea5e9", "weekly_goal_hours": 5},
+    ).json()
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": subj["id"],
+            "session_date": "2026-12-13",
+            "start_time": "19:30",
+            "end_time": "20:15",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+        },
+    )
+
+    summary = client.get("/api/analytics/summary").json()
+    assert summary["kpis"]["weekly_consistency"]["active_days_this_week"] == 1
+
+
+def test_subject_tracking_mode_invariant_applied_counts_and_analytics_tag_filter(
+    client: TestClient,
+) -> None:
+    study_subj = client.post(
+        "/api/subjects",
+        json={"name": "Algoritmos", "context": "Escuela", "tracking_mode": "study", "color": "#4f46e5", "weekly_goal_hours": 6},
+    ).json()
+    work_subj = client.post(
+        "/api/subjects",
+        json={"name": "Proyecto Web", "context": "Trabajo", "tracking_mode": "work", "color": "#0ea5e9", "weekly_goal_hours": 8},
+    ).json()
+
+    # Con 0 sesiones, cambiar tracking_mode está permitido
+    toggle_ok = client.put(f"/api/subjects/{study_subj['id']}", json={"tracking_mode": "work"})
+    assert toggle_ok.status_code == 200
+    assert toggle_ok.json()["tracking_mode"] == "work"
+    assert client.put(f"/api/subjects/{study_subj['id']}", json={"tracking_mode": "study"}).status_code == 200
+
+    t_dp = client.post("/api/topics", json={"subject_id": study_subj["id"], "name": "Programación Dinámica"}).json()
+    t_graphs = client.post("/api/topics", json={"subject_id": study_subj["id"], "name": "Flujo Máximo"}).json()
+    t_work = client.post("/api/topics", json={"subject_id": work_subj["id"], "name": "Deploy Prod"}).json()
+
+    # Sesión 1 en Algoritmos (t_dp) con tag #dp
+    s_dp = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": t_dp["id"],
+            "session_date": "2026-11-10",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+            "tags": ["dp"],
+        },
+    ).json()
+
+    # Sesión 2 en Algoritmos (t_graphs) con tag #grafos
+    s_graphs = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": t_graphs["id"],
+            "session_date": "2026-11-11",
+            "start_time": "10:00",
+            "end_time": "10:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["generativa_elaborativa"],
+            "medium": "screen_only",
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+            "tags": ["grafos"],
+        },
+    ).json()
+
+    # Con sesiones existentes, cambiar tracking_mode -> 409 Conflict
+    blocked_switch = client.put(f"/api/subjects/{study_subj['id']}", json={"tracking_mode": "work"})
+    assert blocked_switch.status_code == 409
+
+    # Sesión de trabajo aplicando tanto un tema de Estudio (t_dp) como un hito de Trabajo (t_work)
+    client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-11-12",
+            "start_time": "15:00",
+            "end_time": "16:00",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+            "applied_topic_ids": [t_dp["id"], t_work["id"]],
+        },
+    )
+
+    # PUT /api/subjects/{id} conserva applied_sessions_count real (no 0)
+    renamed = client.put(f"/api/subjects/{study_subj['id']}", json={"name": "Algoritmos II"})
+    assert renamed.status_code == 200
+    topics_by_id = {t["id"]: t for t in renamed.json()["topics"]}
+    assert topics_by_id[t_dp["id"]]["applied_sessions_count"] == 1
+
+    # Analítica global suma +40 de transferencia SOLO por t_dp (no por t_work)
+    full_summary = client.get("/api/analytics/summary").json()
+    expected_mastery = s_dp["mastery_xp_earned"] + s_graphs["mastery_xp_earned"] + 40
+    assert full_summary["kpis"]["total_mastery_xp"] == expected_mastery
+
+    # Filtro #tag también acota optimal_review_map
+    dp_summary = client.get("/api/analytics/summary", params={"tag": "dp"}).json()
+    assert [item["topic_id"] for item in dp_summary["optimal_review_map"]] == [t_dp["id"]]
+    missing_tag_summary = client.get("/api/analytics/summary", params={"tag": "inexistente"}).json()
+    assert missing_tag_summary["optimal_review_map"] == []

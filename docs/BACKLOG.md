@@ -98,19 +98,18 @@
 
 ---
 
-## Horizonte `v1.1.1` — Estabilización crítica *(Severidad Alta · antes de nuevas features)*
+## Horizonte `v1.1.1` — Estabilización crítica *(Completado en `dev` · listo para `main`)*
 
-### `[ ]` HU-013 · Integridad de datos (recálculo DSR/XP), zona horaria local e invariantes
+### `[x]` HU-013 · Integridad de datos (recálculo DSR/XP), zona horaria local e invariantes
 **Como** usuario diario de Heurix en `stable/`,  
 **quiero** que borrar, editar o registrar sesiones pasadas mantenga consistentes las métricas DSR/XP, que el calendario respete mi zona horaria local y que no puedan romperse las reglas de modo `study`/`work`,  
 **para** confiar en mis datos diarios y tener una base íntegra antes de importar historial CSV (`HU-007`).
 
-- **Deuda que resuelve:** `DT-01` (*Alta*), `DT-02` (*Alta*), `DT-03` (*Media-Alta*), pruebas de regresión de `DT-07` y sincronización de `README.md` (`DT-08`).
-- **Criterios de aceptación:**
-  - **Zona horaria local (`DT-02`):** `APP_TIMEZONE` configurable en `app/config.py` (ej. `America/Mexico_City`) y helper centralizado de reloj/fecha para que `active_days_this_week`, `days_since_last_touch` y `last_reviewed_at` no se desfasen tras las 18:00 locales.
-  - **Recálculo cronológico seguro (`DT-01`):** `delete_session`, `update_session` e inserciones con fecha pasada recalculan de forma determinista el estado DSR del tema (`stability`, `difficulty`, `review_count`, `mastery_xp`, `mastery_tier`, `last_reviewed_at`), los bonos de `applied_topic_ids` y la secuencia/tope diario de sesiones del mismo día.
-  - **Invariantes de modo y analítica (`DT-03`):** `PUT /api/subjects/{id}` impide cambiar `tracking_mode` si el espacio ya tiene sesiones (o exige migración explícita) y devuelve `applied_sessions_count` real; `analytics.py` solo cuenta transferencias sobre temas en modo `study` y aplica el filtro `#tag` también en `optimal_review_map`.
-  - **Cierre limpio (`DT-07`, `DT-08`):** pruebas de regresión en `tests/test_api.py` para todos estos casos y actualización de `README.md` al estado real `v1.1.x` (6 tablas, `/api/tags`, pruebas actuales y `HU-012`).
+- **Implementado:**
+  - **Zona horaria local (`DT-02`):** `APP_TIMEZONE` (por defecto `America/Mexico_City`, validado con `ZoneInfo` + `tzdata`) en `app/config.py`, `.env.example` y helper centralizado `app/time_utils.py` (`now_local`, `today_local`, `combine_session_datetime`, `normalize_utc`, `to_local_date`) integrado en `sessions.py`, `analytics.py`, `topics.py`, `subjects.py` y `seed.py`.
+  - **Recálculo cronológico seguro (`DT-01`):** nuevo servicio `app/services/recalculation.py` (`recalculate_affected_state` y `replay_topic_state_before`) conectado en `create_session`, `update_session`, `delete_session` y `preview_session`, reconstruyendo de forma determinista el estado DSR del tema, transferencias `applied_topic_ids` y secuencia/tope diario ante ediciones, borrados o sesiones pasadas.
+  - **Invariantes de modo y analítica (`DT-03`):** `PUT /api/subjects/{id}` rechaza con `409 Conflict` cambiar `tracking_mode` si el espacio ya tiene sesiones y calcula `applied_sessions_count` real; `analytics.py` contabiliza transferencias solo para temas en modo `study` y aplica el filtro `#tag` en `optimal_review_map`.
+  - **Verificación y cierre (`DT-07`, `DT-08`):** 4 nuevas pruebas de integración de regresión en `tests/test_api.py`, `APP_VERSION = "1.1.1"`, `README.md` sincronizado, `alembic check` sin drift y **58/58 pruebas en verde**.
 
 ---
 
@@ -195,14 +194,14 @@
 
 | ID | Severidad | Resumen del hallazgo | ¿Lo cubría el backlog previo? | Dónde se corrige | Estado |
 |---|---|---|---|---|---|
-| **DT-01** | **Alta** | `delete_session` / `update_session` / fechas pasadas no recalculan DSR, `applied_topic_ids` ni secuencia/tope diario. | No (bloqueaba `HU-007`) | **`HU-013`** (`v1.1.1`) | `[ ]` |
-| **DT-02** | **Alta** | Desfase de zona horaria (`UTC` vs. hora local en semana ISO y $\Delta t$ tras 18:00 en `UTC-6`). | No (bug activo en `stable/`) | **`HU-013`** (`v1.1.1`) | `[ ]` |
-| **DT-03** | **Media-Alta** | `PUT /api/subjects` permite cambiar `tracking_mode` con sesiones y devuelve `applied_sessions_count=0`; filtros `study`/`#tag` inconsistentes en `analytics.py`. | No | **`HU-013`** (`v1.1.1`) | `[ ]` |
-| **DT-04** | **Alta** | Routers grandes (`sessions.py` 1,097 L, `analytics.py` 626 L, `topics.py` 458 L), duplicación en `seed.py`, acoplamiento cruzado, N+1 y falta de paginación. | Parcial (`HU-009` solo cubría routers) | **`HU-009`** *(adelantada a inicio de `v1.2`)* | `[ ]` |
+| **DT-01** | **Alta** | `delete_session` / `update_session` / fechas pasadas no recalculan DSR, `applied_topic_ids` ni secuencia/tope diario. | No (bloqueaba `HU-007`) | **`HU-013`** (`v1.1.1`) | `[x]` |
+| **DT-02** | **Alta** | Desfase de zona horaria (`UTC` vs. hora local en semana ISO y $\Delta t$ tras 18:00 en `UTC-6`). | No (bug activo en `stable/`) | **`HU-013`** (`v1.1.1`) | `[x]` |
+| **DT-03** | **Media-Alta** | `PUT /api/subjects` permite cambiar `tracking_mode` con sesiones y devuelve `applied_sessions_count=0`; filtros `study`/`#tag` inconsistentes en `analytics.py`. | No | **`HU-013`** (`v1.1.1`) | `[x]` |
+| **DT-04** | **Alta** | Routers grandes (`sessions.py` ~1,078 L, `analytics.py` ~648 L, `topics.py` ~451 L), duplicación en `seed.py`, acoplamiento cruzado, N+1 y falta de paginación. | Parcial (`HU-009` solo cubría routers) | **`HU-009`** *(adelantada a inicio de `v1.2`)* | `[ ]` |
 | **DT-05** | **Media-Alta** | Monolito `app.js` (2,406 L), lógica de dominio e insights duplicados en JS, `?v=1.1.0` hardcodeado y carrera en `runSessionPreview`. | No (`HU-009` era solo backend) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
 | **DT-06** | **Media** | Dependencia de CDNs en runtime (Tailwind Play, Chart.js, Google Fonts — falla offline) + 26 `!important` en `styles.css` y fuga `bg-sky-50`. | No (bloqueaba uso offline y temas de `HU-010`) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
-| **DT-07** | **Media** | Sin `ruff` ni `mypy` en CI y huecos de pruebas de regresión (DSR en borrado/edición, `tracking_mode`, timezone, `seed.py`). | Parcial (solo nota en doc de arquitectura) | **`HU-013`** (regresiones) + **`HU-009`** (`ruff`/`mypy`/seed) | `[ ]` |
-| **DT-08** | **Baja** | `README.md` desfasado respecto a `v1.1.0` y restos menores de `StudyTracker` (docstrings, `localStorage`, Docker). | Parcial (`HU-011` Capas 2 y 3) | **`HU-013`** (`README.md`) + **`HU-011`** (Capas 2 y 3) | `[ ]` |
+| **DT-07** | **Media** | Sin `ruff` ni `mypy` en CI y huecos de pruebas de regresión (DSR en borrado/edición, `tracking_mode`, timezone, `seed.py`). | Parcial (solo nota en doc de arquitectura) | **`HU-013`** (regresiones ✓) + **`HU-009`** (`ruff`/`mypy`/seed) | `[~]` |
+| **DT-08** | **Baja** | `README.md` desfasado respecto a `v1.1.0` y restos menores de `StudyTracker` (docstrings, `localStorage`, Docker). | Parcial (`HU-011` Capas 2 y 3) | **`HU-013`** (`README.md` ✓) + **`HU-011`** (Capas 2 y 3) | `[~]` |
 
 ---
 
