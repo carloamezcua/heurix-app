@@ -164,12 +164,18 @@
 
 ---
 
-### `[?]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA
+### `[x]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA (`v2.0.0` MVP)
 **Como** usuario,  
-**quiero** reevaluar la propuesta de gamificación de `docs/GUIA_DESARROLLO_V2.md` (cofres, logros, cosméticos),  
-**para** asegurar que incentive hábitos sostenibles tanto en estudio como en trabajo sin castigar el uso inteligente de agentes de IA ni fomentar sobretrabajo.
+**quiero** una capa de gamificación ética y economía RPG determinista (`v2.0` MVP: 2 divisas visibles sobre billetera SQL extensible a $N$ divisas, temas UI por tokens CSS, títulos, emblemas emoji, logros duales Estudio + Trabajo y *Modo Sobrio*),  
+**para** incentivar hábitos sostenibles tanto en estudio como en trabajo sin castigar el uso inteligente de agentes de IA ni fomentar sobretrabajo.
 
-- **Nota estructural:** Se apoya directamente en `HU-009` (servicios backend limpios para enganchar cofres/logros) y `HU-014` (tokens CSS sin `!important` para soportar temas visuales dinámicos).
+- **Implementado (`v2.0.0` en 4 Fases / PRs):**
+  - **Fase 1 — Motor puro, esquema `0005` y catálogo JSON:** `app/gamification.py` (curva continua anti-*farming* `0.4 🪙/min` hasta 4 h + integral logarítmica suave, piso `0`, ramas RPG Estudio/Trabajo, consistencia 14d/28d y evaluador de los 12 logros duales con guarda AST de *Honestidad Protegida*), 7 tablas aditivas en `0005_gamification_mvp` preparadas para `v2.1+` ($N$ divisas, `pity_counter`, `is_shiny`) y `data/gamification_catalog.json` con `code` estable (6 temas UI, 10 emblemas, 19 títulos, 12 logros).
+  - **Fase 2 — Servicio ACID, recálculo híbrido y API REST:** `app/services/gamification_service.py` (bootstrap idempotente independiente de `AUTO_SEED` con backfill automático de historial `v1.2.0`, ajuste diario de `🪙` con piso `0`, permanencia e idempotencia de logros/títulos/`💎`), sincronización en `session_service.py`, `weekly_days_goal` desde perfil en `analytics_service.py` y router `app/routers/gamification.py` (`/api/profile`, `/api/achievements`, `/api/shop`, `/api/inventory`, `/api/wallet/ledger`).
+  - **Fase 3 — 6 Temas CSS dinámicos y Chart.js:** `tokyo_night`, `nord_frost`, `gruvbox_amber`, `catppuccin_mocha`, `paper_daylight` (claro) y `obsidian_emerald` sin `!important` en `styles.css`, gestor `theme.js` con vista previa reversible y arranque anti-FOUC, y lectura de tokens dinámicos en `charts.js`.
+  - **Fase 4 — Pestaña `Perfil`, Header RPG y *Modo Sobrio*:** `app/static/js/gamification.js`, 4.ª pestaña `Perfil` (Ficha RPG dual, ritmo sostenible 14d/28d, logros filtrables, tienda/inventario unificados con vista previa de temas y ledger auditable), identidad + billetera en header y *off-ramp* `Modo Sobrio`.
+- **Evolución futura (documentada en Inbox):** curación narrativa de logros/títulos inspirados en personajes e hitos de ciencia y pensamiento (100 % *data-driven* en JSON), *Rested XP* (`v2.0.1`), `study_essence`/`work_essence`, cofres/gacha ético, avatares y *Solo Live-Ops* (`v2.1+`), más la HU independiente del Laboratorio Experimental.
+- **Referencia:** `docs/CONTEXTO_FUENTES_GAMIFICACION.md`.
 
 ---
 
@@ -208,7 +214,10 @@
 
 > Anota aquí cualquier molestia, bug, pregunta o idea rápida que surja al usar la app o leer el código. No hace falta ordenarla al momento; en cada revisión la promovemos a una HU o la descartamos.
 
-- *(Aún sin elementos nuevos — listo para capturar ideas conforme uses la app en vacaciones).*
+- **Dirección de gamificación `v2.1` (Avatar, accesorios y coleccionables > compra de temas):** Tras revisar la experiencia `v2.0` frente a las fuentes (*Sailer et al., 2017*; *Peters & Calvo, 2022*; *Mayrhofer et al., 2026*; *Thavamuni et al., 2025*), mover los temas básicos de UI hacia preferencia libre/muy accesible (ergonomía visual) y centrar la economía y recompensas de `v2.1` en **Avatar personalizable** (atuendos, sombreros, accesorios, acompañantes de escritorio, marcos), **Compendio coleccionable** y **cofres éticos offline** (*pity* corto $\le 10$, protección histórica de duplicados y variantes *Shiny*). El esquema `0005` ya soporta estas categorías y columnas sin migraciones destructivas.
+- **Curación narrativa de logros, títulos y emblemas (`HU-010`, post-MVP):** Renombrar los logros, títulos equipables y emblemas de `data/gamification_catalog.json` para que reflejen personajes e hitos destacables de la ciencia, el aprendizaje y el pensamiento en general (no cerrados a un solo campo). En `v2.0` MVP todos los ítems usarán un `code` técnico estable y se sincronizarán desde el JSON, de modo que el renombrado futuro será 100 % *data-driven* sin migraciones SQL ni pérdida de progreso.
+- **Divisas de Esencia (`study_essence` / `work_essence`, `v2.1+`):** Extender la billetera SQL extensible cuando el catálogo de recompensas/coleccionables crezca lo suficiente para sostener sumideros propios por rama.
+- **Rested XP (`v2.0.1`):** Evaluar tras 2–4 semanas de uso real de `v2.0` si un bono positivo ligero tras descanso mejora la experiencia sin complicar el recálculo inter-día.
 
 ---
 
@@ -224,3 +233,4 @@
 | 2026-12-11 | Integrar la auditoría de deuda técnica (`DT-01`–`DT-08`) por severidad: crear `HU-013` (`v1.1.1`), adelantar `HU-009` antes de `HU-007` y crear `HU-014` antes de `HU-008`. | Corregir de inmediato bugs de datos/zona horaria que afectan `stable/`, evitar duplicar por tercera vez la lógica de sesiones en `HU-007` y habilitar soporte offline + frontend modular antes de añadir nuevas vistas. |
 | 2026-12-11 | Posponer `HU-007` (importador CSV legado) y cerrar `v1.2.0` con `HU-008` enfocada en deuda cognitiva e intención de IA en modo Estudio. | No existe CSV histórico por migrar desde `study-tracker`; se priorizó entregar valor inmediato en Estudio sin penalizar XP (*Honestidad Protegida*) ni aumentar la fricción de captura (< 15 s). |
 | 2026-12-12 | Completar `HU-011` (Capas 2 y 3 seguras) y alinear toda la documentación a Heurix `v1.2.0`, archivando documentos `v1.0.0` en `docs/archivo/`. | Eliminar restos visibles, de infraestructura (`heurix_db`/`heurix_pgdata`), `localStorage` y CSS (`hx-*`) y contradicciones documentales, conservando la tabla SQL `study_sessions` para evitar migraciones destructivas innecesarias. |
+| 2026-12-12 | Cerrar diseño del MVP `HU-010` (`v2.0`) en 4 Fases/PRs: 2 divisas visibles (`🪙`/`💎`) sobre BD extensible, pestaña `Perfil` + info en header + *Modo Sobrio*, 6 temas CSS, 12 logros duales, curva continua anti-*farming* (4 h suave) y recálculo híbrido con backfill de `v1.2.0`. | Entregar valor determinista y 100 % ético cuanto antes sin frenarse por arte custom ni curación final de nombres, manteniendo el esquema listo para `v2.1+`. |

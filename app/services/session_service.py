@@ -41,6 +41,7 @@ from app.schemas import (
     AppliedTopicBrief,
     SessionActivity,
     SessionCreate,
+    SessionGamificationDeltaSchema,
     SessionPreviewRequest,
     SessionPreviewResponse,
     SessionResponse,
@@ -48,6 +49,7 @@ from app.schemas import (
     TagBrief,
 )
 from app.services.exceptions import NotFoundError, UnprocessableError
+from app.services.gamification_service import sync_gamification_for_dates
 from app.services.recalculation import (
     recalculate_affected_state,
     replay_topic_state_before,
@@ -330,7 +332,11 @@ def _apply_session_filters(
     return stmt
 
 
-def build_session_response(session: StudySession) -> SessionResponse:
+def build_session_response(
+    session: StudySession,
+    *,
+    gamification_delta: SessionGamificationDeltaSchema | None = None,
+) -> SessionResponse:
     """Construye la respuesta enriquecida de una sesión con materia, tema y transferencias."""
     applied_briefs = [
         AppliedTopicBrief(
@@ -434,6 +440,7 @@ def build_session_response(session: StudySession) -> SessionResponse:
         experimental_modules=dict(session.experimental_modules or {}),
         applied_topics=applied_briefs,
         tags=tag_briefs,
+        gamification_delta=gamification_delta,
         created_at=session.created_at,
     )
 
@@ -854,15 +861,21 @@ def create_session_record(
 
 
 def create_session(db: Session, payload: SessionCreate) -> SessionResponse:
-    """Registra una sesión en transacción ACID con recálculo cronológico."""
-    session, _ = create_session_record(db, payload, commit=True, recalculate=True)
+    """Registra una sesión en transacción ACID con recálculo cronológico y gamificación."""
+    session, _ = create_session_record(db, payload, commit=False, recalculate=True)
+    gamification_delta = sync_gamification_for_dates(
+        db,
+        affected_dates={payload.session_date},
+        commit=False,
+    )
+    db.commit()
     created = db.scalar(
         _session_query_with_relations()
         .where(StudySession.id == session.id)
         .execution_options(populate_existing=True)
     )
     assert created is not None
-    return build_session_response(created)
+    return build_session_response(created, gamification_delta=gamification_delta)
 
 
 def get_session(db: Session, session_id: int) -> SessionResponse:
@@ -1074,6 +1087,11 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         affected_dates={old_date, new_session_date},
         affected_topic_ids=affected_topic_ids,
     )
+    gamification_delta = sync_gamification_for_dates(
+        db,
+        affected_dates={old_date, new_session_date},
+        commit=False,
+    )
     db.commit()
 
     updated = db.scalar(
@@ -1082,7 +1100,7 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         .execution_options(populate_existing=True)
     )
     assert updated is not None
-    return build_session_response(updated)
+    return build_session_response(updated, gamification_delta=gamification_delta)
 
 
 def delete_session(db: Session, session_id: int) -> None:
@@ -1108,5 +1126,10 @@ def delete_session(db: Session, session_id: int) -> None:
         db,
         affected_dates=affected_dates,
         affected_topic_ids=affected_topic_ids,
+    )
+    sync_gamification_for_dates(
+        db,
+        affected_dates=affected_dates,
+        commit=False,
     )
     db.commit()

@@ -2,14 +2,15 @@
 
 Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo intelectual**: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), seguimiento adaptable por espacio (`Estudio: Materia → Tema` con modelo DSR de memoria y deuda cognitiva, y `Trabajo: Proyecto → Tarea / Hito` con foco profundo/fragmentado y drenaje de energía $\Delta E$), índice de agencia e IA (`Nivel 0–3`), motor de XP ético con **Honestidad Protegida** y visualizaciones basadas en Munzner.
 
-> **Versión actual (`main`):** **`v1.2.0`** — Modo Trabajo (`HU-005`), Etiquetas (`HU-006`), Alembic (`HU-004`), Lanzador Linux (`HU-012`), Estabilización DSR/Zona Horaria (`HU-013`), Servicios backend + `ruff`/`mypy` (`HU-009`), Frontend modular 100 % offline (`HU-014`), **Deuda Cognitiva e Intención de IA en Estudio (`HU-008`)** y consolidación de identidad **Heurix (`HU-011`)**.
+> **Versión actual (`dev`):** **`v2.0.0`** — **Gamificación Ética y Economía RPG (`HU-010` MVP)**: progresión RPG dual (Estudio + Trabajo), economía continua anti-*farming* (`🪙`/`💎` sobre billetera SQL extensible), **6 temas visuales dinámicos** (5 oscuros + *Papel Editorial* claro), emblemas, títulos, 12 logros duales, ritmo sostenible 14d/28d y *Modo Sobrio*; sobre la base `v1.2.0` (Modo Trabajo `HU-005`, Etiquetas `HU-006`, Alembic `HU-004`, Lanzador Linux `HU-012`, Estabilización DSR/TZ `HU-013`, Servicios + CI `HU-009`, Frontend offline `HU-014`, Deuda Cognitiva `HU-008` y Rebranding `HU-011`).
 >
 > **Documentación del proyecto:**
-> - **Tutorial completo de uso (`v1.2.0`):** [`docs/TUTORIAL_APP_WEB.md`](docs/TUTORIAL_APP_WEB.md)
+> - **Tutorial completo de uso:** [`docs/TUTORIAL_APP_WEB.md`](docs/TUTORIAL_APP_WEB.md)
 > - **Backlog y hoja de ruta viva:** [`docs/BACKLOG.md`](docs/BACKLOG.md)
 > - **Fundamento Científico — Estudio:** [`docs/CONTEXTO_FUENTES.md`](docs/CONTEXTO_FUENTES.md)
 > - **Fundamento Científico — Trabajo intelectual, Energía e IA:** [`docs/CONTEXTO_FUENTES_TRABAJO.md`](docs/CONTEXTO_FUENTES_TRABAJO.md)
-> - **Fase II (`v2.0.0` — Borrador de Gamificación Ética y Laboratorio):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
+> - **Fundamento y Diseño — Gamificación Ética (`HU-010` `v2.0.0`):** [`docs/CONTEXTO_FUENTES_GAMIFICACION.md`](docs/CONTEXTO_FUENTES_GAMIFICACION.md)
+> - **Referencia histórica (`v2.0` borrador inicial):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
 > - **Decisión de Rebranding (`Heurix` / `HX`):** [`docs/DECISION_REBRANDING.md`](docs/DECISION_REBRANDING.md)
 > - **Decisión de arquitectura:** [`docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`](docs/DECISION_ARQUITECTURA_Y_MIGRACION.md)
 > - **Archivo histórico (`v1.0.0` / propuestas ya implementadas):** [`docs/archivo/`](docs/archivo/)
@@ -62,10 +63,10 @@ flowchart LR
 ### Stack tecnológico
 
 - **Contenedores:** Docker y Docker Compose (healthchecks encadenados `db` → `app` y volumen persistente `heurix_pgdata`)
-- **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 6 tablas gestionado con **Alembic** + `JSONB` + `CHECK constraints` + índices)
+- **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 13 tablas gestionado con **Alembic** `0001`–`0005` + `JSONB` + `CHECK constraints` + índices)
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, `psycopg` v3, Pydantic v2, `zoneinfo`/`tzdata` (`APP_TIMEZONE`) y Uvicorn
-- **Frontend:** HTML5, Tailwind CSS precompilado offline (`tailwind.generated.css` + tokens Tokyo Night sin `!important`), JavaScript modular ES (`state.js`, `api.js`, `timer.js`, `charts.js`, `dashboard.js`, `sessions-view.js`, `catalog-view.js`, `modals.js`, `app.js`) y Chart.js 4.4.7 local (`vendor/`) — **cero dependencias de CDNs en runtime**
-- **Pruebas y CI:** `pytest`, `httpx`, `ruff`, `mypy` y GitHub Actions (65 pruebas: 46 unitarias de dominio/arquitectura + 19 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
+- **Frontend:** HTML5, Tailwind CSS precompilado offline (`tailwind.generated.css` + **6 temas dinámicos por tokens CSS** sin `!important`), JavaScript modular ES (`state.js`, `api.js`, `theme.js`, `gamification.js`, `timer.js`, `charts.js`, `dashboard.js`, `sessions-view.js`, `catalog-view.js`, `modals.js`, `app.js`) y Chart.js 4.4.7 local (`vendor/`) — **cero dependencias de CDNs en runtime**
+- **Pruebas y CI:** `pytest`, `httpx`, `ruff`, `mypy` y GitHub Actions (76 pruebas: dominio/arquitectura, motor de gamificación e integración aislada con `SAVEPOINT` en PostgreSQL + `alembic check`)
 
 ---
 
@@ -105,6 +106,7 @@ Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga 
 | **Etiquetas** | `GET/POST /api/tags`, `DELETE /api/tags/{id}` | Catálogo de etiquetas transversales `#tags` con normalización de slugs y conteo por frecuencia. |
 | **Preview y CSV** | `POST /api/sessions/preview`, `GET /api/sessions/export/csv` | Previsualización en vivo de Doble XP y descarga CSV UTF-8 con BOM para Excel. |
 | **Analítica** | `GET /api/analytics/summary` | KPIs globales + series adaptativas de Estudio y Trabajo (incluyendo Fragmentación y Saturación Diaria) filtrables por modo y `#tag`. |
+| **Perfil RPG y Tienda** | `GET/PUT /api/profile`, `GET /api/achievements`, `GET /api/shop`, `POST /api/shop/{code}/buy`, `POST /api/inventory/{code}/equip`, `GET /api/wallet/ledger` | Progresión RPG dual (Estudio + Trabajo), ritmo sostenible 14d/28d, *Modo Sobrio*, 12 logros duales, 6 temas CSS, emblemas, títulos y ledger auditable (`HU-010`). |
 
 ---
 

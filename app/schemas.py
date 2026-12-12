@@ -26,6 +26,14 @@ from app.domain import (
     WorkBlockType,
     normalize_tag_slug,
 )
+from app.gamification import (
+    AchievementBranch,
+    CosmeticCategory,
+    CurrencyCode,
+    ItemRarity,
+    LedgerSourceType,
+    UnlockSource,
+)
 
 SessionActivity = ActivityType | WorkActivityType
 HEX_COLOR_REGEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -460,6 +468,7 @@ class SessionResponse(BaseModel):
     experimental_modules: dict[str, Any]
     applied_topics: list[AppliedTopicBrief] = Field(default_factory=list)
     tags: list[TagBrief] = Field(default_factory=list)
+    gamification_delta: SessionGamificationDeltaSchema | None = None
     created_at: datetime
 
 
@@ -674,3 +683,152 @@ class AnalyticsSummaryResponse(BaseModel):
         default_factory=CognitiveDebtSummarySchema
     )
     insights: AnalyticsInsightsSchema = Field(default_factory=AnalyticsInsightsSchema)
+
+
+# ---------------------------------------------------------------------------
+# Gamificación Ética y Economía RPG (HU-010, v2.0)
+# ---------------------------------------------------------------------------
+
+
+class UnlockedAchievementBrief(BaseModel):
+    code: str
+    name: str
+    icon_emoji: str
+    reward_gems: int = 0
+    reward_title_name: str | None = None
+
+
+class SessionGamificationDeltaSchema(BaseModel):
+    coins_delta: int = 0
+    gems_delta: int = 0
+    newly_unlocked_achievements: list[UnlockedAchievementBrief] = Field(default_factory=list)
+
+
+class WalletBalanceSchema(BaseModel):
+    currency_code: str
+    balance: int
+    lifetime_earned: int
+
+
+class BranchProgressSchema(BaseModel):
+    mode: str
+    total_xp: int
+    total_minutes: int
+    session_count: int
+    level: int
+    current_level_xp: int
+    xp_for_next_level: int
+    xp_into_level: int
+    progress_pct: float
+
+
+class ConsistencyHeatmapDaySchema(BaseModel):
+    day: date
+    minutes: int
+    sessions_count: int
+    intensity: int
+
+
+class ConsistencyOverviewSchema(BaseModel):
+    weekly_days_goal: int
+    active_days_this_week: int
+    goal_met_this_week: bool
+    rolling_14d_active_days: int
+    rolling_14d_total_days: int
+    qualifying_iso_weeks_count: int
+    heatmap_28d: list[ConsistencyHeatmapDaySchema] = Field(default_factory=list)
+
+
+class EquippedCosmeticSchema(BaseModel):
+    code: str
+    name: str
+    category: CosmeticCategory
+    icon_emoji: str | None = None
+    payload_json: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProfileSummaryResponse(BaseModel):
+    display_name: str
+    weekly_days_goal: int
+    minimal_mode: bool
+    active_ui_theme_code: str
+    active_emblem_code: str
+    active_title_code: str | None = None
+    equipped_theme: EquippedCosmeticSchema | None = None
+    equipped_emblem: EquippedCosmeticSchema | None = None
+    equipped_title: EquippedCosmeticSchema | None = None
+    wallets: dict[str, WalletBalanceSchema] = Field(default_factory=dict)
+    coins_balance: int = 0
+    gems_balance: int = 0
+    global_progress: BranchProgressSchema
+    study_progress: BranchProgressSchema
+    work_progress: BranchProgressSchema
+    consistency: ConsistencyOverviewSchema
+    achievements_unlocked: int = 0
+    achievements_total: int = 0
+
+
+class ProfileUpdateRequest(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=80)
+    weekly_days_goal: int | None = Field(default=None, ge=1, le=7)
+    minimal_mode: bool | None = None
+
+    @field_validator("display_name")
+    @classmethod
+    def validate_display_name(cls, value: str | None) -> str | None:
+        return _validate_non_empty_name(value) if value is not None else None
+
+
+class AchievementItemResponse(BaseModel):
+    code: str
+    name: str
+    description: str
+    branch: AchievementBranch
+    icon_emoji: str
+    current_value: int
+    target_value: int
+    unit_label: str
+    progress_pct: float
+    unlocked: bool
+    unlocked_at: datetime | None = None
+    reward_gems: int = 0
+    reward_coins: int = 0
+    reward_title_code: str | None = None
+    reward_title_name: str | None = None
+
+
+class ShopItemResponse(BaseModel):
+    code: str
+    name: str
+    description: str
+    category: CosmeticCategory
+    rarity: ItemRarity
+    currency_code: CurrencyCode | None = None
+    price: int | None = None
+    unlock_source: UnlockSource
+    icon_emoji: str | None = None
+    payload_json: dict[str, Any] = Field(default_factory=dict)
+    owned: bool = False
+    equipped: bool = False
+    is_shiny: bool = False
+    can_afford: bool = False
+
+
+class ShopCatalogResponse(BaseModel):
+    coins_balance: int
+    gems_balance: int
+    items: list[ShopItemResponse] = Field(default_factory=list)
+
+
+class WalletLedgerEntryResponse(BaseModel):
+    id: int
+    currency_code: str
+    delta: int
+    balance_after: int
+    source_type: LedgerSourceType
+    reference_key: str
+    metadata_json: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime
+
+
+SessionResponse.model_rebuild()

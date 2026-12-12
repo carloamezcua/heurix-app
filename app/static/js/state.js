@@ -106,6 +106,15 @@ export const state = {
     sessions: [],
     tags: [],
     analytics: null,
+    profile: null,
+    achievements: [],
+    shop: null,
+    walletLedger: [],
+    profileUi: {
+        achievementBranch: "all", // "all" | "study" | "work" | "rare"
+        shopCategory: "ui_theme", // "ui_theme" | "emoji_badge" | "title"
+        shopOwnedOnly: false,
+    },
     filters: {
         tracking_mode: "",
         context: "",

@@ -16,8 +16,8 @@ from sqlalchemy.orm import Session
 from app.config import APP_NAME, APP_VERSION
 from app.database import get_db
 from app.migrations import run_migrations
-from app.routers import analytics, sessions, subjects, tags, topics
-from app.seed import seed_initial_data
+from app.routers import analytics, gamification, sessions, subjects, tags, topics
+from app.seed import bootstrap_gamification, seed_initial_data
 from app.services.exceptions import ServiceError
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -28,6 +28,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Ejecuta migraciones Alembic y carga datos iniciales idempotentes al arrancar."""
     run_migrations()
     seed_initial_data()
+    bootstrap_gamification()
     yield
 
 
@@ -57,6 +58,7 @@ app.include_router(topics.router)
 app.include_router(sessions.router)
 app.include_router(tags.router)
 app.include_router(analytics.router)
+app.include_router(gamification.router)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 

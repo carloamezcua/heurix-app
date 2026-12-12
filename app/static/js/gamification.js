@@ -1,0 +1,479 @@
+/**
+ * Pestaña Perfil RPG, Logros Duales, Tienda/Inventario unificados y Modo Sobrio (HU-010).
+ */
+
+import { api } from "./api.js";
+import { renderHeaderGamification } from "./dashboard.js";
+import { escapeHtml, showToast, state } from "./state.js";
+import {
+    applyTheme,
+    getPreviewThemeCode,
+    isPreviewingTheme,
+    previewTheme,
+    restoreActiveTheme,
+} from "./theme.js";
+
+const RARITY_STYLES = {
+    comun: { label: "Común", cls: "bg-gray-100 text-gray-600 border-gray-200" },
+    raro: { label: "Raro", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+    epico: { label: "Épico", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+    legendario: { label: "Legendario", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+};
+
+const BRANCH_META = {
+    study: { label: "Estudio", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+    work: { label: "Trabajo", cls: "hx-badge-work" },
+    rare: { label: "Hito Raro", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+};
+
+const LEDGER_SOURCE_LABELS = {
+    session_daily: "Sesiones del día",
+    achievement: "Logro desbloqueado",
+    weekly_goal: "Meta semanal flexible",
+    level_milestone: "Hito de nivel global",
+    shop_purchase: "Compra en tienda",
+    adjustment: "Ajuste manual",
+};
+
+function formatHoursFromMinutes(minutes) {
+    return `${(Number(minutes || 0) / 60).toFixed(1)} h`;
+}
+
+function renderThemePreviewBanner() {
+    const banner = document.getElementById("theme-preview-banner");
+    const label = document.getElementById("theme-preview-name");
+    if (!banner) return;
+
+    if (!isPreviewingTheme()) {
+        banner.classList.add("hidden");
+        return;
+    }
+
+    const previewCode = getPreviewThemeCode();
+    const match = state.shop?.items?.find((it) => it.code === previewCode);
+    if (label) {
+        label.textContent = match ? match.name : previewCode;
+    }
+    banner.classList.remove("hidden");
+}
+
+function renderBranchCard(branch, accentClass, titleLabel, emoji) {
+    const pct = Math.min(100, Math.max(0, Number(branch?.progress_pct || 0)));
+    return `
+        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-sm leading-none">${emoji}</span>
+                    <span class="text-xs font-semibold text-gray-900">${escapeHtml(titleLabel)}</span>
+                </div>
+                <span class="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-md border ${accentClass}">
+                    Nv. ${branch?.level ?? 1}
+                </span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-gray-200 overflow-hidden">
+                <div class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-gray-500 font-mono-num">
+                <span>${branch?.total_xp ?? 0} XP (${Math.round(pct)}%)</span>
+                <span>${formatHoursFromMinutes(branch?.total_minutes)} · ${branch?.session_count ?? 0} ses.</span>
+            </div>
+        </div>
+    `;
+}
+
+function renderProfileIdentityAndRhythm() {
+    const profile = state.profile;
+    if (!profile) return;
+
+    const emblemEl = document.getElementById("profile-emblem-large");
+    const nameHeadingEl = document.getElementById("profile-display-name-heading");
+    const titleBadgeEl = document.getElementById("profile-active-title-badge");
+    const levelPillEl = document.getElementById("profile-global-level-pill");
+    const xpMetaEl = document.getElementById("profile-global-xp-meta");
+    const xpBarEl = document.getElementById("profile-global-xp-bar");
+    const coinsEl = document.getElementById("profile-wallet-coins");
+    const gemsEl = document.getElementById("profile-wallet-gems");
+    const branchesEl = document.getElementById("profile-branches-grid");
+
+    const gp = profile.global_progress;
+    if (emblemEl) emblemEl.textContent = profile.equipped_emblem?.icon_emoji || "🧠";
+    if (nameHeadingEl) nameHeadingEl.textContent = profile.display_name || "Explorador";
+    if (titleBadgeEl) titleBadgeEl.textContent = profile.equipped_title?.name || "Aprendiz Curioso";
+    if (levelPillEl) levelPillEl.textContent = `Nv. ${gp.level}`;
+    if (xpMetaEl) {
+        xpMetaEl.textContent = `${gp.xp_into_level} / ${gp.xp_for_next_level} XP (${Math.round(gp.progress_pct)}%) · Total ${gp.total_xp} XP`;
+    }
+    if (xpBarEl) xpBarEl.style.width = `${Math.min(100, gp.progress_pct)}%`;
+    if (coinsEl) coinsEl.textContent = String(profile.coins_balance ?? 0);
+    if (gemsEl) gemsEl.textContent = String(profile.gems_balance ?? 0);
+
+    if (branchesEl) {
+        branchesEl.innerHTML = [
+            renderBranchCard(
+                profile.study_progress,
+                "bg-indigo-50 text-indigo-700 border-indigo-200",
+                "Rama Estudio",
+                "📘",
+            ),
+            renderBranchCard(
+                profile.work_progress,
+                "hx-badge-work",
+                "Rama Trabajo",
+                "⚙️",
+            ),
+        ].join("");
+    }
+
+    // Sincronizar formulario de preferencias
+    const inputName = document.getElementById("profile-input-name");
+    const selectGoal = document.getElementById("profile-select-weekly-goal");
+    const toggleMinimal = document.getElementById("profile-minimal-mode");
+    if (inputName && document.activeElement !== inputName) {
+        inputName.value = profile.display_name || "Explorador";
+    }
+    if (selectGoal) selectGoal.value = String(profile.weekly_days_goal || 4);
+    if (toggleMinimal) toggleMinimal.checked = Boolean(profile.minimal_mode);
+
+    // Ritmo sostenible (semana actual, ventana 14d, heatmap 28d)
+    const c = profile.consistency;
+    const weekEl = document.getElementById("profile-rhythm-week");
+    const rollEl = document.getElementById("profile-rhythm-14d");
+    const weeksEl = document.getElementById("profile-rhythm-weeks");
+    const heatmapEl = document.getElementById("profile-consistency-heatmap");
+
+    if (weekEl) weekEl.textContent = `${c.active_days_this_week} / ${c.weekly_days_goal} d`;
+    if (rollEl) rollEl.textContent = `${c.rolling_14d_active_days} / ${c.rolling_14d_total_days} d`;
+    if (weeksEl) weeksEl.textContent = String(c.qualifying_iso_weeks_count);
+
+    if (heatmapEl) {
+        heatmapEl.innerHTML = (c.heatmap_28d || [])
+            .map((cell) => {
+                const dayNum = String(cell.day).slice(8, 10);
+                const titleText = `${cell.day}: ${cell.minutes} min (${cell.sessions_count} ses.)`;
+                return `<div class="hx-cal-cell hx-cal-l${cell.intensity} font-mono-num" title="${escapeHtml(titleText)}">${dayNum}</div>`;
+            })
+            .join("");
+    }
+}
+
+function renderAchievementsSection() {
+    const grid = document.getElementById("achievements-grid");
+    const counter = document.getElementById("achievements-counter-badge");
+    if (!grid) return;
+
+    const all = state.achievements || [];
+    const unlockedCount = all.filter((a) => a.unlocked).length;
+    if (counter) counter.textContent = `${unlockedCount} / ${all.length} desbloqueados`;
+
+    document.querySelectorAll("#achievements-branch-filters [data-ach-branch]").forEach((btn) => {
+        const active = btn.dataset.achBranch === state.profileUi.achievementBranch;
+        btn.className = active
+            ? "px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition"
+            : "px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition";
+    });
+
+    const filtered =
+        state.profileUi.achievementBranch === "all"
+            ? all
+            : all.filter((a) => a.branch === state.profileUi.achievementBranch);
+
+    if (filtered.length === 0) {
+        grid.innerHTML =
+            '<div class="col-span-full py-6 text-center text-xs text-gray-400">Sin logros en esta categoría.</div>';
+        return;
+    }
+
+    grid.innerHTML = filtered
+        .map((ach) => {
+            const branchInfo = BRANCH_META[ach.branch] || BRANCH_META.study;
+            const pct = Math.min(100, Math.max(0, Number(ach.progress_pct || 0)));
+            const cardBorder = ach.unlocked ? "border-emerald-300" : "border-gray-200";
+            const statusPill = ach.unlocked
+                ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Desbloqueado</span>'
+                : `<span class="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 border border-gray-200">${Math.round(pct)}%</span>`;
+
+            return `
+                <article class="p-3 rounded-lg bg-gray-50 border ${cardBorder} flex flex-col justify-between gap-2.5">
+                    <div class="space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-lg leading-none shrink-0">${escapeHtml(ach.icon_emoji)}</span>
+                                <div class="min-w-0">
+                                    <h4 class="text-xs font-semibold text-gray-900 truncate">${escapeHtml(ach.name)}</h4>
+                                    <span class="inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded border ${branchInfo.cls}">${branchInfo.label}</span>
+                                </div>
+                            </div>
+                            ${statusPill}
+                        </div>
+                        <p class="text-[11px] text-gray-600 leading-relaxed">${escapeHtml(ach.description)}</p>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="h-1.5 w-full rounded-full bg-gray-200 overflow-hidden">
+                            <div class="h-full ${ach.unlocked ? "bg-emerald-500" : "bg-indigo-600"} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                            <span class="font-mono-num text-gray-500">${ach.current_value} / ${ach.target_value} ${escapeHtml(ach.unit_label)}</span>
+                            <span class="font-mono-num text-gray-700 font-medium">
+                                ${ach.reward_gems > 0 ? `+${ach.reward_gems} 💎` : ""}${ach.reward_title_name ? ` · Título` : ""}
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        })
+        .join("");
+}
+
+function renderShopAndInventorySection() {
+    const grid = document.getElementById("shop-grid");
+    const walletSummary = document.getElementById("shop-wallet-summary");
+    if (!grid) return;
+
+    const shop = state.shop;
+    if (!shop) {
+        grid.innerHTML =
+            '<div class="col-span-full py-6 text-center text-xs text-gray-400">Cargando catálogo...</div>';
+        return;
+    }
+
+    if (walletSummary) {
+        walletSummary.textContent = `🪙 ${shop.coins_balance} · 💎 ${shop.gems_balance}`;
+    }
+
+    document.querySelectorAll("#shop-category-tabs [data-shop-cat]").forEach((btn) => {
+        const active = btn.dataset.shopCat === state.profileUi.shopCategory;
+        btn.className = active
+            ? "px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition"
+            : "px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition";
+    });
+
+    const ownedToggle = document.getElementById("shop-owned-only");
+    if (ownedToggle) ownedToggle.checked = Boolean(state.profileUi.shopOwnedOnly);
+
+    const items = (shop.items || []).filter((item) => {
+        if (item.category !== state.profileUi.shopCategory) return false;
+        if (state.profileUi.shopOwnedOnly && !item.owned) return false;
+        return true;
+    });
+
+    if (items.length === 0) {
+        grid.innerHTML =
+            '<div class="col-span-full py-6 text-center text-xs text-gray-400">No hay elementos que coincidan con este filtro.</div>';
+        return;
+    }
+
+    const previewingCode = isPreviewingTheme() ? getPreviewThemeCode() : null;
+
+    grid.innerHTML = items
+        .map((item) => {
+            const rarity = RARITY_STYLES[item.rarity] || RARITY_STYLES.comun;
+            const isTheme = item.category === "ui_theme";
+            const swatches = Array.isArray(item.payload_json?.swatches)
+                ? item.payload_json.swatches
+                : [];
+            const modeTag =
+                isTheme && item.payload_json?.mode
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">${item.payload_json.mode === "light" ? "Claro" : "Oscuro"}</span>`
+                    : "";
+
+            const swatchRow =
+                swatches.length > 0
+                    ? `<div class="flex items-center gap-1.5 pt-1">${swatches
+                          .map(
+                              (hex) =>
+                                  `<span class="hx-swatch-dot" style="background-color: ${escapeHtml(hex)}" title="${escapeHtml(hex)}"></span>`,
+                          )
+                          .join("")}</div>`
+                    : "";
+
+            let primaryAction = "";
+            if (item.equipped) {
+                primaryAction =
+                    '<span class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Equipado</span>';
+            } else if (item.owned) {
+                primaryAction = `<button type="button" data-equip-item="${escapeHtml(item.code)}" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">Equipar</button>`;
+            } else if (item.unlock_source === "achievement") {
+                primaryAction =
+                    '<span class="px-2 py-1 rounded-md text-[11px] font-medium bg-gray-100 text-gray-500 border border-gray-200">Exclusivo por logro</span>';
+            } else {
+                const icon = item.currency_code === "gems" ? "💎" : "🪙";
+                const disabledCls = item.can_afford
+                    ? "bg-indigo-600 text-white hover:bg-indigo-700"
+                    : "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed";
+                primaryAction = `<button type="button" data-buy-item="${escapeHtml(item.code)}" ${item.can_afford ? "" : "disabled"} class="px-2.5 py-1 rounded-md text-[11px] font-medium transition ${disabledCls}">Comprar · ${item.price} ${icon}</button>`;
+            }
+
+            const previewBtn = isTheme
+                ? `<button type="button" data-preview-theme="${escapeHtml(item.code)}" class="px-2 py-1 rounded-md text-[11px] font-medium hx-btn-ghost">${previewingCode === item.code ? "Probando..." : "Probar"}</button>`
+                : "";
+
+            return `
+                <article class="p-3 rounded-lg bg-gray-50 border ${item.equipped ? "border-emerald-300" : "border-gray-200"} flex flex-col justify-between gap-2.5">
+                    <div class="space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-lg leading-none shrink-0">${escapeHtml(item.icon_emoji || "✨")}</span>
+                                <h4 class="text-xs font-semibold text-gray-900 truncate">${escapeHtml(item.name)}</h4>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${modeTag}
+                                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded border ${rarity.cls}">${rarity.label}</span>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-gray-600 leading-relaxed">${escapeHtml(item.description)}</p>
+                        ${swatchRow}
+                    </div>
+                    <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-gray-200">
+                        ${previewBtn}
+                        ${primaryAction}
+                    </div>
+                </article>
+            `;
+        })
+        .join("");
+}
+
+function renderWalletLedgerSection() {
+    const tbody = document.getElementById("wallet-ledger-body");
+    if (!tbody) return;
+    const rows = state.walletLedger || [];
+    if (rows.length === 0) {
+        tbody.innerHTML =
+            '<tr><td colspan="4" class="py-4 text-center text-xs text-gray-400">Sin movimientos registrados todavía.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows
+        .map((row) => {
+            const icon = row.currency_code === "gems" ? "💎" : "🪙";
+            const sign = row.delta > 0 ? "+" : "";
+            const deltaCls = row.delta > 0 ? "text-emerald-700" : "text-rose-600";
+            const label = LEDGER_SOURCE_LABELS[row.source_type] || row.source_type;
+            return `
+                <tr>
+                    <td class="py-1.5 px-2.5 text-gray-700">${escapeHtml(label)}</td>
+                    <td class="py-1.5 px-2.5 font-mono-num text-gray-500">${escapeHtml(row.reference_key)}</td>
+                    <td class="py-1.5 px-2.5 font-mono-num font-semibold text-right ${deltaCls}">${sign}${row.delta} ${icon}</td>
+                    <td class="py-1.5 px-2.5 font-mono-num text-right text-gray-600">${row.balance_after} ${icon}</td>
+                </tr>
+            `;
+        })
+        .join("");
+}
+
+export function renderProfileView() {
+    renderThemePreviewBanner();
+    renderProfileIdentityAndRhythm();
+    renderAchievementsSection();
+    renderShopAndInventorySection();
+    renderWalletLedgerSection();
+}
+
+export function bindGamificationEvents({ onReloadAll }) {
+    document.getElementById("btn-restore-theme-preview")?.addEventListener("click", () => {
+        restoreActiveTheme();
+        renderProfileView();
+    });
+
+    document.getElementById("form-profile-prefs")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const displayName = document.getElementById("profile-input-name")?.value.trim();
+        const weeklyDaysGoal = Number(document.getElementById("profile-select-weekly-goal")?.value || 4);
+        const minimalMode = Boolean(document.getElementById("profile-minimal-mode")?.checked);
+        try {
+            state.profile = await api.updateProfile({
+                display_name: displayName || "Explorador",
+                weekly_days_goal: weeklyDaysGoal,
+                minimal_mode: minimalMode,
+            });
+            renderHeaderGamification();
+            showToast("Preferencias de perfil guardadas.", "success");
+            await onReloadAll();
+        } catch (err) {
+            showToast(err.message || "No se pudo actualizar el perfil.", "error");
+        }
+    });
+
+    document.getElementById("profile-minimal-mode")?.addEventListener("change", async (e) => {
+        const minimalMode = Boolean(e.target.checked);
+        try {
+            state.profile = await api.updateProfile({ minimal_mode: minimalMode });
+            renderHeaderGamification();
+            showToast(
+                minimalMode
+                    ? "Modo Sobrio activado (progreso sigue registrándose en segundo plano)."
+                    : "Modo Sobrio desactivado.",
+                "info",
+            );
+        } catch (err) {
+            e.target.checked = !minimalMode;
+            showToast(err.message || "No se pudo cambiar Modo Sobrio.", "error");
+        }
+    });
+
+    document.getElementById("achievements-branch-filters")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ach-branch]");
+        if (!btn) return;
+        state.profileUi.achievementBranch = btn.dataset.achBranch;
+        renderAchievementsSection();
+    });
+
+    document.getElementById("shop-category-tabs")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-shop-cat]");
+        if (!btn) return;
+        state.profileUi.shopCategory = btn.dataset.shopCat;
+        renderShopAndInventorySection();
+    });
+
+    document.getElementById("shop-owned-only")?.addEventListener("change", (e) => {
+        state.profileUi.shopOwnedOnly = Boolean(e.target.checked);
+        renderShopAndInventorySection();
+    });
+
+    document.getElementById("shop-grid")?.addEventListener("click", async (e) => {
+        const previewBtn = e.target.closest("[data-preview-theme]");
+        if (previewBtn) {
+            previewTheme(previewBtn.dataset.previewTheme);
+            renderProfileView();
+            return;
+        }
+
+        const buyBtn = e.target.closest("[data-buy-item]");
+        if (buyBtn) {
+            const code = buyBtn.dataset.buyItem;
+            try {
+                state.shop = await api.buyCosmetic(code);
+                const [profile, ledger] = await Promise.all([
+                    api.getProfile(),
+                    api.listWalletLedger(),
+                ]);
+                state.profile = profile;
+                state.walletLedger = ledger;
+                renderHeaderGamification();
+                renderProfileView();
+                showToast("Cosmético desbloqueado y añadido a tu inventario.", "success");
+            } catch (err) {
+                showToast(err.message || "No se pudo completar la compra.", "error");
+            }
+            return;
+        }
+
+        const equipBtn = e.target.closest("[data-equip-item]");
+        if (equipBtn) {
+            const code = equipBtn.dataset.equipItem;
+            try {
+                state.profile = await api.equipCosmetic(code);
+                state.shop = await api.listShop();
+                applyTheme(state.profile.active_ui_theme_code, {
+                    persistCache: true,
+                    commit: true,
+                });
+                renderHeaderGamification();
+                renderProfileView();
+                showToast("Cosmético equipado.", "success");
+            } catch (err) {
+                showToast(err.message || "No se pudo equipar el cosmético.", "error");
+            }
+        }
+    });
+}

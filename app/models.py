@@ -6,6 +6,8 @@ Tablas normalizadas gestionadas con Alembic:
 - study_sessions (sesiones de Estudio y Trabajo con JSONB y dimensiones cognitivas)
 - session_applied_topics (puente N:M para Transferencia Aplicada)
 - tags y session_tags (etiquetas transversales `#tags`)
+- user_profile, wallet_balances, currency_ledger, cosmetic_items,
+  user_inventory, achievements, user_achievements (gamificación ética HU-010)
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -371,3 +374,337 @@ class SessionTag(Base):
 
     session: Mapped[StudySession] = relationship(back_populates="session_tags")
     tag: Mapped[Tag] = relationship(back_populates="session_links")
+
+
+# ---------------------------------------------------------------------------
+# Capa aditiva de Gamificación Ética y Economía RPG (HU-010, v2.0+)
+# ---------------------------------------------------------------------------
+
+
+class UserProfile(Base):
+    __tablename__ = "user_profile"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_user_profile_singleton"),
+        CheckConstraint(
+            "weekly_days_goal >= 1 AND weekly_days_goal <= 7",
+            name="ck_user_profile_weekly_days_goal",
+        ),
+        CheckConstraint("pity_counter >= 0", name="ck_user_profile_pity_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    display_name: Mapped[str] = mapped_column(
+        String(80),
+        nullable=False,
+        default="Explorador",
+        server_default=text("'Explorador'"),
+    )
+    active_title_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    active_ui_theme_code: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="tokyo_night",
+        server_default=text("'tokyo_night'"),
+    )
+    active_emblem_code: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="emblem_brain",
+        server_default=text("'emblem_brain'"),
+    )
+    weekly_days_goal: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=4,
+        server_default=text("4"),
+    )
+    minimal_mode: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+    pity_counter: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    history_synced_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class WalletBalance(Base):
+    __tablename__ = "wallet_balances"
+    __table_args__ = (
+        CheckConstraint("balance >= 0", name="ck_wallet_balances_balance_nonneg"),
+        CheckConstraint("lifetime_earned >= 0", name="ck_wallet_balances_lifetime_nonneg"),
+    )
+
+    currency_code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    balance: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    lifetime_earned: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    ledger_entries: Mapped[list[CurrencyLedger]] = relationship(
+        back_populates="wallet",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class CurrencyLedger(Base):
+    __tablename__ = "currency_ledger"
+    __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_currency_ledger_idempotency_key"),
+        CheckConstraint("delta <> 0", name="ck_currency_ledger_delta_nonzero"),
+        CheckConstraint("balance_after >= 0", name="ck_currency_ledger_balance_after_nonneg"),
+        CheckConstraint(
+            "source_type IN ('session_daily', 'achievement', 'weekly_goal', "
+            "'level_milestone', 'shop_purchase', 'adjustment')",
+            name="ck_currency_ledger_source_type",
+        ),
+        Index("ix_currency_ledger_source_ref", "currency_code", "source_type", "reference_key"),
+        Index("ix_currency_ledger_created_at", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    currency_code: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("wallet_balances.currency_code", ondelete="CASCADE"),
+        nullable=False,
+    )
+    delta: Mapped[int] = mapped_column(Integer, nullable=False)
+    balance_after: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    reference_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=text("'{}'::jsonb"),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    wallet: Mapped[WalletBalance] = relationship(back_populates="ledger_entries")
+
+
+class CosmeticItem(Base):
+    __tablename__ = "cosmetic_items"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_cosmetic_items_code"),
+        CheckConstraint(
+            "category IN ('ui_theme', 'title', 'emoji_badge', 'chart_palette', "
+            "'pomodoro_sound', 'hat', 'outfit', 'accessory', 'desk_pet', 'frame')",
+            name="ck_cosmetic_items_category",
+        ),
+        CheckConstraint(
+            "rarity IN ('comun', 'raro', 'epico', 'legendario')",
+            name="ck_cosmetic_items_rarity",
+        ),
+        CheckConstraint(
+            "unlock_source IN ('default', 'shop', 'achievement', 'chest_v21')",
+            name="ck_cosmetic_items_unlock_source",
+        ),
+        CheckConstraint("price IS NULL OR price >= 0", name="ck_cosmetic_items_price_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    rarity: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="comun",
+        server_default=text("'comun'"),
+    )
+    currency_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    price: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    unlock_source: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="shop",
+        server_default=text("'shop'"),
+    )
+    icon_emoji: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=text("'{}'::jsonb"),
+    )
+    sort_order: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
+
+    inventory_entries: Mapped[list[UserInventory]] = relationship(
+        back_populates="item",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class UserInventory(Base):
+    __tablename__ = "user_inventory"
+    __table_args__ = (
+        UniqueConstraint("item_id", "is_shiny", name="uq_user_inventory_item_shiny"),
+        CheckConstraint("quantity >= 1", name="ck_user_inventory_quantity_pos"),
+        CheckConstraint(
+            "acquired_via IN ('default', 'shop', 'achievement', 'chest_v21')",
+            name="ck_user_inventory_acquired_via",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("cosmetic_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    is_shiny: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+    is_equipped: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+    quantity: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=1,
+        server_default=text("1"),
+    )
+    acquired_via: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="shop",
+        server_default=text("'shop'"),
+    )
+    acquired_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    item: Mapped[CosmeticItem] = relationship(back_populates="inventory_entries")
+
+
+class Achievement(Base):
+    __tablename__ = "achievements"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_achievements_code"),
+        CheckConstraint(
+            "branch IN ('study', 'work', 'rare')",
+            name="ck_achievements_branch",
+        ),
+        CheckConstraint("target_value > 0", name="ck_achievements_target_pos"),
+        CheckConstraint("reward_gems >= 0", name="ck_achievements_reward_gems_nonneg"),
+        CheckConstraint("reward_coins >= 0", name="ck_achievements_reward_coins_nonneg"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    branch: Mapped[str] = mapped_column(String(20), nullable=False)
+    icon_emoji: Mapped[str] = mapped_column(String(16), nullable=False)
+    target_value: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_label: Mapped[str] = mapped_column(String(40), nullable=False)
+    reward_gems: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    reward_coins: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    reward_title_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    sort_order: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
+
+    user_unlock: Mapped[UserAchievement | None] = relationship(
+        back_populates="achievement",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+    )
+
+
+class UserAchievement(Base):
+    __tablename__ = "user_achievements"
+
+    achievement_id: Mapped[int] = mapped_column(
+        ForeignKey("achievements.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    unlocked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    evidence_snapshot: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=text("'{}'::jsonb"),
+    )
+
+    achievement: Mapped[Achievement] = relationship(back_populates="user_unlock")
