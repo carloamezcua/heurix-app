@@ -922,7 +922,7 @@ def test_tags_crud_normalization_session_filtering_and_work_analytics_series(
 
 
 def test_branding_favicon_and_header_icon_assets(client: TestClient) -> None:
-    """Verifica que el favicon y el icono oficial HX estén servidos correctamente."""
+    """Verifica que el favicon, icono HX, CSS hx-* y cliente estén libres de marca legada."""
     fav = client.get("/favicon.ico")
     assert fav.status_code == 200
     assert fav.headers["content-type"].startswith("image/png")
@@ -932,15 +932,27 @@ def test_branding_favicon_and_header_icon_assets(client: TestClient) -> None:
     assert icon.status_code == 200
     assert icon.headers["content-type"].startswith("image/png")
 
+    legacy_brand = "study" + "tracker"
+
     home = client.get("/")
     assert home.status_code == 200
     assert "/static/img/heurix-favicon.png" in home.text
     assert "/static/img/heurix-icon.png" in home.text
+    assert "hx-card" in home.text
+    assert "st-card" not in home.text
+    assert legacy_brand not in home.text.lower()
+
+    styles = client.get("/static/css/styles.css")
+    assert styles.status_code == 200
+    assert ".hx-card" in styles.text
+    assert ".st-card" not in styles.text
+    assert legacy_brand not in styles.text.lower()
 
     timer_js = client.get("/static/js/timer.js")
     assert timer_js.status_code == 200
     assert "Heurix — Espejo Analítico" in timer_js.text
-    assert "— StudyTracker" not in timer_js.text
+    assert "heurix_active_timer_v1" in timer_js.text
+    assert legacy_brand not in timer_js.text.lower()
 
 
 # ---------------------------------------------------------------------------

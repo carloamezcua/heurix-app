@@ -1,10 +1,11 @@
-"""Modelos ORM relacionales de 3 niveles para StudyTracker (PostgreSQL 16).
+"""Modelos ORM relacionales para Heurix (PostgreSQL 16).
 
-Implementa las 4 tablas normalizadas del núcleo v1.0.0:
-- subjects
-- topics (con auto-referencia parent_topic_id y columnas DSR)
-- study_sessions (con JSONB para activities y experimental_modules)
+Tablas normalizadas gestionadas con Alembic:
+- subjects (espacios en modo `study` o `work`)
+- topics (temas/hitos con auto-referencia `parent_topic_id` y columnas DSR)
+- study_sessions (sesiones de Estudio y Trabajo con JSONB y dimensiones cognitivas)
 - session_applied_topics (puente N:M para Transferencia Aplicada)
+- tags y session_tags (etiquetas transversales `#tags`)
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 /**
- * Motor Dual de Tiempo de StudyTracker:
+ * Motor Dual de Tiempo de Heurix:
  * - Pomodoro (25 min) con transición sin fricción a Flow (pomodoro_to_flow)
  * - Cronómetro Libre (free_stopwatch)
  * - Persistencia en localStorage (resistente a recargas F5)
@@ -9,7 +9,7 @@
 const POMODORO_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
 const APP_BRAND_NAME = "Heurix";
-const TIMER_STORAGE_KEY = "studytracker_active_timer_v1";
+const TIMER_STORAGE_KEY = "heurix_active_timer_v1";
 const DEFAULT_DOC_TITLE = "Heurix — Espejo Analítico para Estudio y Trabajo Intelectual";
 const MAX_RESTORE_GAP_SECONDS = 8 * 3600;
 
