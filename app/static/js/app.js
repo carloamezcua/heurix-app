@@ -12,6 +12,7 @@ import {
     renderHeaderAndKpis,
     syncModeFilterButtons,
 } from "./dashboard.js";
+import { bindGamificationEvents, renderProfileView } from "./gamification.js";
 import {
     bindModalEvents,
     openMergeModal,
@@ -28,6 +29,7 @@ import {
     showToast,
     state,
 } from "./state.js";
+import { applyTheme, initCachedTheme, isPreviewingTheme } from "./theme.js";
 import { DualStudyTimer } from "./timer.js";
 
 let timer = null;
@@ -42,18 +44,31 @@ function handleQuickReviewTopic(topicMeta) {
 
 async function loadAllData() {
     try {
-        const [subjects, topics, tags, analytics, sessions] = await Promise.all([
-            api.listSubjects(),
-            api.listTopics(),
-            api.listTags(),
-            api.getAnalyticsSummary(activeAnalyticsFilters()),
-            api.listSessions(activeSessionFilters()),
-        ]);
+        const [subjects, topics, tags, analytics, sessions, profile, achievements, shop, walletLedger] =
+            await Promise.all([
+                api.listSubjects(),
+                api.listTopics(),
+                api.listTags(),
+                api.getAnalyticsSummary(activeAnalyticsFilters()),
+                api.listSessions(activeSessionFilters()),
+                api.getProfile(),
+                api.listAchievements(),
+                api.listShop(),
+                api.listWalletLedger(),
+            ]);
         state.subjects = subjects;
         state.topics = topics;
         state.tags = tags;
         state.analytics = analytics;
         state.sessions = sessions;
+        state.profile = profile;
+        state.achievements = achievements;
+        state.shop = shop;
+        state.walletLedger = walletLedger;
+
+        if (!isPreviewingTheme() && profile?.active_ui_theme_code) {
+            applyTheme(profile.active_ui_theme_code, { persistCache: true, commit: true });
+        }
 
         populateGlobalSubjectFilter();
         populateGlobalTagFilter();
@@ -61,6 +76,7 @@ async function loadAllData() {
         renderDashboard(handleQuickReviewTopic);
         renderSessionsTable();
         renderCatalog();
+        renderProfileView();
     } catch (err) {
         showToast(err.message || "Error al cargar datos de Heurix.", "error");
     }
@@ -93,15 +109,27 @@ function switchTab(tabName) {
     document.getElementById("view-dashboard")?.classList.toggle("hidden", tabName !== "dashboard");
     document.getElementById("view-sessions")?.classList.toggle("hidden", tabName !== "sessions");
     document.getElementById("view-catalog")?.classList.toggle("hidden", tabName !== "catalog");
+    document.getElementById("view-profile")?.classList.toggle("hidden", tabName !== "profile");
+    document.getElementById("global-filters-bar")?.classList.toggle("hidden", tabName === "profile");
 
     if (tabName === "dashboard") {
         renderDashboard(handleQuickReviewTopic);
+    } else if (tabName === "profile") {
+        renderProfileView();
     }
 }
 
 function bindGlobalEvents() {
     document.querySelectorAll("[data-tab]").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById("btn-header-identity")?.addEventListener("click", () => switchTab("profile"));
+    document.getElementById("btn-header-wallet")?.addEventListener("click", () => switchTab("profile"));
+
+    window.addEventListener("heurix:theme-changed", () => {
+        if (state.analytics && state.activeTab === "dashboard") {
+            renderDashboard(handleQuickReviewTopic);
+        }
     });
 
     document.querySelectorAll("[data-toggle-guide]").forEach((btn) => {
@@ -295,6 +323,7 @@ function bindGlobalEvents() {
 }
 
 async function init() {
+    initCachedTheme();
     timer = new DualStudyTimer({
         onToast: showToast,
         onRequestStart() {
@@ -319,6 +348,7 @@ async function init() {
     });
 
     bindGlobalEvents();
+    bindGamificationEvents({ onReloadAll: loadAllData });
     bindModalEvents({
         getTimer: () => timer,
         onDataMutated: loadAllData,

@@ -169,4 +169,34 @@ export const api = {
     getAnalyticsSummary(filters = {}) {
         return request(`/api/analytics/summary${buildQueryString(filters)}`);
     },
+
+    // Gamificación Ética y Perfil RPG (HU-010)
+    getProfile() {
+        return request("/api/profile");
+    },
+    updateProfile(payload) {
+        return request("/api/profile", {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+    listAchievements() {
+        return request("/api/achievements");
+    },
+    listShop() {
+        return request("/api/shop");
+    },
+    buyCosmetic(itemCode) {
+        return request(`/api/shop/${encodeURIComponent(itemCode)}/buy`, {
+            method: "POST",
+        });
+    },
+    equipCosmetic(itemCode) {
+        return request(`/api/inventory/${encodeURIComponent(itemCode)}/equip`, {
+            method: "POST",
+        });
+    },
+    listWalletLedger(limit = 30) {
+        return request(`/api/wallet/ledger${buildQueryString({ limit })}`);
+    },
 };

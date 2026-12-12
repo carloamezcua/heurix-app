@@ -45,7 +45,7 @@
                     </div>
                 </div>
 
-                <!-- Badge Nivel de Avatar + Barra polinomial -->
+                <!-- Badge Nivel de Avatar + Emblema/Título + Barra polinomial -->
                 <div class="hidden md:flex items-center gap-2 pl-3 border-l border-gray-200">
                     <span id="header-avatar-level" class="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
                         Nv. 1
@@ -59,7 +59,30 @@
                             <div id="header-avatar-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                     </div>
+                    <button
+                        type="button"
+                        id="btn-header-identity"
+                        data-rpg-chrome="true"
+                        class="hidden xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium hx-btn-ghost max-w-[170px]"
+                        title="Abrir Perfil RPG y personalización"
+                    >
+                        <span id="header-emblem-emoji" class="text-sm leading-none">🧠</span>
+                        <span id="header-active-title" class="truncate text-gray-700">Aprendiz Curioso</span>
+                    </button>
                 </div>
+
+                <!-- Píldora compacta de billetera (ocultable en Modo Sobrio) -->
+                <button
+                    type="button"
+                    id="btn-header-wallet"
+                    data-rpg-chrome="true"
+                    class="hidden sm:inline-flex items-center gap-2 px-2.5 h-7 rounded-full text-[11px] font-mono-num font-semibold hx-btn-ghost"
+                    title="Ver Perfil RPG, logros y tienda"
+                >
+                    <span class="inline-flex items-center gap-1"><span>🪙</span><span id="header-coins-balance">0</span></span>
+                    <span class="text-gray-400">·</span>
+                    <span class="inline-flex items-center gap-1"><span>💎</span><span id="header-gems-balance">0</span></span>
+                </button>
 
                 <!-- Consistencia semanal flexible -->
                 <div class="hidden lg:flex items-center gap-1.5 pl-3 border-l border-gray-200" title="Días activos distintos esta semana ISO (meta flexible sin rachas punitivas)">
@@ -210,9 +233,12 @@
                 <button type="button" class="hx-tab" data-tab="catalog" role="tab" aria-selected="false">
                     Espacios y Temas
                 </button>
+                <button type="button" class="hx-tab" data-tab="profile" role="tab" aria-selected="false">
+                    Perfil
+                </button>
             </nav>
 
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div id="global-filters-bar" class="flex flex-wrap items-center gap-1.5">
                 <!-- Filtro global de modo: Todo | Estudio | Trabajo -->
                 <div id="filter-mode-group" class="inline-flex rounded-lg bg-white border border-gray-200 p-0.5 text-xs" role="group" aria-label="Filtrar por modo">
                     <button type="button" data-mode-filter="" class="px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white transition">Todo</button>
@@ -537,6 +563,183 @@
             <div id="catalog-container" class="space-y-3">
                 <div class="hx-card p-6 text-center text-xs text-gray-400">Cargando catálogo...</div>
             </div>
+        </section>
+
+        <!-- ==================== PESTAÑA 4: PERFIL RPG, LOGROS Y TIENDA (HU-010) ==================== -->
+        <section id="view-profile" class="hidden space-y-3">
+            <!-- Banner temporal cuando se previsualiza un tema de tienda -->
+            <div id="theme-preview-banner" class="hidden hx-card px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border-indigo-200 bg-indigo-50/70">
+                <div class="text-xs text-indigo-950">
+                    Vista previa temporal del tema <strong id="theme-preview-name">—</strong> (aún no guardado).
+                </div>
+                <button type="button" id="btn-restore-theme-preview" class="px-2.5 py-1 rounded-md text-xs font-medium hx-btn-ghost">
+                    Restaurar tema activo
+                </button>
+            </div>
+
+            <!-- Bloque 1: Ficha RPG + Ramas Estudio/Trabajo + Ritmo Sostenible -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <article class="hx-card lg:col-span-7 flex flex-col">
+                    <div class="hx-card-header">
+                        <div>
+                            <h2 class="hx-card-title">Ficha RPG y Progresión Dual</h2>
+                            <p class="hx-card-subtitle">Nivel global compartido + ramas Estudio y Trabajo (curva 100·L^1.45)</p>
+                        </div>
+                        <div class="flex items-center gap-2 font-mono-num text-xs font-semibold">
+                            <span class="px-2 py-0.5 rounded-full bg-gray-100 border border-gray-200">🪙 <span id="profile-wallet-coins">0</span></span>
+                            <span class="px-2 py-0.5 rounded-full bg-gray-100 border border-gray-200">💎 <span id="profile-wallet-gems">0</span></span>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-4 flex-1">
+                        <!-- Identidad + barra global -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div id="profile-emblem-large" class="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center text-2xl shrink-0">🧠</div>
+                            <div class="flex-1 min-w-[200px] space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 id="profile-display-name-heading" class="text-base font-semibold text-gray-900">Explorador</h3>
+                                    <span id="profile-active-title-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Aprendiz Curioso</span>
+                                    <span id="profile-global-level-pill" class="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-md bg-gray-100 text-gray-800 border border-gray-200">Nv. 1</span>
+                                </div>
+                                <div class="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+                                    <div id="profile-global-xp-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <p id="profile-global-xp-meta" class="font-mono-num text-[11px] text-gray-500">0 / 100 XP (0%)</p>
+                            </div>
+                        </div>
+
+                        <!-- Ramas Estudio y Trabajo lado a lado -->
+                        <div id="profile-branches-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+                        <!-- Preferencias y Modo Sobrio (off-ramp SDT) -->
+                        <form id="form-profile-prefs" class="pt-3 border-t border-gray-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-5">
+                                <label for="profile-input-name" class="block text-[11px] font-medium text-gray-600 mb-1">Nombre visible</label>
+                                <input id="profile-input-name" type="text" maxlength="80" class="hx-input w-full" placeholder="Explorador" />
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label for="profile-select-weekly-goal" class="block text-[11px] font-medium text-gray-600 mb-1">Meta semanal</label>
+                                <select id="profile-select-weekly-goal" class="hx-input w-full">
+                                    <option value="1">1 día / sem</option>
+                                    <option value="2">2 días / sem</option>
+                                    <option value="3">3 días / sem</option>
+                                    <option value="4" selected>4 días / sem</option>
+                                    <option value="5">5 días / sem</option>
+                                    <option value="6">6 días / sem</option>
+                                    <option value="7">7 días / sem</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4 flex items-center justify-end gap-2">
+                                <button type="submit" class="px-3 h-8 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                                    Guardar
+                                </button>
+                            </div>
+                            <div class="sm:col-span-12 flex items-center justify-between gap-3 pt-1">
+                                <label for="profile-minimal-mode" class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
+                                    <input id="profile-minimal-mode" type="checkbox" class="rounded border-gray-300" />
+                                    <span><strong>Modo Sobrio (Enfoque Puro):</strong> oculta monedas, gemas y título en el header y toasts sin dejar de acumular progreso.</span>
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+                </article>
+
+                <article class="hx-card lg:col-span-5 flex flex-col">
+                    <div class="hx-card-header">
+                        <div>
+                            <h2 class="hx-card-title">Ritmo Sostenible</h2>
+                            <p class="hx-card-subtitle">Sin rachas punitivas · ventana móvil 14 días y mapa de calor 28 días</p>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3 flex-1">
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                <div class="text-[10px] text-gray-500">Esta semana</div>
+                                <div id="profile-rhythm-week" class="font-mono-num text-sm font-semibold text-gray-900 mt-0.5">0 / 4 d</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                <div class="text-[10px] text-gray-500">Últimos 14 d</div>
+                                <div id="profile-rhythm-14d" class="font-mono-num text-sm font-semibold text-gray-900 mt-0.5">0 / 14 d</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                <div class="text-[10px] text-gray-500">Semanas meta</div>
+                                <div id="profile-rhythm-weeks" class="font-mono-num text-sm font-semibold text-emerald-700 mt-0.5">0</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between text-[11px] text-gray-500 mb-1.5">
+                                <span>Actividad reciente (últimos 28 días)</span>
+                                <span class="font-mono-num text-[10px]">+5 💎 por semana meta</span>
+                            </div>
+                            <div id="profile-consistency-heatmap" class="hx-cal-grid"></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Bloque 2: Logros Duales (Estudio + Trabajo + Hitos Raros) -->
+            <article class="hx-card">
+                <div class="hx-card-header flex-wrap">
+                    <div>
+                        <h2 class="hx-card-title">Logros Duales y Hitos Raros</h2>
+                        <p class="hx-card-subtitle">Hitos permanentes bajo Honestidad Protegida · otorgan 💎 y títulos exclusivos</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="achievements-counter-badge" class="font-mono-num text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">0 / 12 desbloqueados</span>
+                        <div id="achievements-branch-filters" class="inline-flex rounded-lg bg-gray-50 border border-gray-200 p-0.5">
+                            <button type="button" data-ach-branch="all" class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition">Todos</button>
+                            <button type="button" data-ach-branch="study" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition">Estudio</button>
+                            <button type="button" data-ach-branch="work" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition">Trabajo</button>
+                            <button type="button" data-ach-branch="rare" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition">Hitos Raros</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="achievements-grid" class="p-3.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </article>
+
+            <!-- Bloque 3: Tienda e Inventario Unificados + Ledger Auditable -->
+            <article class="hx-card">
+                <div class="hx-card-header flex-wrap">
+                    <div>
+                        <h2 class="hx-card-title">Tienda e Inventario</h2>
+                        <p class="hx-card-subtitle">Personalización sobria 100 % determinista · prueba cualquier tema antes de comprarlo</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span id="shop-wallet-summary" class="font-mono-num text-xs font-semibold text-gray-800">🪙 0 · 💎 0</span>
+                        <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer select-none">
+                            <input id="shop-owned-only" type="checkbox" class="rounded border-gray-300" />
+                            <span>Solo míos</span>
+                        </label>
+                        <div id="shop-category-tabs" class="inline-flex rounded-lg bg-gray-50 border border-gray-200 p-0.5">
+                            <button type="button" data-shop-cat="ui_theme" class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition">Temas UI</button>
+                            <button type="button" data-shop-cat="emoji_badge" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition">Emblemas</button>
+                            <button type="button" data-shop-cat="title" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition">Títulos</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="shop-grid" class="p-3.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                <div class="px-3.5 pb-3.5">
+                    <details class="hx-details">
+                        <summary>
+                            <span>Historial transparente de monedas y gemas (últimos 30 movimientos)</span>
+                            <span class="text-[11px] text-gray-400">Ver ledger</span>
+                        </summary>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="border-b border-gray-200 text-[10px] uppercase tracking-wider text-gray-500">
+                                        <th class="py-1.5 px-2.5">Concepto</th>
+                                        <th class="py-1.5 px-2.5">Referencia</th>
+                                        <th class="py-1.5 px-2.5 text-right">Cambio</th>
+                                        <th class="py-1.5 px-2.5 text-right">Saldo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="wallet-ledger-body" class="divide-y divide-gray-100"></tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+            </article>
         </section>
     </main>
 

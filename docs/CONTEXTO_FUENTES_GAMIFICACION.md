@@ -1,8 +1,8 @@
 # Contexto de Investigación — Gamificación Ética y Economía RPG (`HU-010`)
 
-**Estado:** Investigación sintetizada — Pendiente definir diseño concreto y plan de implementación (`v2.0` MVP vs. `v2.1+`)  
+**Estado:** Implementado (`HU-010` — `v2.0.0` MVP en `dev`, 5 decisiones de Sección 6 cerradas)  
 **Fecha:** 2026-12-12  
-**Producto:** **Heurix (`HX`)** (`v1.2.0` en `main`)  
+**Producto:** **Heurix (`HX`)** (`v2.0.0` en `dev` / `v1.2.0` en `main`)  
 **Complementa a:** [`docs/CONTEXTO_FUENTES.md`](CONTEXTO_FUENTES.md) *(Estudio)* y [`docs/CONTEXTO_FUENTES_TRABAJO.md`](CONTEXTO_FUENTES_TRABAJO.md) *(Trabajo intelectual, Energía e IA)*  
 **Audita y actualiza:** [`docs/GUIA_DESARROLLO_V2.md`](GUIA_DESARROLLO_V2.md) *(borrador original `v1.0`)*
 
@@ -169,15 +169,15 @@ Antes de escribir código o crear nuevas migraciones Alembic para **`HU-010`**, 
 
 ---
 
-## 6. Decisiones concretas por cerrar antes de implementar `HU-010`
+## 6. Decisiones concretas cerradas para implementar `HU-010` (`v2.0.0` MVP)
 
-Esta investigación deja la base empírica cerrada. Antes de escribir código en `dev/`, quedan **5 decisiones de producto** por definir en conversación de diseño:
+Las **5 decisiones de producto** quedaron cerradas e implementadas en `v2.0.0`:
 
-1. **Divisas visibles en el MVP (`2` vs. `4`):** La BD soportará $N$ monedas (`wallet_balances` + `currency_ledger`), pero conviene decidir si en la interfaz del MVP arrancamos con **2 divisas** (`Monedas` + `Gemas`) o con las **4 divisas** (`Monedas`, `Esencia de Estudio`, `Esencia de Trabajo`, `Gemas`) asegurando sumideros reales (temas/títulos exclusivos) para cada una.
-2. **Concepto e identidad visual de la pestaña de Gamificación:** Cómo se llama y se organiza la experiencia (p. ej. pestaña `Perfil y Tienda`, estilo de ficha RPG, cómo se muestran las ramas de Estudio y Trabajo, y si incluir un interruptor *modo sobrio / off-ramp*).
-3. **Catálogo inicial concreto del MVP:** Lista exacta de Temas de UI (p. ej. 4–6 paletas oscuras/claras por tokens CSS), Títulos equipables, emblemas emoji y los logros iniciales (5 de Estudio + 5 de Trabajo + 2–3 hitos raros transversales).
-4. **Calibración exacta de la economía:** Tasa exacta monedas/minuto, precios de tienda (para que un tema se sienta ganable en ~1–2 semanas sin *grinding*), y si incluir *Rested XP* desde el MVP `v2.0` o en `v2.0.1`.
-5. **Integración con recálculo cronológico (`recalculation.py`):** Definir si borrar o editar una sesión retroactiva revierte/recalcula recompensas del ledger o si los logros desbloqueados son permanentes (evitando efectos frustrantes).
+1. **Divisas visibles en el MVP (`2` visibles sobre BD extensible a $N$):** UI con `🪙 Monedas` + `💎 Gemas` (`wallet_balances` + `currency_ledger`); `study_essence` y `work_essence` quedan documentadas para `v2.1+` sin migraciones.
+2. **Concepto e identidad visual:** 4.ª pestaña **`Perfil`** (Ficha RPG dual con ramas Estudio/Trabajo + Ritmo 14d/28d, Logros, Tienda/Inventario unificados con vista previa de temas y ledger), identidad compacta + píldora `🪙 · 💎` en el header, e interruptor **`Modo Sobrio` (*off-ramp*)**.
+3. **Catálogo inicial (`data/gamification_catalog.json`):** 6 Temas UI (`tokyo_night`, `nord_frost`, `gruvbox_amber`, `catppuccin_mocha`, `paper_daylight` claro, `obsidian_emerald`), 10 Emblemas emoji, 19 Títulos y 12 Logros duales (5 Estudio + 5 Trabajo + 2 Hitos Raros) indexados por `code` estable para futura curación narrativa sin migraciones.
+4. **Calibración económica:** `0.4 🪙/min` hasta `240 min/día` (`96 🪙`) + integral logarítmica suave tras 4 h (`6 h = 129 🪙`, `8 h = 149 🪙`), temas `🪙` en `300–450`, `💎` en logros (`15`/`30`) + meta semanal (`5 💎`) + múltiplos de nivel 5 (`10 💎`). *Rested XP* pospuesto a `v2.0.1`.
+5. **Integración con recálculo (`recalculation.py`) e historial previo:** modelo híbrido — monedas ajustadas por día en `currency_ledger` con piso `0` (sin deuda ni revocación de compras), logros/títulos/`💎` permanentes e idempotentes, y backfill automático único del historial `v1.2.0`.
 
 ---
 
