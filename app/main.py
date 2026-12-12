@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.config import APP_NAME, APP_VERSION
 from app.database import get_db
 from app.migrations import run_migrations
-from app.routers import analytics, sessions, subjects, tags, topics
+from app.routers import analytics, gamification, sessions, subjects, tags, topics
 from app.seed import bootstrap_gamification, seed_initial_data
 from app.services.exceptions import ServiceError
 
@@ -58,6 +58,7 @@ app.include_router(topics.router)
 app.include_router(sessions.router)
 app.include_router(tags.router)
 app.include_router(analytics.router)
+app.include_router(gamification.router)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
