@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +12,7 @@ from app.domain import ProgressLayer, SubjectContext, TrackingMode
 from app.models import SessionAppliedTopic, StudySession, Subject, Topic
 from app.routers.topics import build_topic_response
 from app.schemas import SubjectCreate, SubjectResponse, SubjectSummaryResponse, SubjectUpdate
+from app.time_utils import now_local
 
 router = APIRouter(prefix="/api/subjects", tags=["Materias y Proyectos"])
 
@@ -168,7 +167,7 @@ def get_subject(subject_id: int, db: Session = Depends(get_db)) -> SubjectRespon
         ).all()
         applied_counts = {tid: int(cnt) for tid, cnt in rows}
 
-    now_utc = datetime.now(timezone.utc)
+    now_ref = now_local()
     sorted_topics = sorted(subject.topics, key=lambda t: t.name.lower())
     return SubjectResponse(
         id=subject.id,
@@ -182,7 +181,7 @@ def get_subject(subject_id: int, db: Session = Depends(get_db)) -> SubjectRespon
             build_topic_response(
                 topic,
                 applied_sessions_count=applied_counts.get(topic.id, 0),
-                reference_dt=now_utc,
+                reference_dt=now_ref,
             )
             for topic in sorted_topics
         ],
@@ -212,6 +211,23 @@ def update_subject(
     if "context" in payload.model_fields_set and payload.context is not None:
         subject.context = payload.context.value
     if "tracking_mode" in payload.model_fields_set and payload.tracking_mode is not None:
+        if payload.tracking_mode.value != subject.tracking_mode:
+            existing_sessions = int(
+                db.scalar(
+                    select(func.count(StudySession.id)).where(
+                        StudySession.subject_id == subject.id
+                    )
+                )
+                or 0
+            )
+            if existing_sessions > 0:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        "No se puede cambiar el modo de seguimiento (Estudio/Trabajo) porque "
+                        "este espacio ya tiene sesiones registradas."
+                    ),
+                )
         subject.tracking_mode = payload.tracking_mode.value
     if "color" in payload.model_fields_set and payload.color is not None:
         subject.color = payload.color
@@ -228,7 +244,17 @@ def update_subject(
         ) from exc
 
     db.refresh(subject)
-    now_utc = datetime.now(timezone.utc)
+    topic_ids = [topic.id for topic in subject.topics]
+    applied_counts: dict[int, int] = {}
+    if topic_ids:
+        rows = db.execute(
+            select(SessionAppliedTopic.topic_id, func.count(SessionAppliedTopic.session_id))
+            .where(SessionAppliedTopic.topic_id.in_(topic_ids))
+            .group_by(SessionAppliedTopic.topic_id)
+        ).all()
+        applied_counts = {tid: int(cnt) for tid, cnt in rows}
+
+    now_ref = now_local()
     sorted_topics = sorted(subject.topics, key=lambda t: t.name.lower())
     return SubjectResponse(
         id=subject.id,
@@ -238,7 +264,14 @@ def update_subject(
         color=subject.color,
         weekly_goal_hours=subject.weekly_goal_hours,
         created_at=subject.created_at,
-        topics=[build_topic_response(topic, reference_dt=now_utc) for topic in sorted_topics],
+        topics=[
+            build_topic_response(
+                topic,
+                applied_sessions_count=applied_counts.get(topic.id, 0),
+                reference_dt=now_ref,
+            )
+            for topic in sorted_topics
+        ],
     )
 
 

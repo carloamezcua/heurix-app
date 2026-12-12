@@ -7,7 +7,7 @@ estados DSR y Doble XP pasando estrictamente por `app/domain.py`.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, time, timedelta
 import json
 from pathlib import Path
 
@@ -42,6 +42,7 @@ from app.domain import (
     update_topic_memory_state,
 )
 from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
+from app.time_utils import combine_session_datetime, today_local
 
 SEED_FILE = Path(__file__).resolve().parent.parent / "data" / "seed_example.json"
 
@@ -61,7 +62,7 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
         return False
 
     raw = json.loads(seed_path.read_text(encoding="utf-8-sig"))
-    today_utc = datetime.now(timezone.utc).date()
+    today_ref = today_local()
 
     # 1. Materias
     subjects_by_name: dict[str, Subject] = {}
@@ -90,7 +91,7 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
         )
         exam_offset = item.get("target_exam_days_ahead")
         target_exam_date = (
-            today_utc + timedelta(days=int(exam_offset)) if exam_offset is not None else None
+            today_ref + timedelta(days=int(exam_offset)) if exam_offset is not None else None
         )
 
         topic = Topic(
@@ -119,12 +120,12 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
         topic_name = item.get("topic")
         topic = topics_by_key[(item["subject"], topic_name)] if topic_name else None
 
-        session_date = today_utc - timedelta(days=int(item["days_ago"]))
+        session_date = today_ref - timedelta(days=int(item["days_ago"]))
         start_t = _parse_hhmm(item["start_time"])
         end_t = _parse_hhmm(item["end_time"])
         duration = calculate_duration_minutes(start_t, end_t)
         time_slot = determine_time_slot(start_t)
-        session_dt = datetime.combine(session_date, start_t, tzinfo=timezone.utc)
+        session_dt = combine_session_datetime(session_date, start_t)
 
         prior_today = day_history[session_date]
         day_entries = [(sid, tid) for sid, tid, _, _ in prior_today]

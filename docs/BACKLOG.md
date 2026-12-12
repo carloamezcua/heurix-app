@@ -1,7 +1,7 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
 **Rama de trabajo:** `dev` (`heurix-app/dev/`)  
-**Última actualización:** 2026-12-10  
+**Última actualización:** 2026-12-11  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
 > **Convención de estados:**  
@@ -89,14 +89,67 @@
 
 ---
 
-## Horizonte `v1.2` — Migración selectiva y salud del código
+### `[x]` HU-012 · Lanzador de escritorio Linux (`HX` en Dock) con arranque bajo demanda (Opción B)
+**Como** usuario diario de Heurix en Linux,  
+**quiero** contar con un icono propio (`HX`, tema Tokyo Night) en mi menú de aplicaciones y anclable al Dock que levante `heurix-app/stable/` bajo demanda,  
+**para** abrir Heurix en un clic tras reiniciar la computadora sin usar la terminal ni dejar contenedores consumiendo RAM cuando no la uso.
+
+- **Implementado:** Icono oficial `HX` (*Tokyo Night*, PNG con transparencia en `app/static/img/heurix-icon.png`, `heurix-favicon.png` y `heurix-desktop-icon.png`), integración de favicon (`/favicon.ico` + `<link rel="icon">`) y logo en el header de `index.html`, script lanzador bajo demanda (`scripts/desktop/heurix-launcher.sh` con verificación rápida de `/api/health`, candado `flock`, notificaciones `notify-send`, apertura en Firefox y opción `--stop` para liberar RAM) e instalador sin `sudo` (`scripts/desktop/install-desktop-launcher.sh`) con acción de clic derecho *"Detener Heurix (liberar RAM)"* en `~/.local/share/applications/heurix.desktop`.
+
+---
+
+## Horizonte `v1.1.1` — Estabilización crítica *(Completado en `dev` · listo para `main`)*
+
+### `[x]` HU-013 · Integridad de datos (recálculo DSR/XP), zona horaria local e invariantes
+**Como** usuario diario de Heurix en `stable/`,  
+**quiero** que borrar, editar o registrar sesiones pasadas mantenga consistentes las métricas DSR/XP, que el calendario respete mi zona horaria local y que no puedan romperse las reglas de modo `study`/`work`,  
+**para** confiar en mis datos diarios y tener una base íntegra antes de importar historial CSV (`HU-007`).
+
+- **Implementado:**
+  - **Zona horaria local (`DT-02`):** `APP_TIMEZONE` (por defecto `America/Mexico_City`, validado con `ZoneInfo` + `tzdata`) en `app/config.py`, `.env.example` y helper centralizado `app/time_utils.py` (`now_local`, `today_local`, `combine_session_datetime`, `normalize_utc`, `to_local_date`) integrado en `sessions.py`, `analytics.py`, `topics.py`, `subjects.py` y `seed.py`.
+  - **Recálculo cronológico seguro (`DT-01`):** nuevo servicio `app/services/recalculation.py` (`recalculate_affected_state` y `replay_topic_state_before`) conectado en `create_session`, `update_session`, `delete_session` y `preview_session`, reconstruyendo de forma determinista el estado DSR del tema, transferencias `applied_topic_ids` y secuencia/tope diario ante ediciones, borrados o sesiones pasadas.
+  - **Invariantes de modo y analítica (`DT-03`):** `PUT /api/subjects/{id}` rechaza con `409 Conflict` cambiar `tracking_mode` si el espacio ya tiene sesiones y calcula `applied_sessions_count` real; `analytics.py` contabiliza transferencias solo para temas en modo `study` y aplica el filtro `#tag` en `optimal_review_map`.
+  - **Verificación y cierre (`DT-07`, `DT-08`):** 4 nuevas pruebas de integración de regresión en `tests/test_api.py`, `APP_VERSION = "1.1.1"`, `README.md` sincronizado, `alembic check` sin drift y **58/58 pruebas en verde**.
+
+---
+
+## Horizonte `v1.2` — Salud estructural, migración selectiva y resiliencia offline
+
+### `[ ]` HU-009 · Arquitectura de servicios backend, paginación y linting en CI *(adelantada)*
+**Como** desarrollador que está conociendo a fondo una base originalmente vibecodeada,  
+**quiero** extraer servicios cohesivos desde los routers grandes (`sessions.py` ~1,097 líneas, `analytics.py` ~626, `topics.py` ~458), eliminar la duplicación con `seed.py`, paginar sesiones y activar validación estática en CI,  
+**para** reducir la deuda técnica antes de construir el importador CSV (`HU-007`) y evitar duplicar la lógica por tercera vez.
+
+- **Deuda que resuelve:** `DT-04` (*Alta*) y `DT-07` (*Media*).
+- **Dependencias:** `HU-013` (reutiliza el helper de zona horaria y el recálculo cronológico dentro de los nuevos servicios).
+- **Criterios de aceptación:**
+  - Extraer `app/services/` (`session_service.py`, `analytics_service.py`, `topic_service.py`), dejando routers delgados solo para HTTP/contratos y eliminando imports cruzados entre routers.
+  - Hacer que `app/seed.py` consuma `session_service` en lugar de duplicar ~180 líneas de orquestación DSR/XP/tags.
+  - Eliminar la consulta N+1 en `_validate_parent_topic` (`topics.py`) y añadir paginación opcional (`limit`/`offset`) en `GET /api/sessions`.
+  - Añadir `ruff` (lint/formato) y verificación de tipos (`mypy`) en `.github/workflows/ci.yml`, más pruebas de idempotencia/consistencia para `seed.py`.
+- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
+
+---
 
 ### `[ ]` HU-007 · Importación CSV compatible desde `study-tracker` (18/20/22 columnas)
 **Como** usuario con historial en el prototipo anterior (`study-tracker`),  
 **quiero** importar mis registros CSV con vista previa, validación de errores e idempotencia,  
 **para** consolidar mis datos históricos sin duplicados y poder retirar el repositorio antiguo con seguridad.
 
+- **Dependencias:** `HU-013` (recálculo cronológico DSR/día para registros históricos) y `HU-009` (consumir `session_service` sin duplicar lógica y paginar listados grandes).
 - **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
+
+---
+
+### `[ ]` HU-014 · Modularización del frontend, modo offline real y limpieza de CSS
+**Como** usuario diario de Heurix como app local de escritorio (`HU-012`),  
+**quiero** dividir el monolito `app.js` (2,406 líneas), eliminar la dependencia de CDNs en runtime y limpiar los parches CSS `!important`,  
+**para** poder usar Heurix sin conexión a internet, evitar inconsistencias visuales y preparar una base mantenible antes de añadir nuevas vistas (`HU-008` y `HU-010`).
+
+- **Deuda que resuelve:** `DT-05` (*Media-Alta*) y `DT-06` (*Media*).
+- **Criterios de aceptación:**
+  - **Modularización JS (`DT-05`):** dividir `app/static/js/app.js` en módulos ES acotados (estado/filtros, dashboard/insights, tabla de sesiones, catálogo, modales), mover cálculos de insights al backend (sin duplicar reglas de `app/domain.py` en JS), añadir cancelación/secuencia en `runSessionPreview`, eliminar `?v=1.1.0` hardcodeados redundantes con `Cache-Control: no-cache` y limpiar ramas muertas de tema claro en `charts.js`.
+  - **Resiliencia offline y CSS limpio (`DT-06`):** servir Chart.js y estilos localmente sin depender en runtime de `cdn.tailwindcss.com`, `cdn.jsdelivr.net` ni Google Fonts; reemplazar los 26 overrides `!important` de `styles.css` por tokens/clases nativas de Tokyo Night (corrigiendo fugas como `bg-sky-50` en la insignia `Trabajo`).
 
 ---
 
@@ -105,25 +158,8 @@
 **quiero** incorporar solo las dimensiones y gráficas del prototipo anterior que sigan aportando valor real (p. ej. deuda cognitiva, modo de diseño IA en estudio, práctica bloqueada/intercalada, ayudas contextuales),  
 **para** conservar lo mejor del prototipo dejando atrás el monolito JS y el almacenamiento local CSV.
 
+- **Dependencias:** `HU-009` (toda fórmula nueva vive en `app/domain.py` / `analytics_service.py`, con pruebas unitarias) y `HU-014` (componentes de formulario y gráficas sobre frontend modular, sin duplicar cálculos en JS).
 - **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
-
----
-
-### `[ ]` HU-009 · Limpieza de deuda técnica y legibilidad del backend
-**Como** desarrollador que está conociendo a fondo una base originalmente vibecodeada,  
-**quiero** dividir los routers grandes (`app/routers/sessions.py` ~839 líneas y `app/routers/analytics.py` ~426 líneas) en servicios pequeños y bien probados,  
-**para** reducir la deuda técnica, facilitar la lectura y hacer más seguros los cambios futuros.
-
-- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
-
----
-
-### `[x]` HU-012 · Lanzador de escritorio Linux (`HX` en Dock) con arranque bajo demanda (Opción B)
-**Como** usuario diario de Heurix en Linux,  
-**quiero** contar con un icono propio (`HX`, tema Tokyo Night) en mi menú de aplicaciones y anclable al Dock que levante `heurix-app/stable/` bajo demanda,  
-**para** abrir Heurix en un clic tras reiniciar la computadora sin usar la terminal ni dejar contenedores consumiendo RAM cuando no la uso.
-
-- **Implementado:** Icono oficial `HX` (*Tokyo Night*, PNG con transparencia en `app/static/img/heurix-icon.png`, `heurix-favicon.png` y `heurix-desktop-icon.png`), integración de favicon (`/favicon.ico` + `<link rel="icon">`) y logo en el header de `index.html`, script lanzador bajo demanda (`scripts/desktop/heurix-launcher.sh` con verificación rápida de `/api/health`, candado `flock`, notificaciones `notify-send`, apertura en Firefox y opción `--stop` para liberar RAM) e instalador sin `sudo` (`scripts/desktop/install-desktop-launcher.sh`) con acción de clic derecho *"Detener Heurix (liberar RAM)"* en `~/.local/share/applications/heurix.desktop`.
 
 ---
 
@@ -134,6 +170,8 @@
 **quiero** reevaluar la propuesta de gamificación de `docs/GUIA_DESARROLLO_V2.md` (cofres, logros, cosméticos),  
 **para** asegurar que incentive hábitos sostenibles tanto en estudio como en trabajo sin castigar el uso inteligente de agentes de IA ni fomentar sobretrabajo.
 
+- **Nota estructural:** Se apoya directamente en `HU-009` (servicios backend limpios para enganchar cofres/logros) y `HU-014` (tokens CSS sin `!important` para soportar temas visuales dinámicos).
+
 ---
 
 ### `[?]` HU-011 · Aplicación de rebranding por capas y preparación de lanzamiento
@@ -141,11 +179,29 @@
 **quiero** aplicar el nuevo nombre/identidad de forma ordenada por capas y evaluar requisitos de producción solo si se abre a terceros,  
 **para** actualizar la marca comercial sin introducir regresiones ni migraciones riesgosas innecesarias.
 
+- **Deuda que resuelve:** Restos cosméticos/internos de `DT-08` (*Baja*).
 - **Estrategia por capas:**
   1. **Capa 1 — Marca visible *(completada en `dev` junto con `HU-005`)*:** centralizado `APP_NAME = "Heurix"` en `app/config.py`, actualizados `<title>`/header/siglas (`HX`) en `app/static/index.html`, título de FastAPI en `app/main.py` y `README.md`.
-  2. **Capa 2 — Infraestructura y repositorio *(planeada, con respaldo previo)*:** renombrar repositorio en GitHub, `COMPOSE_PROJECT_NAME`, `POSTGRES_DB` y volumen Docker si aplica.
-  3. **Capa 3 — Nombres internos de código y BD *(opcional / solo si aporta claridad real)*:** evaluar si conviene generalizar `study_sessions` / `StudySession` (`app/models.py`), `StudyMedium` (`app/domain.py`) y prefijos CSS `st-*` mediante migración controlada con Alembic, o conservarlos como nombres internos históricos.
+  2. **Capa 2 — Infraestructura y repositorio *(planeada, con respaldo previo)*:** renombrar repositorio en GitHub, `COMPOSE_PROJECT_NAME`, `POSTGRES_DB`, volumen Docker (`studytracker_pgdata`) y migrar de forma segura la clave `localStorage` (`studytracker_active_timer_v1` → `heurix_active_timer_v1`) si aplica.
+  3. **Capa 3 — Nombres internos de código y BD *(opcional / solo si aporta claridad real)*:** limpiar docstrings/comentarios con `StudyTracker` (`models.py`, `seed.py`, `api.js`, `timer.js`, `styles.css`) y evaluar si conviene generalizar `study_sessions` / `StudySession` (`app/models.py`), `StudyMedium` (`app/domain.py`) y prefijos CSS `st-*` mediante migración controlada con Alembic, o conservarlos como nombres internos históricos.
 - **Producción / terceros *(solo si se comercializa o abre a otros usuarios)*:** autenticación, multiusuario, permisos y estrategia de respaldos.
+
+---
+
+## Matriz de Deuda Técnica integrada al Roadmap *(auditoría 2026-12-11)*
+
+> Cada hallazgo detectado sobre `v1.1.0` (`bedefb6`) quedó asignado por severidad y dependencia dentro del flujo normal de desarrollo (sin quedar aislado en una lista muerta).
+
+| ID | Severidad | Resumen del hallazgo | ¿Lo cubría el backlog previo? | Dónde se corrige | Estado |
+|---|---|---|---|---|---|
+| **DT-01** | **Alta** | `delete_session` / `update_session` / fechas pasadas no recalculan DSR, `applied_topic_ids` ni secuencia/tope diario. | No (bloqueaba `HU-007`) | **`HU-013`** (`v1.1.1`) | `[x]` |
+| **DT-02** | **Alta** | Desfase de zona horaria (`UTC` vs. hora local en semana ISO y $\Delta t$ tras 18:00 en `UTC-6`). | No (bug activo en `stable/`) | **`HU-013`** (`v1.1.1`) | `[x]` |
+| **DT-03** | **Media-Alta** | `PUT /api/subjects` permite cambiar `tracking_mode` con sesiones y devuelve `applied_sessions_count=0`; filtros `study`/`#tag` inconsistentes en `analytics.py`. | No | **`HU-013`** (`v1.1.1`) | `[x]` |
+| **DT-04** | **Alta** | Routers grandes (`sessions.py` ~1,078 L, `analytics.py` ~648 L, `topics.py` ~451 L), duplicación en `seed.py`, acoplamiento cruzado, N+1 y falta de paginación. | Parcial (`HU-009` solo cubría routers) | **`HU-009`** *(adelantada a inicio de `v1.2`)* | `[ ]` |
+| **DT-05** | **Media-Alta** | Monolito `app.js` (2,406 L), lógica de dominio e insights duplicados en JS, `?v=1.1.0` hardcodeado y carrera en `runSessionPreview`. | No (`HU-009` era solo backend) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
+| **DT-06** | **Media** | Dependencia de CDNs en runtime (Tailwind Play, Chart.js, Google Fonts — falla offline) + 26 `!important` en `styles.css` y fuga `bg-sky-50`. | No (bloqueaba uso offline y temas de `HU-010`) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
+| **DT-07** | **Media** | Sin `ruff` ni `mypy` en CI y huecos de pruebas de regresión (DSR en borrado/edición, `tracking_mode`, timezone, `seed.py`). | Parcial (solo nota en doc de arquitectura) | **`HU-013`** (regresiones ✓) + **`HU-009`** (`ruff`/`mypy`/seed) | `[~]` |
+| **DT-08** | **Baja** | `README.md` desfasado respecto a `v1.1.0` y restos menores de `StudyTracker` (docstrings, `localStorage`, Docker). | Parcial (`HU-011` Capas 2 y 3) | **`HU-013`** (`README.md` ✓) + **`HU-011`** (Capas 2 y 3) | `[~]` |
 
 ---
 
@@ -166,3 +222,4 @@
 | 2026-12-10 | Separar el tratamiento de IA entre Estudio (deuda cognitiva) y Desarrollo/Trabajo (productividad vs. deuda técnica/de comprensión). | Evitar que la gamificación penalice el uso legítimo y productivo de agentes de IA en proyectos. |
 | 2026-12-10 | Explorar un rebranding antes de lanzar, sin renombrar internals prematuramente. | Evitar encasillar el producto en "estudio" sin introducir refactor destructivo en `v1.1`. |
 | 2026-12-10 | Aprobar **Heurix (`HX`)** como nombre oficial y terminología adaptativa de UI (`docs/DECISION_REBRANDING.md`). | Abarca estudio + trabajo intelectual con fricción cero bilingüe y proyección comercial limpia; se aplica por capas en `HU-011`. |
+| 2026-12-11 | Integrar la auditoría de deuda técnica (`DT-01`–`DT-08`) por severidad: crear `HU-013` (`v1.1.1`), adelantar `HU-009` antes de `HU-007` y crear `HU-014` antes de `HU-008`. | Corregir de inmediato bugs de datos/zona horaria que afectan `stable/`, evitar duplicar por tercera vez la lógica de sesiones en `HU-007` y habilitar soporte offline + frontend modular antes de añadir nuevas vistas. |
