@@ -8,6 +8,7 @@
 
 const POMODORO_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
+const PAUSE_INTERRUPTION_THRESHOLD_SECONDS = 30;
 const APP_BRAND_NAME = "Heurix";
 const TIMER_STORAGE_KEY = "heurix_active_timer_v1";
 const DEFAULT_DOC_TITLE = "Heurix — Espejo Analítico para Estudio y Trabajo Intelectual";
@@ -47,9 +48,14 @@ export class DualStudyTimer {
         this.intervalId = null;
 
         this.elapsedSeconds = 0;
+        this.breakSeconds = 0;
+        this.pausedSeconds = 0;
+        this.currentBreakSeconds = 0;
+        this.currentPauseSeconds = 0;
+        this.pauseAutoInterrupted = false;
+        this.breakNotified = false;
         this.lastTickMs = null;
         this.lastPersistMs = 0;
-        this.breakRemainingSeconds = 0;
         this.pomodoroPromptShown = false;
 
         this.startedAt = null;
@@ -65,6 +71,7 @@ export class DualStudyTimer {
             focusPill: document.getElementById("timer-focus-pill"),
             flowBadge: document.getElementById("timer-flow-badge"),
             toggleBtn: document.getElementById("timer-toggle-btn"),
+            breakBtn: document.getElementById("timer-break-btn"),
             interruptBtn: document.getElementById("timer-interrupt-btn"),
             interruptCount: document.getElementById("timer-interrupt-count"),
             finishBtn: document.getElementById("timer-finish-btn"),
@@ -83,6 +90,7 @@ export class DualStudyTimer {
         this.el.modePomodoro?.addEventListener("click", () => this.setMode("pomodoro"));
         this.el.modeFree?.addEventListener("click", () => this.setMode("free_stopwatch"));
         this.el.toggleBtn?.addEventListener("click", () => this.toggleRun());
+        this.el.breakBtn?.addEventListener("click", () => this.startBreak());
         this.el.interruptBtn?.addEventListener("click", () => this.recordInterruption());
         this.el.finishBtn?.addEventListener("click", () => this.finish());
         this.el.cancelBtn?.addEventListener("click", () => this.cancel());
@@ -106,7 +114,12 @@ export class DualStudyTimer {
                 mode: this.mode,
                 status: this.status,
                 elapsedSeconds: this.elapsedSeconds,
-                breakRemainingSeconds: this.breakRemainingSeconds,
+                breakSeconds: this.breakSeconds,
+                pausedSeconds: this.pausedSeconds,
+                currentBreakSeconds: this.currentBreakSeconds,
+                currentPauseSeconds: this.currentPauseSeconds,
+                pauseAutoInterrupted: this.pauseAutoInterrupted,
+                breakNotified: this.breakNotified,
                 pomodoroPromptShown: this.pomodoroPromptShown,
                 startedAtIso: this.startedAt ? this.startedAt.toISOString() : null,
                 lastTickMs: Date.now(),
@@ -131,7 +144,24 @@ export class DualStudyTimer {
             this.mode = snap.mode || "pomodoro";
             this.status = snap.status;
             this.elapsedSeconds = Math.max(0, Number(snap.elapsedSeconds) || 0);
-            this.breakRemainingSeconds = Math.max(0, Number(snap.breakRemainingSeconds) || 0);
+            if (snap.breakSeconds !== undefined) {
+                this.breakSeconds = Math.max(0, Number(snap.breakSeconds) || 0);
+                this.currentBreakSeconds = Math.max(0, Number(snap.currentBreakSeconds) || 0);
+            } else if (this.status === "break" && snap.breakRemainingSeconds !== undefined) {
+                const legacyElapsed = Math.max(
+                    0,
+                    BREAK_SECONDS - Math.max(0, Number(snap.breakRemainingSeconds) || 0),
+                );
+                this.breakSeconds = legacyElapsed;
+                this.currentBreakSeconds = legacyElapsed;
+            } else {
+                this.breakSeconds = 0;
+                this.currentBreakSeconds = 0;
+            }
+            this.pausedSeconds = Math.max(0, Number(snap.pausedSeconds) || 0);
+            this.currentPauseSeconds = Math.max(0, Number(snap.currentPauseSeconds) || 0);
+            this.pauseAutoInterrupted = Boolean(snap.pauseAutoInterrupted);
+            this.breakNotified = Boolean(snap.breakNotified);
             this.pomodoroPromptShown = Boolean(snap.pomodoroPromptShown);
             this.startedAt = snap.startedAtIso ? new Date(snap.startedAtIso) : new Date();
             this.breaksTaken = Math.max(0, Number(snap.breaksTaken) || 0);
@@ -149,14 +179,20 @@ export class DualStudyTimer {
                     this.el.flowBanner?.classList.remove("hidden");
                 }
                 this._startInterval();
+            } else if (this.status === "paused") {
+                this.pausedSeconds += gapSec;
+                this.currentPauseSeconds += gapSec;
+                this._checkPauseInterruptionThreshold(false);
+                this.lastTickMs = Date.now();
+                this._startInterval();
             } else if (this.status === "break") {
-                this.breakRemainingSeconds = Math.max(0, this.breakRemainingSeconds - gapSec);
-                if (this.breakRemainingSeconds <= 0) {
-                    this.status = "paused";
-                } else {
-                    this.lastTickMs = Date.now();
-                    this._startInterval();
+                this.breakSeconds += gapSec;
+                this.currentBreakSeconds += gapSec;
+                if (!this.breakNotified && this.currentBreakSeconds >= BREAK_SECONDS) {
+                    this.breakNotified = true;
                 }
+                this.lastTickMs = Date.now();
+                this._startInterval();
             }
             this._saveState();
         } catch {
@@ -178,6 +214,12 @@ export class DualStudyTimer {
         this.preSessionContext = preSessionContext;
         this.startedAt = new Date();
         this.elapsedSeconds = 0;
+        this.breakSeconds = 0;
+        this.pausedSeconds = 0;
+        this.currentBreakSeconds = 0;
+        this.currentPauseSeconds = 0;
+        this.pauseAutoInterrupted = false;
+        this.breakNotified = false;
         this.breaksTaken = 0;
         this.interruptionsCount = 0;
         this.pomodoroPromptShown = false;
@@ -189,6 +231,24 @@ export class DualStudyTimer {
         this._startInterval();
         this._saveState();
         this._render();
+    }
+
+    _checkPauseInterruptionThreshold(notify = true) {
+        if (
+            this.status === "paused" &&
+            !this.pauseAutoInterrupted &&
+            this.currentPauseSeconds >= PAUSE_INTERRUPTION_THRESHOLD_SECONDS
+        ) {
+            this.pauseAutoInterrupted = true;
+            this.interruptionsCount += 1;
+            this._saveState();
+            if (notify) {
+                this.onToast(
+                    `Pausa ≥ 30 s registrada como interrupción (${this.interruptionsCount}).`,
+                    "info",
+                );
+            }
+        }
     }
 
     toggleRun() {
@@ -203,14 +263,23 @@ export class DualStudyTimer {
 
         if (this.status === "running") {
             this._syncElapsed();
-            this._clearInterval();
             this.status = "paused";
+            this.currentPauseSeconds = 0;
+            this.pauseAutoInterrupted = false;
+            this.lastTickMs = Date.now();
+            this._startInterval();
             this._saveState();
             this._render();
             return;
         }
 
         if (this.status === "paused" || this.status === "break") {
+            this._syncElapsed();
+            this._checkPauseInterruptionThreshold(false);
+            this.currentPauseSeconds = 0;
+            this.pauseAutoInterrupted = false;
+            this.currentBreakSeconds = 0;
+            this.breakNotified = false;
             this.status = "running";
             this.lastTickMs = Date.now();
             this._startInterval();
@@ -228,20 +297,30 @@ export class DualStudyTimer {
     }
 
     startBreak() {
+        if (this.status === "idle" || this.status === "break") return;
         this._syncElapsed();
-        this._clearInterval();
+        this._checkPauseInterruptionThreshold(false);
+        this.currentPauseSeconds = 0;
+        this.pauseAutoInterrupted = false;
         this.breaksTaken += 1;
-        this.breakRemainingSeconds = BREAK_SECONDS;
+        this.currentBreakSeconds = 0;
+        this.breakNotified = false;
         this.status = "break";
         this.lastTickMs = Date.now();
         this.el.flowBanner?.classList.add("hidden");
         this._startInterval();
         this._saveState();
         this._render();
-        this.onToast("Descanso de 5 min iniciado. Tu tiempo de pausa no infla el estudio.", "info");
+        this.onToast("Descanso iniciado (meta 5 min). Tu pausa intencional no infla el foco.", "info");
     }
 
     continueInFlow() {
+        this._syncElapsed();
+        this._checkPauseInterruptionThreshold(false);
+        this.currentPauseSeconds = 0;
+        this.pauseAutoInterrupted = false;
+        this.currentBreakSeconds = 0;
+        this.breakNotified = false;
         this.mode = "pomodoro_to_flow";
         this.el.flowBanner?.classList.add("hidden");
         if (this.status !== "running") {
@@ -269,18 +348,25 @@ export class DualStudyTimer {
 
     finish() {
         this._syncElapsed();
+        this._checkPauseInterruptionThreshold(false);
         this._clearInterval();
 
-        const startDt = this.startedAt || new Date(Date.now() - 25 * 60 * 1000);
+        const finishedAt = new Date();
+        const startDt = this.startedAt || new Date(finishedAt.getTime() - 25 * 60 * 1000);
         const netMinutes = Math.max(1, Math.round(this.elapsedSeconds / 60));
         const endDt = new Date(startDt.getTime() + netMinutes * 60 * 1000);
+        const breakMinutes = Math.round(this.breakSeconds / 60);
+        const pausedMinutes = Math.round(this.pausedSeconds / 60);
 
         const summary = {
             sessionDate: formatLocalDate(startDt),
             startTime: formatTimeHHMM(startDt),
             endTime: formatTimeHHMM(endDt),
+            actualEndTime: formatTimeHHMM(finishedAt),
             timerMode: this.mode,
             breaksTaken: this.breaksTaken,
+            breakMinutes,
+            pausedMinutes,
             interruptionsCount: this.interruptionsCount,
             preSession: this.preSessionContext,
         };
@@ -293,8 +379,13 @@ export class DualStudyTimer {
         this._clearInterval();
         this.status = "idle";
         this.elapsedSeconds = 0;
+        this.breakSeconds = 0;
+        this.pausedSeconds = 0;
+        this.currentBreakSeconds = 0;
+        this.currentPauseSeconds = 0;
+        this.pauseAutoInterrupted = false;
+        this.breakNotified = false;
         this.lastTickMs = null;
-        this.breakRemainingSeconds = 0;
         this.pomodoroPromptShown = false;
         this.startedAt = null;
         this.breaksTaken = 0;
@@ -329,7 +420,11 @@ export class DualStudyTimer {
         if (this.status === "running") {
             this.elapsedSeconds += deltaSec;
         } else if (this.status === "break") {
-            this.breakRemainingSeconds = Math.max(0, this.breakRemainingSeconds - deltaSec);
+            this.breakSeconds += deltaSec;
+            this.currentBreakSeconds += deltaSec;
+        } else if (this.status === "paused") {
+            this.pausedSeconds += deltaSec;
+            this.currentPauseSeconds += deltaSec;
         }
     }
 
@@ -347,9 +442,12 @@ export class DualStudyTimer {
             this._saveState();
         }
 
-        if (this.status === "break" && this.breakRemainingSeconds <= 0) {
-            this._clearInterval();
-            this.status = "paused";
+        if (this.status === "paused") {
+            this._checkPauseInterruptionThreshold(true);
+        }
+
+        if (this.status === "break" && !this.breakNotified && this.currentBreakSeconds >= BREAK_SECONDS) {
+            this.breakNotified = true;
             this._saveState();
             this.onToast("Descanso de 5 min completado. Pulsa Reanudar cuando estés listo.", "success");
         }
@@ -368,13 +466,23 @@ export class DualStudyTimer {
         // Display principal
         let clockText;
         if (this.status === "break") {
-            clockText = `☕ ${formatClock(this.breakRemainingSeconds)}`;
+            if (this.currentBreakSeconds < BREAK_SECONDS) {
+                clockText = `☕ ${formatClock(BREAK_SECONDS - this.currentBreakSeconds)}`;
+            } else {
+                clockText = `☕ +${formatClock(this.currentBreakSeconds - BREAK_SECONDS)}`;
+            }
+        } else if (this.status === "paused") {
+            clockText = `⏸ ${formatClock(this.currentPauseSeconds)}`;
         } else if (this.mode === "pomodoro" && this.elapsedSeconds < POMODORO_SECONDS) {
             clockText = formatClock(POMODORO_SECONDS - this.elapsedSeconds);
         } else {
             clockText = formatClock(this.elapsedSeconds);
         }
         this.el.display.textContent = clockText;
+        this.el.display.title =
+            this.status === "paused" || this.status === "break"
+                ? `Foco neto acumulado: ${formatClock(this.elapsedSeconds)}`
+                : "";
 
         // Título dinámico de pestaña del navegador
         if (isIdle) {
@@ -382,7 +490,7 @@ export class DualStudyTimer {
         } else if (this.status === "break") {
             document.title = `${clockText} · Descanso — ${APP_BRAND_NAME}`;
         } else if (this.status === "paused") {
-            document.title = `⏸ ${clockText} · ${APP_BRAND_NAME}`;
+            document.title = `${clockText} · Pausa — ${APP_BRAND_NAME}`;
         } else if (isFlow) {
             document.title = `FLOW ${clockText} · ${APP_BRAND_NAME}`;
         } else {
@@ -399,8 +507,10 @@ export class DualStudyTimer {
         this.el.modeFree?.classList.toggle("text-white", !pomActive);
         this.el.modeFree?.classList.toggle("text-gray-600", pomActive);
 
-        // Estilo Flow y foco activo
+        // Estilo Flow / Descanso / Pausa y foco activo
         this.el.widget?.classList.toggle("timer-flow-active", isFlow && this.status === "running");
+        this.el.widget?.classList.toggle("timer-break-active", this.status === "break");
+        this.el.widget?.classList.toggle("timer-paused-active", this.status === "paused");
         this.el.flowBadge?.classList.toggle("hidden", !isFlow);
         if (this.el.focusPill) {
             const label = !isIdle && this.preSessionContext?.focusLabel ? this.preSessionContext.focusLabel : "";
@@ -419,6 +529,11 @@ export class DualStudyTimer {
         }
 
         // Controles activos
+        this.el.breakBtn?.classList.toggle("hidden", isIdle);
+        this.el.breakBtn?.classList.toggle("is-active", this.status === "break");
+        if (this.el.breakBtn) {
+            this.el.breakBtn.disabled = this.status === "break";
+        }
         this.el.interruptBtn?.classList.toggle("hidden", isIdle);
         this.el.finishBtn?.classList.toggle("hidden", isIdle);
         this.el.cancelBtn?.classList.toggle("hidden", isIdle);

@@ -25,6 +25,7 @@ from app.domain import (
     WorkActivityType,
     WorkBlockType,
     calculate_duration_minutes,
+    calculate_focus_efficiency_pct,
     calculate_session_xp,
     calculate_work_session_xp,
     classify_daily_sequence,
@@ -109,6 +110,11 @@ def _resolve_study_cognitive_dimensions(
     if ai_delegation_level == 0:
         resolved_mode = AiDesignMode.SIN_IA if (resolved_mode is not None or processing_modality is not None) else None
     return resolved_mode, processing_modality
+
+
+def _shift_time_by_minutes(base_time: time, offset_minutes: int) -> time:
+    total = (base_time.hour * 60 + base_time.minute + offset_minutes) % 1440
+    return time(total // 60, total % 60)
 
 
 def _parse_activity(raw: str) -> SessionActivity:
@@ -380,6 +386,12 @@ def build_session_response(
         tracking_mode=tracking_mode_val,
     )
 
+    focus_efficiency_pct = calculate_focus_efficiency_pct(
+        duration_minutes=session.duration_minutes,
+        break_minutes=session.break_minutes,
+        paused_minutes=session.paused_minutes,
+    )
+
     return SessionResponse(
         id=session.id,
         subject_id=session.subject_id,
@@ -396,10 +408,14 @@ def build_session_response(
         session_date=session.session_date,
         start_time=session.start_time,
         end_time=session.end_time,
+        actual_end_time=session.actual_end_time,
         duration_minutes=session.duration_minutes,
         time_slot=session.time_slot,
         timer_mode=TimerMode(session.timer_mode),
         breaks_taken=session.breaks_taken,
+        break_minutes=session.break_minutes,
+        paused_minutes=session.paused_minutes,
+        focus_efficiency_pct=focus_efficiency_pct,
         interruptions_count=session.interruptions_count,
         energy_level=session.energy_level,
         post_energy_level=session.post_energy_level,
@@ -465,6 +481,7 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
             "fecha",
             "hora_inicio",
             "hora_fin",
+            "hora_fin_real",
             "duracion_min",
             "franja",
             "modo_seguimiento",
@@ -474,6 +491,9 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
             "modo_temporizador",
             "tipo_bloque_trabajo",
             "descansos",
+            "min_descanso",
+            "min_pausa",
+            "ratio_foco_pct",
             "interrupciones",
             "energia_inicial",
             "energia_final",
@@ -513,12 +533,18 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
                 s.subject.tracking_mode if s.subject is not None else TrackingMode.STUDY.value
             ),
         )
+        focus_efficiency_pct = calculate_focus_efficiency_pct(
+            duration_minutes=s.duration_minutes,
+            break_minutes=s.break_minutes,
+            paused_minutes=s.paused_minutes,
+        )
         writer.writerow(
             [
                 s.id,
                 s.session_date.isoformat(),
                 s.start_time.strftime("%H:%M"),
                 s.end_time.strftime("%H:%M"),
+                s.actual_end_time.strftime("%H:%M") if s.actual_end_time is not None else "",
                 s.duration_minutes,
                 s.time_slot,
                 s.subject.tracking_mode if s.subject is not None else "study",
@@ -528,6 +554,9 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
                 s.timer_mode,
                 s.work_block_type or "",
                 s.breaks_taken,
+                s.break_minutes if s.break_minutes is not None else "",
+                s.paused_minutes if s.paused_minutes is not None else "",
+                focus_efficiency_pct if focus_efficiency_pct is not None else "",
                 s.interruptions_count,
                 s.energy_level,
                 s.post_energy_level if s.post_energy_level is not None else "",
@@ -801,10 +830,13 @@ def create_session_record(
         session_date=payload.session_date,
         start_time=payload.start_time,
         end_time=payload.end_time,
+        actual_end_time=payload.actual_end_time,
         duration_minutes=duration_minutes,
         time_slot=time_slot,
         timer_mode=payload.timer_mode.value,
         breaks_taken=payload.breaks_taken,
+        break_minutes=payload.break_minutes,
+        paused_minutes=payload.paused_minutes,
         interruptions_count=payload.interruptions_count,
         energy_level=payload.energy_level,
         post_energy_level=payload.post_energy_level,
@@ -1031,16 +1063,41 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         ai_delegation_level=new_ai_level,
     )
 
+    new_break_minutes = (
+        payload.break_minutes if "break_minutes" in fields_set else session.break_minutes
+    )
+    new_paused_minutes = (
+        payload.paused_minutes if "paused_minutes" in fields_set else session.paused_minutes
+    )
+    timing_changed = (
+        new_start_time != session.start_time
+        or new_end_time != session.end_time
+        or new_break_minutes != session.break_minutes
+        or new_paused_minutes != session.paused_minutes
+    )
+    if "actual_end_time" in fields_set:
+        new_actual_end_time = payload.actual_end_time
+    elif session.actual_end_time is not None and timing_changed:
+        new_actual_end_time = _shift_time_by_minutes(
+            new_start_time,
+            duration_minutes + (new_break_minutes or 0) + (new_paused_minutes or 0),
+        )
+    else:
+        new_actual_end_time = session.actual_end_time
+
     session.subject_id = new_subject_id
     session.topic_id = new_topic_id
     session.session_date = new_session_date
     session.start_time = new_start_time
     session.end_time = new_end_time
+    session.actual_end_time = new_actual_end_time
     session.duration_minutes = duration_minutes
     session.time_slot = time_slot
     session.timer_mode = new_timer_mode.value
     if "breaks_taken" in fields_set and payload.breaks_taken is not None:
         session.breaks_taken = payload.breaks_taken
+    session.break_minutes = new_break_minutes
+    session.paused_minutes = new_paused_minutes
     session.interruptions_count = new_interruptions
     if "energy_level" in fields_set and payload.energy_level is not None:
         session.energy_level = payload.energy_level

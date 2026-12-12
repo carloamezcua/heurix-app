@@ -141,6 +141,8 @@ export const state = {
         work_block_type: "profundo",
         workBlockTouched: false,
         post_energy_level: null,
+        actual_end_time: null,
+        initialTiming: null,
         activities: ["recuperacion_activa"],
         medium: "paper_and_screen",
         ai_delegation_level: 0,

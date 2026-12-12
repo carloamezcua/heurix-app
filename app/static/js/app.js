@@ -254,6 +254,7 @@ function bindGlobalEvents() {
                     ...sess,
                     start_time: sess.start_time.slice(0, 5),
                     end_time: sess.end_time.slice(0, 5),
+                    actual_end_time: sess.actual_end_time ? sess.actual_end_time.slice(0, 5) : null,
                     applied_topic_ids: (sess.applied_topics || []).map((t) => t.id),
                 });
             }
@@ -340,8 +341,11 @@ async function init() {
                 session_date: summary.sessionDate,
                 start_time: summary.startTime,
                 end_time: summary.endTime,
+                actual_end_time: summary.actualEndTime,
                 timer_mode: summary.timerMode,
                 breaks_taken: summary.breaksTaken,
+                break_minutes: summary.breakMinutes,
+                paused_minutes: summary.pausedMinutes,
                 interruptions_count: summary.interruptionsCount,
             });
         },

@@ -119,7 +119,10 @@
                 <button type="button" id="timer-toggle-btn" class="px-2 py-1 rounded-md text-xs font-medium bg-gray-900 text-white hover:bg-gray-800 transition">
                     Iniciar
                 </button>
-                <button type="button" id="timer-interrupt-btn" class="hidden px-2 py-1 rounded-md text-xs font-medium bg-white border border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300 transition" title="Registrar interrupción sin cortar la sesión">
+                <button type="button" id="timer-break-btn" class="hidden px-2 py-1 rounded-md text-xs font-medium bg-white border border-gray-200 text-gray-700 transition" title="Iniciar descanso intencional (no infla foco neto)">
+                    Descanso
+                </button>
+                <button type="button" id="timer-interrupt-btn" class="hidden px-2 py-1 rounded-md text-xs font-medium bg-white border border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300 transition" title="Registrar micro-interrupción sin pausar el reloj">
                     Int <span id="timer-interrupt-count" class="font-mono-num font-semibold">0</span>
                 </button>
                 <button type="button" id="timer-finish-btn" class="hidden px-2 py-1 rounded-md text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition">
@@ -885,8 +888,8 @@
                         </div>
                     </div>
 
-                    <!-- Modo, Descansos, Interrupciones y Chequeo -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <!-- Modo, Descansos, Pausas, Interrupciones y Chequeo -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-timer-mode">Modo</label>
                             <select id="sess-timer-mode" class="hx-input w-full">
@@ -896,12 +899,20 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-breaks">Descansos</label>
+                            <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-breaks">Descansos (#)</label>
                             <input id="sess-breaks" type="number" min="0" value="0" class="hx-input w-full font-mono-num" />
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-interruptions">Interrupciones</label>
                             <input id="sess-interruptions" type="number" min="0" value="0" class="hx-input w-full font-mono-num" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-break-minutes">Min. descanso</label>
+                            <input id="sess-break-minutes" type="number" min="0" placeholder="—" class="hx-input w-full font-mono-num" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-paused-minutes">Min. pausa</label>
+                            <input id="sess-paused-minutes" type="number" min="0" placeholder="—" class="hx-input w-full font-mono-num" />
                         </div>
                         <div id="sess-recall-wrap">
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-recall">Chequeo 30 s</label>
@@ -987,9 +998,9 @@
                     </div>
                 </div>
 
-                <!-- Esfuerzo percibido + Energía al cierre (opcional en Trabajo) -->
+                <!-- Esfuerzo percibido + Energía al cierre (opcional en Estudio y Trabajo) -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <div id="sess-effort-wrap" class="sm:col-span-12">
+                    <div id="sess-effort-wrap" class="sm:col-span-7">
                         <label id="sess-effort-label" class="block text-xs font-medium text-gray-700 mb-1.5">Sensación al cierre (1 toque)</label>
                         <div id="sess-effort-group" class="grid grid-cols-4 gap-1.5">
                             <button type="button" class="hx-chip justify-center" data-effort="fluida">Fluida</button>
@@ -998,7 +1009,7 @@
                             <button type="button" class="hx-chip justify-center" data-effort="me_atore">Me atoré</button>
                         </div>
                     </div>
-                    <div id="sess-post-energy-wrap" class="hidden sm:col-span-5">
+                    <div id="sess-post-energy-wrap" class="sm:col-span-5">
                         <div class="flex items-center justify-between mb-1.5">
                             <label class="text-xs font-medium text-gray-700">Energía final (opcional)</label>
                             <span id="sess-energy-delta-hint" class="font-mono-num text-[11px] text-gray-400">Sin capturar</span>

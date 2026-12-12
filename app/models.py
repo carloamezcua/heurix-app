@@ -185,6 +185,14 @@ class StudySession(Base):
     __table_args__ = (
         CheckConstraint("duration_minutes > 0", name="ck_sessions_duration_pos"),
         CheckConstraint("breaks_taken >= 0", name="ck_sessions_breaks_nonneg"),
+        CheckConstraint(
+            "break_minutes IS NULL OR break_minutes >= 0",
+            name="ck_sessions_break_minutes_nonneg",
+        ),
+        CheckConstraint(
+            "paused_minutes IS NULL OR paused_minutes >= 0",
+            name="ck_sessions_paused_minutes_nonneg",
+        ),
         CheckConstraint("interruptions_count >= 0", name="ck_sessions_interruptions_nonneg"),
         CheckConstraint(
             "energy_level >= 1 AND energy_level <= 5",
@@ -235,6 +243,7 @@ class StudySession(Base):
     session_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     start_time: Mapped[time] = mapped_column(Time, nullable=False)
     end_time: Mapped[time] = mapped_column(Time, nullable=False)
+    actual_end_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     time_slot: Mapped[str] = mapped_column(String(20), nullable=False)
     timer_mode: Mapped[str] = mapped_column(String(30), nullable=False)
@@ -244,6 +253,8 @@ class StudySession(Base):
         default=0,
         server_default=text("0"),
     )
+    break_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    paused_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     interruptions_count: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

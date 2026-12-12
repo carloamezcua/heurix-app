@@ -265,8 +265,11 @@ class SessionCreate(BaseModel):
     session_date: date
     start_time: time
     end_time: time
+    actual_end_time: time | None = None
     timer_mode: TimerMode
     breaks_taken: int = Field(default=0, ge=0)
+    break_minutes: int | None = Field(default=None, ge=0)
+    paused_minutes: int | None = Field(default=None, ge=0)
     interruptions_count: int = Field(default=0, ge=0)
     energy_level: int = Field(..., ge=1, le=5)
     post_energy_level: int | None = Field(default=None, ge=1, le=5)
@@ -315,8 +318,11 @@ class SessionUpdate(BaseModel):
     session_date: date | None = None
     start_time: time | None = None
     end_time: time | None = None
+    actual_end_time: time | None = None
     timer_mode: TimerMode | None = None
     breaks_taken: int | None = Field(default=None, ge=0)
+    break_minutes: int | None = Field(default=None, ge=0)
+    paused_minutes: int | None = Field(default=None, ge=0)
     interruptions_count: int | None = Field(default=None, ge=0)
     energy_level: int | None = Field(default=None, ge=1, le=5)
     post_energy_level: int | None = Field(default=None, ge=1, le=5)
@@ -438,10 +444,14 @@ class SessionResponse(BaseModel):
     session_date: date
     start_time: time
     end_time: time
+    actual_end_time: time | None = None
     duration_minutes: int
     time_slot: str
     timer_mode: TimerMode
     breaks_taken: int
+    break_minutes: int | None = None
+    paused_minutes: int | None = None
+    focus_efficiency_pct: float | None = None
     interruptions_count: int
     energy_level: int
     post_energy_level: int | None = None

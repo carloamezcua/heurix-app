@@ -89,11 +89,32 @@ export function renderSessionsTable() {
                       })()
                     : "";
 
+            const pauseParts = [];
+            if (s.break_minutes !== null && s.break_minutes !== undefined && s.break_minutes > 0) {
+                pauseParts.push(`☕ ${s.break_minutes}m`);
+            }
+            if (
+                s.paused_minutes !== null &&
+                s.paused_minutes !== undefined &&
+                s.paused_minutes > 0
+            ) {
+                pauseParts.push(`⏸ ${s.paused_minutes}m`);
+            }
+            const pauseLine =
+                pauseParts.length > 0
+                    ? `<div class="text-[10px] text-gray-500 font-mono-num mt-0.5">${pauseParts.join(" · ")}${s.focus_efficiency_pct !== null && s.focus_efficiency_pct !== undefined ? ` · ${Math.round(s.focus_efficiency_pct)}% foco` : ""}</div>`
+                    : "";
+
+            const actualEndShort = s.actual_end_time ? s.actual_end_time.slice(0, 5) : null;
+            const endShort = s.end_time.slice(0, 5);
+            const actualEndSuffix =
+                actualEndShort && actualEndShort !== endShort ? ` · cierre ${actualEndShort}` : "";
+
             return `
                 <tr class="hover:bg-gray-50/80 transition">
                     <td class="py-2 px-3 whitespace-nowrap">
                         <div class="font-mono-num font-medium text-gray-900">${escapeHtml(s.session_date)}</div>
-                        <div class="font-mono-num text-[10px] text-gray-400">${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)} · ${escapeHtml(s.time_slot)}</div>
+                        <div class="font-mono-num text-[10px] text-gray-400"${actualEndShort && actualEndShort !== endShort ? ` title="Cierre real del bloque: ${escapeHtml(actualEndShort)}"` : ""}>${s.start_time.slice(0, 5)}–${endShort}${escapeHtml(actualEndSuffix)} · ${escapeHtml(s.time_slot)}</div>
                     </td>
                     <td class="py-2 px-3">
                         <div class="flex items-center gap-1.5">
@@ -106,6 +127,7 @@ export function renderSessionsTable() {
                     <td class="py-2 px-3 whitespace-nowrap">
                         <span class="font-mono-num font-semibold text-gray-900">${s.duration_minutes}m</span>${modeBadge}
                         <div class="text-[10px] text-gray-400 font-mono-num">${energyText} · ${s.interruptions_count} int</div>
+                        ${pauseLine}
                     </td>
                     <td class="py-2 px-3">
                         <div class="flex flex-wrap gap-1">${acts}</div>

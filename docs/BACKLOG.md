@@ -195,32 +195,16 @@
 
 ## Horizonte `v2.0.1` — Prioridad inmediata *(Siguiente en cola)*
 
-### `[ ]` HU-015 · Medición de pausas (`Descanso` vs. `Pausa`) en el cronómetro y energía post-sesión transversal *(Prioridad principal)*
+### `[x]` HU-015 · Medición de pausas (`Descanso` vs. `Pausa`) en el cronómetro y energía post-sesión transversal *(`v2.0.1`)*
 **Como** usuario diario de Heurix que trabaja por bloques completos en el cronómetro,  
 **quiero** que el temporizador mida automáticamente cuánto tiempo paso en **descanso intencional** vs. **pausa por interrupción/distracción** y permita registrar mi energía post-sesión también en modo Estudio,  
 **para** capturar desde ya datos reales de fricción y recuperación en mi flujo diario sin esfuerzo extra ni tener que acordarme de marcar interrupciones manualmente.
 
-- **Por qué es prioritaria:** Es un habilitador de datos para el uso diario; implementarla primero permite que las sesiones registradas desde ahora empiecen a acumular señal limpia (tiempo neto vs. pausas vs. $\Delta E$) para análisis posteriores.
-- **Alcance propuesto:**
-  1. **Cronómetro sin fricción (`timer.js`, `index.html`):**
-     - Hacer visible el botón **`Descanso`** en cualquier momento (tanto en Pomodoro como en Cronómetro libre, no solo al minuto 25) midiendo su duración real aunque termine antes o después de 5 min (`break_minutes`, suma `breaks_taken`).
-     - Al pulsar **`Pausar`** (distracción/imprevisto), contabilizar automáticamente el tiempo detenido (`paused_minutes`) y auto-registrar `interruptions_count += 1` si la pausa supera un umbral breve (p. ej. $\ge 30\text{ s}$), evitando tener que recordar pulsar `Int` aparte.
-     - Mantener `Int +1` para micro-interrupciones rápidas sin detener el reloj.
-     - Persistir ambos acumuladores y marcas de tiempo en `localStorage` para resistir recargas (`F5`).
-  2. **Persistencia aditiva y retrocompatible (migración `0006`):**
-     - Añadir columnas aditivas en `study_sessions` para tiempo de descanso y tiempo pausado (p. ej. `break_minutes`, `paused_minutes`, `NULL` en sesiones históricas previas para no introducir falsos ceros en promedios futuros) y evaluar preservar la hora real de cierre sin inflar `duration_minutes`.
-     - **Regla de oro:** `duration_minutes` sigue siendo estrictamente el **tiempo neto de foco** (XP, monedas, tope diario y DSR permanecen inalterados).
-  3. **Energía post-sesión transversal (`modals.js`):**
-     - Habilitar el selector opcional de `post_energy_level` (1–5) también en modo `Estudio` (el esquema de BD y `analytics_service.py` ya lo soportan) para medir $\Delta E$ en ambos modos.
-  4. **Visibilidad inmediata y exportación:**
-     - Prellenar en el modal post-sesión el resumen capturado por el timer (editable en caso de registro manual o corrección) y mostrar en el historial de sesiones una lectura discreta cuando existan pausas (ej. tiempo de descanso/pausa y ratio de foco neto).
-     - Incluir los campos nuevos en la exportación CSV.
-  5. **Honestidad Protegida:** Pausar o descansar nunca penaliza XP, monedas, logros ni racha de ritmo sostenible.
-- **Criterios de aceptación:**
-  - Migración Alembic `0006` aditiva y reversible (`downgrade`/`upgrade`/`alembic check` sin drift); sesiones existentes intactas.
-  - Recargas del navegador durante `paused` o `break` preservan los segundos acumulados con exactitud.
-  - `duration_minutes`, XP, DSR y recálculo (`HU-013`) siguen operando exclusivamente sobre tiempo neto de foco.
-  - Pruebas unitarias/integración actualizadas + `ruff` y `mypy` en verde.
+- **Implementado:**
+  - **Migración aditiva y dominio (`0006_session_pauses`):** columnas `actual_end_time` (`TIME NULL`), `break_minutes` (`INTEGER NULL`, `CHECK >= 0`) y `paused_minutes` (`INTEGER NULL`, `CHECK >= 0`) en `study_sessions` (preservando `NULL` en sesiones históricas y manuales sin pausas para no fabricar falsos ceros), más helper puro `calculate_focus_efficiency_pct` en `app/domain.py`. `duration_minutes` sigue siendo estrictamente el tiempo neto de foco (`calculate_duration_minutes`, XP, monedas `🪙`, gemas `💎`, DSR y recálculo `HU-013` inalterados).
+  - **Cronómetro resiliente a `F5` (`timer.js`, `index.html`, `styles.css`):** botón `Descanso` visible siempre durante sesiones activas (Pomodoro y Libre) midiendo duración real incluso si se acorta o extiende más allá de 5 min (`☕ +MM:SS`); botón `Pausar` midiendo `paused_minutes` en vivo (`⏸ MM:SS`) y auto-sumando `interruptions_count += 1` cuando una pausa continua dura $\ge 30\text{ s}$; botón `Int` conservado para micro-interrupciones sin pausar; persistencia completa en `localStorage` (`heurix_active_timer_v1`).
+  - **Energía post-sesión transversal, UI y CSV (`modals.js`, `sessions-view.js`, `session_service.py`):** selector opcional de `post_energy_level` (1–5) habilitado también en modo `Estudio` para calcular $\Delta E$ en ambos modos; inputs editables `Min. descanso` / `Min. pausa` y resumen en modal post-sesión; lectura discreta de pausas, ratio de foco y cierre real en historial; y nuevas columnas CSV (`hora_fin_real`, `min_descanso`, `min_pausa`, `ratio_foco_pct`).
+  - **Verificación:** `alembic downgrade 0005_gamification_mvp → upgrade head → alembic check` sin drift, Tailwind recompilado offline (`scripts/build-css.sh`), `78/78` pruebas `pytest` en verde, `ruff check app tests alembic` y `mypy app` limpios.
 
 ---
 

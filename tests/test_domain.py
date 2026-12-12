@@ -24,6 +24,7 @@ from app.domain import (
     apply_transfer_boost,
     calculate_anti_cramming_factor,
     calculate_duration_minutes,
+    calculate_focus_efficiency_pct,
     calculate_level_progress,
     calculate_retrievability,
     calculate_session_xp,
@@ -56,6 +57,26 @@ def test_calculate_duration_normal_and_midnight_crossing() -> None:
 def test_calculate_duration_rejects_zero() -> None:
     with pytest.raises(ValueError, match="mayor a 0"):
         calculate_duration_minutes(time(14, 30), time(14, 30))
+
+
+def test_calculate_focus_efficiency_pct() -> None:
+    # Sesiones históricas / manuales sin medición de pausas -> None (sin falsos 100%)
+    assert calculate_focus_efficiency_pct(50, None, None) is None
+
+    # Medición explícita de cero pausas -> 100.0%
+    assert calculate_focus_efficiency_pct(50, 0, 0) == 100.0
+
+    # Descansos y pausas combinados o parciales
+    assert calculate_focus_efficiency_pct(50, 5, 5) == 83.3
+    assert calculate_focus_efficiency_pct(45, 5, 0) == 90.0
+    assert calculate_focus_efficiency_pct(30, None, 10) == 75.0
+
+    with pytest.raises(ValueError, match="duration_minutes"):
+        calculate_focus_efficiency_pct(0, 5, 0)
+    with pytest.raises(ValueError, match="break_minutes"):
+        calculate_focus_efficiency_pct(30, -1, 0)
+    with pytest.raises(ValueError, match="paused_minutes"):
+        calculate_focus_efficiency_pct(30, 0, -2)
 
 
 @pytest.mark.parametrize(

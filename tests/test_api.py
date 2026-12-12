@@ -1460,6 +1460,9 @@ def test_frontend_offline_assets_modular_js_and_clean_css(client: TestClient) ->
     assert "?v=" not in html
     assert "/static/css/tailwind.generated.css" in html
     assert "/static/vendor/chart.umd.min.js" in html
+    assert 'id="timer-break-btn"' in html
+    assert 'id="sess-break-minutes"' in html
+    assert 'id="sess-paused-minutes"' in html
 
     # Activos locales offline servidos correctamente
     tw = client.get("/static/css/tailwind.generated.css")
@@ -1651,3 +1654,145 @@ def test_cognitive_debt_dimensions_study_analytics_csv_and_work_isolation(
     csv_text = client.get("/api/sessions/export/csv").content.decode("utf-8-sig")
     assert "modo_diseno_ia,modalidad_procesamiento,deuda_cognitiva_score" in csv_text
     assert "tutor_andamiaje,copia_pasiva,95" in csv_text
+
+
+# ---------------------------------------------------------------------------
+# Pausas (Descanso vs. Pausa), cierre real y energía post-sesión en Estudio (HU-015)
+# ---------------------------------------------------------------------------
+
+
+def test_pauses_actual_end_time_study_post_energy_and_csv(client: TestClient) -> None:
+    import csv
+    import io
+
+    study_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Sistemas Operativos",
+            "context": "Escuela",
+            "tracking_mode": "study",
+            "color": "#6366f1",
+            "weekly_goal_hours": 6,
+        },
+    ).json()
+    topic = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Planificación CPU"},
+    ).json()
+
+    # Sesión 1: captura manual sin pausas medidas -> NULL en BD/API, con energía final en Estudio
+    res_manual = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic["id"],
+            "session_date": "2026-12-05",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 4,
+            "post_energy_level": 3,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert res_manual.status_code == 201
+    s_manual = res_manual.json()
+    assert s_manual["duration_minutes"] == 50
+    assert s_manual["actual_end_time"] is None
+    assert s_manual["break_minutes"] is None
+    assert s_manual["paused_minutes"] is None
+    assert s_manual["focus_efficiency_pct"] is None
+    assert s_manual["post_energy_level"] == 3
+    assert s_manual["energy_delta"] == -1
+
+    # Sesión 2: captura desde cronómetro con descansos, pausas y cierre real
+    res_timer = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic["id"],
+            "session_date": "2026-12-06",
+            "start_time": "10:00",
+            "end_time": "10:50",
+            "actual_end_time": "11:02",
+            "timer_mode": "pomodoro_to_flow",
+            "breaks_taken": 1,
+            "break_minutes": 7,
+            "paused_minutes": 5,
+            "interruptions_count": 1,
+            "energy_level": 4,
+            "post_energy_level": 5,
+            "delayed_recall_check": "good",
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert res_timer.status_code == 201
+    s_timer = res_timer.json()
+    assert s_timer["duration_minutes"] == 50
+    assert s_timer["actual_end_time"] == "11:02:00"
+    assert s_timer["breaks_taken"] == 1
+    assert s_timer["break_minutes"] == 7
+    assert s_timer["paused_minutes"] == 5
+    assert s_timer["focus_efficiency_pct"] == 80.6
+    assert s_timer["post_energy_level"] == 5
+    assert s_timer["energy_delta"] == 1
+
+    # Honestidad Protegida: XP y monedas dependen estrictamente del foco neto (50 min)
+    xp_before_edit = (
+        s_timer["avatar_xp_earned"],
+        s_timer["mastery_xp_earned"],
+        s_timer["gamification_delta"]["coins_delta"],
+    )
+
+    # Editar break_minutes sin enviar actual_end_time -> mantiene 50 min netos, recalcula actual_end_time y conserva XP
+    res_edit = client.put(
+        f"/api/sessions/{s_timer['id']}",
+        json={"break_minutes": 10},
+    )
+    assert res_edit.status_code == 200
+    s_edited = res_edit.json()
+    assert s_edited["duration_minutes"] == 50
+    assert s_edited["break_minutes"] == 10
+    assert s_edited["paused_minutes"] == 5
+    assert s_edited["actual_end_time"] == "11:05:00"
+    assert s_edited["focus_efficiency_pct"] == 76.9
+    assert s_edited["avatar_xp_earned"] == xp_before_edit[0]
+    assert s_edited["mastery_xp_earned"] == xp_before_edit[1]
+    assert s_edited["gamification_delta"]["coins_delta"] == 0
+
+    # Validación: minutos negativos rechazados con 422
+    bad_neg = client.put(f"/api/sessions/{s_timer['id']}", json={"paused_minutes": -1})
+    assert bad_neg.status_code == 422
+
+    # Analítica incluye ΔE de sesiones en modo Estudio ((-1 + 1) / 2 = 0.0)
+    summary = client.get("/api/analytics/summary", params={"tracking_mode": "study"}).json()
+    assert summary["kpis"]["avg_energy_delta"] == 0.0
+
+    # Exportación CSV incluye columnas nuevas sin falsos ceros en la sesión manual
+    csv_raw = client.get("/api/sessions/export/csv").content.decode("utf-8-sig")
+    rows = list(csv.DictReader(io.StringIO(csv_raw)))
+    by_id = {int(row["id"]): row for row in rows}
+    assert {"hora_fin_real", "min_descanso", "min_pausa", "ratio_foco_pct"}.issubset(
+        rows[0].keys()
+    )
+
+    manual_row = by_id[s_manual["id"]]
+    assert manual_row["hora_fin_real"] == ""
+    assert manual_row["min_descanso"] == ""
+    assert manual_row["min_pausa"] == ""
+    assert manual_row["ratio_foco_pct"] == ""
+    assert manual_row["energia_final"] == "3"
+
+    timer_row = by_id[s_timer["id"]]
+    assert timer_row["duracion_min"] == "50"
+    assert timer_row["hora_fin_real"] == "11:05"
+    assert timer_row["min_descanso"] == "10"
+    assert timer_row["min_pausa"] == "5"
+    assert timer_row["ratio_foco_pct"] == "76.9"
+    assert timer_row["energia_final"] == "5"

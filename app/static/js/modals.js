@@ -394,8 +394,8 @@ function applySessionModeUI(subject, { preserveSelection = false } = {}) {
         : "Uso de IA (Agencia 0 → 3)";
 
     const effortWrap = document.getElementById("sess-effort-wrap");
-    if (effortWrap) effortWrap.className = isWork ? "sm:col-span-7" : "sm:col-span-12";
-    document.getElementById("sess-post-energy-wrap")?.classList.toggle("hidden", !isWork);
+    if (effortWrap) effortWrap.className = "sm:col-span-7";
+    document.getElementById("sess-post-energy-wrap")?.classList.remove("hidden");
     document.getElementById("prev-mastery-wrap")?.classList.toggle("hidden", isWork);
 
     const validSet = new Set(
@@ -461,6 +461,13 @@ function addSessionTagFromRaw(rawValue) {
     renderSessionTagsUI();
 }
 
+function parseOptionalNonNegInt(elementId) {
+    const raw = document.getElementById(elementId)?.value?.trim() ?? "";
+    if (raw === "") return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : null;
+}
+
 function collectSessionFormPayload() {
     const subjectId = Number(document.getElementById("sess-subject").value);
     const subj = getSubjectById(subjectId);
@@ -468,21 +475,37 @@ function collectSessionFormPayload() {
     const rawTopic = document.getElementById("sess-topic").value;
     const topicId = rawTopic ? Number(rawTopic) : null;
     const rawRecall = document.getElementById("sess-recall").value;
+    const isEdit = Boolean(document.getElementById("sess-id")?.value);
+    const startTime = document.getElementById("sess-start").value;
+    const endTime = document.getElementById("sess-end").value;
+    const breakMinutes = parseOptionalNonNegInt("sess-break-minutes");
+    const pausedMinutes = parseOptionalNonNegInt("sess-paused-minutes");
 
-    return {
+    const init = state.sessionForm.initialTiming;
+    const timingChangedOnEdit =
+        isEdit &&
+        init &&
+        (init.start_time !== startTime ||
+            init.end_time !== endTime ||
+            init.break_minutes !== breakMinutes ||
+            init.paused_minutes !== pausedMinutes);
+
+    const payload = {
         subject_id: subjectId,
         topic_id: topicId,
         session_date: document.getElementById("sess-date").value,
-        start_time: document.getElementById("sess-start").value,
-        end_time: document.getElementById("sess-end").value,
+        start_time: startTime,
+        end_time: endTime,
         timer_mode: document.getElementById("sess-timer-mode").value,
         breaks_taken: Math.max(0, Number(document.getElementById("sess-breaks").value || 0)),
+        break_minutes: breakMinutes,
+        paused_minutes: pausedMinutes,
         interruptions_count: Math.max(
             0,
             Number(document.getElementById("sess-interruptions").value || 0),
         ),
         energy_level: Number(document.getElementById("sess-energy").value),
-        post_energy_level: isWork ? state.sessionForm.post_energy_level : null,
+        post_energy_level: state.sessionForm.post_energy_level,
         work_block_type:
             isWork && state.sessionForm.workBlockTouched
                 ? state.sessionForm.work_block_type
@@ -503,6 +526,12 @@ function collectSessionFormPayload() {
         tags: [...(state.sessionForm.tags || [])],
         notes: document.getElementById("sess-notes").value.trim() || null,
     };
+
+    if (!timingChangedOnEdit && state.sessionForm.actual_end_time) {
+        payload.actual_end_time = state.sessionForm.actual_end_time;
+    }
+
+    return payload;
 }
 
 function scheduleSessionPreview() {
@@ -602,6 +631,14 @@ export function openSessionModal(prefill = {}) {
     const startVal = prefill.start_time || timeNowMinus(30);
     const endVal = prefill.end_time || timeNowMinus(0);
     const intsVal = prefill.interruptions_count ?? 0;
+    const breakMinVal =
+        prefill.break_minutes !== null && prefill.break_minutes !== undefined
+            ? Number(prefill.break_minutes)
+            : null;
+    const pausedMinVal =
+        prefill.paused_minutes !== null && prefill.paused_minutes !== undefined
+            ? Number(prefill.paused_minutes)
+            : null;
 
     document.getElementById("sess-date").value = prefill.session_date || todayLocalISO();
     document.getElementById("sess-start").value = startVal;
@@ -609,6 +646,10 @@ export function openSessionModal(prefill = {}) {
     document.getElementById("sess-energy").value = String(prefill.energy_level || 4);
     document.getElementById("sess-timer-mode").value = prefill.timer_mode || "pomodoro";
     document.getElementById("sess-breaks").value = String(prefill.breaks_taken ?? 0);
+    document.getElementById("sess-break-minutes").value =
+        breakMinVal !== null ? String(breakMinVal) : "";
+    document.getElementById("sess-paused-minutes").value =
+        pausedMinVal !== null ? String(pausedMinVal) : "";
     document.getElementById("sess-interruptions").value = String(intsVal);
     document.getElementById("sess-recall").value = prefill.delayed_recall_check || "";
     document.getElementById("sess-notes").value = prefill.notes || "";
@@ -620,6 +661,13 @@ export function openSessionModal(prefill = {}) {
         workBlockTouched: hasExplicitBlock,
         post_energy_level:
             prefill.post_energy_level !== undefined ? prefill.post_energy_level : null,
+        actual_end_time: prefill.actual_end_time || null,
+        initialTiming: {
+            start_time: startVal,
+            end_time: endVal,
+            break_minutes: breakMinVal,
+            paused_minutes: pausedMinVal,
+        },
         activities:
             Array.isArray(prefill.activities) && prefill.activities.length > 0
                 ? [...prefill.activities]
@@ -663,8 +711,13 @@ export function openSessionModal(prefill = {}) {
             subj ? subj.name : "",
             topic ? topic.name : "",
             `${prefill.start_time}–${prefill.end_time}`,
+            prefill.actual_end_time && prefill.actual_end_time !== prefill.end_time
+                ? `cierre ${prefill.actual_end_time}`
+                : "",
             modeLabel,
             `E${prefill.energy_level || 4}`,
+            breakMinVal && breakMinVal > 0 ? `${breakMinVal}m desc` : "",
+            pausedMinVal && pausedMinVal > 0 ? `${pausedMinVal}m pausa` : "",
             `${prefill.interruptions_count ?? 0} int`,
         ].filter(Boolean);
         document.getElementById("sess-timer-summary-text").textContent = parts.join(" · ");

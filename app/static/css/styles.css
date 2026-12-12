@@ -798,6 +798,23 @@ body {
     background-color: var(--emerald-soft);
 }
 
+#timer-widget.timer-break-active {
+    border-color: var(--sky);
+    background-color: var(--sky-soft);
+}
+
+#timer-widget.timer-paused-active {
+    border-color: var(--amber);
+    background-color: var(--amber-soft);
+}
+
+#timer-break-btn:hover,
+#timer-break-btn.is-active {
+    color: var(--sky-text);
+    background-color: var(--sky-soft);
+    border-color: var(--sky);
+}
+
 /* Toast editorial */
 .hx-toast {
     display: flex;

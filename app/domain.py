@@ -175,6 +175,29 @@ def calculate_duration_minutes(start_time: time, end_time: time) -> int:
     return end_minutes - start_minutes
 
 
+def calculate_focus_efficiency_pct(
+    duration_minutes: int,
+    break_minutes: int | None,
+    paused_minutes: int | None,
+) -> float | None:
+    """Calcula el ratio de foco neto (%) cuando existen pausas o descansos medidos.
+
+    Devuelve `None` si ambos campos son `None` (sesiones históricas o manuales sin
+    medición de pausas) para evitar fabricar falsos 100 %.
+    """
+    if duration_minutes <= 0:
+        raise ValueError("duration_minutes debe ser mayor a 0.")
+    if break_minutes is not None and break_minutes < 0:
+        raise ValueError("break_minutes debe ser >= 0.")
+    if paused_minutes is not None and paused_minutes < 0:
+        raise ValueError("paused_minutes debe ser >= 0.")
+    if break_minutes is None and paused_minutes is None:
+        return None
+
+    total_minutes = duration_minutes + (break_minutes or 0) + (paused_minutes or 0)
+    return round((duration_minutes / total_minutes) * 100.0, 1)
+
+
 def determine_time_slot(start_time: time) -> str:
     """Clasifica la hora de inicio en una de las 4 franjas circadianas."""
     hour = start_time.hour
