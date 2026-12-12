@@ -11,7 +11,7 @@ APP_VERSION = "1.2.0"
 class Settings(BaseSettings):
     """Configuración de entorno para Heurix."""
 
-    database_url: str = "postgresql+psycopg://studytracker:cambia_esta_clave_local@db:5432/studytracker_db"
+    database_url: str = "postgresql+psycopg://heurix:cambia_esta_clave_local@db:5432/heurix_db"
     auto_seed: bool = True
     app_timezone: str = "America/Mexico_City"
 

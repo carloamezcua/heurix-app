@@ -6,9 +6,9 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - studytracker_pgdata:/var/lib/postgresql/data
+      - heurix_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-studytracker} -d ${POSTGRES_DB:-studytracker_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-heurix} -d ${POSTGRES_DB:-heurix_db}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,4 +31,4 @@ services:
       start_period: 5s
 
 volumes:
-  studytracker_pgdata:
+  heurix_pgdata:
