@@ -56,6 +56,7 @@ from app.schemas import (
     WorkFragmentationInsightSchema,
     WorkSaturationInsightSchema,
 )
+from app.services.gamification_service import get_weekly_days_goal
 from app.services.topic_service import compute_topic_live_metrics
 from app.time_utils import now_local
 
@@ -207,10 +208,11 @@ def _build_kpis(
         )
         or 0
     )
+    weekly_days_goal = get_weekly_days_goal(db)
     weekly_consistency = WeeklyConsistencySchema(
         active_days_this_week=active_days_this_week,
-        weekly_days_goal=WEEKLY_DAYS_GOAL,
-        goal_met=active_days_this_week >= WEEKLY_DAYS_GOAL,
+        weekly_days_goal=weekly_days_goal,
+        goal_met=active_days_this_week >= weekly_days_goal,
     )
 
     total_avatar_xp = int(

@@ -14,13 +14,27 @@ from app.config import APP_VERSION
 from app.database import engine, get_db
 from app.main import app
 from app.migrations import run_migrations
-from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
+from app.models import (
+    CurrencyLedger,
+    SessionAppliedTopic,
+    SessionTag,
+    StudySession,
+    Subject,
+    Tag,
+    Topic,
+    UserAchievement,
+    UserInventory,
+    UserProfile,
+    WalletBalance,
+)
+from app.seed import bootstrap_gamification
 
 
 @pytest.fixture(scope="session", autouse=True)
 def ensure_schema() -> None:
-    """Garantiza que las migraciones Alembic estén aplicadas antes de la suite."""
+    """Garantiza que las migraciones Alembic y el catálogo base estén listos antes de la suite."""
     run_migrations(engine)
+    bootstrap_gamification()
 
 
 @pytest.fixture()
@@ -31,6 +45,11 @@ def db_session() -> Generator[Session, None, None]:
     session = Session(bind=connection, join_transaction_mode="create_savepoint")
 
     # Partir siempre de un estado vacío sin alterar datos persistentes fuera de la transacción
+    session.execute(delete(UserAchievement))
+    session.execute(delete(UserInventory))
+    session.execute(delete(CurrencyLedger))
+    session.execute(delete(WalletBalance))
+    session.execute(delete(UserProfile))
     session.execute(delete(SessionTag))
     session.execute(delete(SessionAppliedTopic))
     session.execute(delete(StudySession))
