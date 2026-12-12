@@ -30,9 +30,13 @@ from app.domain import (
 )
 from app.models import Subject, Topic
 from app.schemas import SessionActivity, SessionCreate
+from app.services.gamification_service import (
+    ensure_gamification_bootstrap,
+    sync_all_gamification,
+)
 from app.services.recalculation import recalculate_affected_state
 from app.services.session_service import create_session_record
-from app.time_utils import today_local
+from app.time_utils import now_local, today_local
 
 SEED_FILE = Path(__file__).resolve().parent.parent / "data" / "seed_example.json"
 
@@ -189,8 +193,20 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
         affected_dates=affected_dates,
         affected_topic_ids=affected_topic_ids,
     )
+    profile = ensure_gamification_bootstrap(db, commit=False, sync_history=False)
+    sync_all_gamification(db, commit=False, _already_bootstrapped=True)
+    profile.history_synced_at = now_local()
     db.commit()
     return True
+
+
+def bootstrap_gamification() -> None:
+    """Inicializa catálogo, perfil y backfill único (siempre activo, incluso con AUTO_SEED=false)."""
+    db = SessionLocal()
+    try:
+        ensure_gamification_bootstrap(db, commit=True, sync_history=True)
+    finally:
+        db.close()
 
 
 def seed_initial_data() -> bool:
