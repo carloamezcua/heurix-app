@@ -88,6 +88,26 @@ export function syncModeFilterButtons() {
     });
 }
 
+export function renderHeaderGamification() {
+    const profile = state.profile;
+    const isMinimal = Boolean(profile?.minimal_mode);
+
+    document.querySelectorAll("[data-rpg-chrome]").forEach((el) => {
+        el.classList.toggle("hidden", isMinimal);
+    });
+    if (!profile) return;
+
+    const emblemEl = document.getElementById("header-emblem-emoji");
+    const titleEl = document.getElementById("header-active-title");
+    const coinsEl = document.getElementById("header-coins-balance");
+    const gemsEl = document.getElementById("header-gems-balance");
+
+    if (emblemEl) emblemEl.textContent = profile.equipped_emblem?.icon_emoji || "🧠";
+    if (titleEl) titleEl.textContent = profile.equipped_title?.name || profile.display_name || "Explorador";
+    if (coinsEl) coinsEl.textContent = String(profile.coins_balance ?? 0);
+    if (gemsEl) gemsEl.textContent = String(profile.gems_balance ?? 0);
+}
+
 export function renderHeaderAndKpis() {
     if (!state.analytics) return;
     const { kpis } = state.analytics;
@@ -99,6 +119,8 @@ export function renderHeaderAndKpis() {
     document.getElementById("header-avatar-xp").textContent = `${av.total_xp} XP`;
     document.getElementById("header-avatar-pct").textContent = `${Math.round(av.progress_pct)}%`;
     document.getElementById("header-avatar-bar").style.width = `${Math.min(100, av.progress_pct)}%`;
+
+    renderHeaderGamification();
 
     document.getElementById("header-consistency-text").textContent =
         `${wc.active_days_this_week}/${wc.weekly_days_goal} d`;

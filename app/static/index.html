@@ -45,7 +45,7 @@
                     </div>
                 </div>
 
-                <!-- Badge Nivel de Avatar + Barra polinomial -->
+                <!-- Badge Nivel de Avatar + Emblema/Título + Barra polinomial -->
                 <div class="hidden md:flex items-center gap-2 pl-3 border-l border-gray-200">
                     <span id="header-avatar-level" class="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
                         Nv. 1
@@ -59,7 +59,30 @@
                             <div id="header-avatar-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                     </div>
+                    <button
+                        type="button"
+                        id="btn-header-identity"
+                        data-rpg-chrome="true"
+                        class="hidden xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium hx-btn-ghost max-w-[170px]"
+                        title="Abrir Perfil RPG y personalización"
+                    >
+                        <span id="header-emblem-emoji" class="text-sm leading-none">🧠</span>
+                        <span id="header-active-title" class="truncate text-gray-700">Aprendiz Curioso</span>
+                    </button>
                 </div>
+
+                <!-- Píldora compacta de billetera (ocultable en Modo Sobrio) -->
+                <button
+                    type="button"
+                    id="btn-header-wallet"
+                    data-rpg-chrome="true"
+                    class="hidden sm:inline-flex items-center gap-2 px-2.5 h-7 rounded-full text-[11px] font-mono-num font-semibold hx-btn-ghost"
+                    title="Ver Perfil RPG, logros y tienda"
+                >
+                    <span class="inline-flex items-center gap-1"><span>🪙</span><span id="header-coins-balance">0</span></span>
+                    <span class="text-gray-400">·</span>
+                    <span class="inline-flex items-center gap-1"><span>💎</span><span id="header-gems-balance">0</span></span>
+                </button>
 
                 <!-- Consistencia semanal flexible -->
                 <div class="hidden lg:flex items-center gap-1.5 pl-3 border-l border-gray-200" title="Días activos distintos esta semana ISO (meta flexible sin rachas punitivas)">
