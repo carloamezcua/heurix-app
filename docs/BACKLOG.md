@@ -164,12 +164,17 @@
 
 ---
 
-### `[~]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA
+### `[x]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA (`v2.0.0` MVP)
 **Como** usuario,  
 **quiero** una capa de gamificación ética y economía RPG determinista (`v2.0` MVP: 2 divisas visibles sobre billetera SQL extensible a $N$ divisas, temas UI por tokens CSS, títulos, emblemas emoji, logros duales Estudio + Trabajo y *Modo Sobrio*),  
 **para** incentivar hábitos sostenibles tanto en estudio como en trabajo sin castigar el uso inteligente de agentes de IA ni fomentar sobretrabajo.
 
-- **Nota estructural:** Se apoya en `HU-009` (servicios backend limpios) y `HU-014` (tokens CSS sin `!important`). El Laboratorio Experimental se separa en una HU independiente futura; *Rested XP* se evaluará en `v2.0.1`; `study_essence`/`work_essence`, cofres/gacha ético, avatares y *Solo Live-Ops* quedan preparados desde el esquema SQL para `v2.1+`.
+- **Implementado (`v2.0.0` en 4 Fases / PRs):**
+  - **Fase 1 — Motor puro, esquema `0005` y catálogo JSON:** `app/gamification.py` (curva continua anti-*farming* `0.4 🪙/min` hasta 4 h + integral logarítmica suave, piso `0`, ramas RPG Estudio/Trabajo, consistencia 14d/28d y evaluador de los 12 logros duales con guarda AST de *Honestidad Protegida*), 7 tablas aditivas en `0005_gamification_mvp` preparadas para `v2.1+` ($N$ divisas, `pity_counter`, `is_shiny`) y `data/gamification_catalog.json` con `code` estable (6 temas UI, 10 emblemas, 19 títulos, 12 logros).
+  - **Fase 2 — Servicio ACID, recálculo híbrido y API REST:** `app/services/gamification_service.py` (bootstrap idempotente independiente de `AUTO_SEED` con backfill automático de historial `v1.2.0`, ajuste diario de `🪙` con piso `0`, permanencia e idempotencia de logros/títulos/`💎`), sincronización en `session_service.py`, `weekly_days_goal` desde perfil en `analytics_service.py` y router `app/routers/gamification.py` (`/api/profile`, `/api/achievements`, `/api/shop`, `/api/inventory`, `/api/wallet/ledger`).
+  - **Fase 3 — 6 Temas CSS dinámicos y Chart.js:** `tokyo_night`, `nord_frost`, `gruvbox_amber`, `catppuccin_mocha`, `paper_daylight` (claro) y `obsidian_emerald` sin `!important` en `styles.css`, gestor `theme.js` con vista previa reversible y arranque anti-FOUC, y lectura de tokens dinámicos en `charts.js`.
+  - **Fase 4 — Pestaña `Perfil`, Header RPG y *Modo Sobrio*:** `app/static/js/gamification.js`, 4.ª pestaña `Perfil` (Ficha RPG dual, ritmo sostenible 14d/28d, logros filtrables, tienda/inventario unificados con vista previa de temas y ledger auditable), identidad + billetera en header y *off-ramp* `Modo Sobrio`.
+- **Evolución futura (documentada en Inbox):** curación narrativa de logros/títulos inspirados en personajes e hitos de ciencia y pensamiento (100 % *data-driven* en JSON), *Rested XP* (`v2.0.1`), `study_essence`/`work_essence`, cofres/gacha ético, avatares y *Solo Live-Ops* (`v2.1+`), más la HU independiente del Laboratorio Experimental.
 - **Referencia:** `docs/CONTEXTO_FUENTES_GAMIFICACION.md`.
 
 ---
