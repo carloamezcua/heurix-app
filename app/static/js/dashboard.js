@@ -93,7 +93,7 @@ export function renderHeaderGamification() {
     const isMinimal = Boolean(profile?.minimal_mode);
 
     document.querySelectorAll("[data-rpg-chrome]").forEach((el) => {
-        el.classList.toggle("hidden", isMinimal);
+        el.style.display = isMinimal ? "none" : "";
     });
     if (!profile) return;
 

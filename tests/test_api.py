@@ -1487,6 +1487,7 @@ def test_frontend_offline_assets_modular_js_and_clean_css(client: TestClient) ->
     for module_name in (
         "api.js",
         "theme.js",
+        "gamification.js",
         "timer.js",
         "charts.js",
         "state.js",
