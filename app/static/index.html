@@ -29,7 +29,7 @@
                     <div class="leading-tight">
                         <div class="flex items-center gap-1.5">
                             <span class="text-sm font-semibold tracking-tight text-gray-900">Heurix</span>
-                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v1.1.1</span>
+                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v1.2.0</span>
                         </div>
                         <p class="hidden xl:block text-[10px] text-gray-500">Aprendizaje profundo y trabajo intelectual</p>
                     </div>
@@ -406,6 +406,29 @@
                 </article>
             </div>
 
+            <!-- Fila 2b: Deuda Cognitiva y Brecha de Procesamiento (solo Estudio, HU-008) -->
+            <article id="card-cognitive-debt" class="st-card flex flex-col">
+                <div class="st-card-header">
+                    <div>
+                        <h2 class="st-card-title">Deuda Cognitiva y Brecha de Procesamiento</h2>
+                        <p class="st-card-subtitle">Rol/intención de IA vs. modalidad efectiva (solo Estudio · Honestidad Protegida)</p>
+                    </div>
+                    <button type="button" class="st-help-btn" data-toggle-guide="guide-cognitive-debt" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Deuda Cognitiva">?</button>
+                </div>
+                <div id="guide-cognitive-debt" class="st-chart-guide hidden">
+                    <strong>Cómo leerla:</strong> compara el <strong>rol con que usaste la IA</strong> contra cómo procesaste realmente la información: <strong>Verde</strong> (extracción esforzada = aprendizaje consolidado), <strong>Ámbar</strong> (reconocimiento fluido = riesgo de ilusión) y <strong>Rojo</strong> (copia pasiva = deuda cognitiva). Si declaraste usar IA como <em>Tutor</em>, <em>Co-diseñador</em> o <em>Socrático</em> pero terminaste en Ámbar/Rojo, se registra una <strong>brecha intención → procesamiento</strong> (nunca penaliza tu XP).
+                </div>
+                <div class="p-3 flex-1">
+                    <div class="chart-wrap-sm">
+                        <canvas id="chart-cognitive-debt"></canvas>
+                        <div id="empty-cognitive-debt" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400">
+                            Marca "Procesamiento efectivo" al cerrar sesiones de Estudio para revelar tu deuda cognitiva.
+                        </div>
+                    </div>
+                </div>
+                <div id="insight-cognitive-debt" class="st-insight-bar hidden"></div>
+            </article>
+
             <!-- Fila 3: Franja compacta de evidencia por Secuencia y Soporte (solo Estudio) -->
             <article id="card-strategy-summary" class="st-card overflow-hidden">
                 <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -723,6 +746,30 @@
                             <button type="button" class="st-chip justify-center" data-ai="1" title="Brain-First: intento propio + pistas/verificación">Nv. 1 Pistas</button>
                             <button type="button" class="st-chip justify-center" data-ai="2" title="Explicación y andamiaje guiado">Nv. 2 Guía</button>
                             <button type="button" class="st-chip justify-center" data-ai="3" title="Respuesta directa / delegación total">Nv. 3 Directa</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dimensiones cognitivas opcionales (solo Estudio · HU-008, captura < 15 s) -->
+                <div id="sess-cognitive-wrap" class="space-y-2.5 p-2.5 rounded-lg bg-gray-50/70 border border-gray-200/80">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-medium text-gray-700">Procesamiento efectivo <span class="text-gray-400 font-normal">(opcional · deuda cognitiva)</span></label>
+                            <span class="text-[10px] text-gray-400">No afecta XP</span>
+                        </div>
+                        <div id="sess-processing-group" class="grid grid-cols-3 gap-1.5">
+                            <button type="button" class="st-chip justify-center" data-processing="extraccion_esforzada" title="Evocaste o reconstruiste con esfuerzo propio">Extracción esforzada</button>
+                            <button type="button" class="st-chip justify-center" data-processing="reconocimiento_fluido" title="Te pareció claro al leer/ver sin reconstruir">Reconocimiento fluido</button>
+                            <button type="button" class="st-chip justify-center" data-processing="copia_pasiva" title="Transcripción o aceptación directa sin procesar">Copia pasiva</button>
+                        </div>
+                    </div>
+                    <div id="sess-ai-design-wrap" class="hidden">
+                        <label class="block text-xs font-medium text-gray-700 mb-1.5">Rol / intención de IA <span class="text-gray-400 font-normal">(opcional)</span></label>
+                        <div id="sess-ai-design-group" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" class="st-chip justify-center" data-ai-design="tutor_andamiaje">Tutor / Andamiaje</button>
+                            <button type="button" class="st-chip justify-center" data-ai-design="co_disenador">Co-diseñador</button>
+                            <button type="button" class="st-chip justify-center" data-ai-design="evaluador_socratico">Socrático</button>
+                            <button type="button" class="st-chip justify-center" data-ai-design="generacion_automatica">Generación auto.</button>
                         </div>
                     </div>
                 </div>

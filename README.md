@@ -2,7 +2,7 @@
 
 Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo intelectual**: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), seguimiento adaptable por espacio (`Estudio: Materia → Tema` con modelo DSR de memoria, y `Trabajo: Proyecto → Tarea / Hito` con foco profundo/fragmentado y drenaje de energía $\Delta E$), índice de agencia e IA (`Nivel 0–3`), motor de XP ético con **Honestidad Protegida** y visualizaciones basadas en Munzner.
 
-> **Versión actual (`dev`):** **`v1.1.1`** — Modo Trabajo (`HU-005`), Etiquetas transversales (`HU-006`), migraciones con Alembic (`HU-004`), lanzador Linux bajo demanda (`HU-012`), estabilización DSR/zona horaria (`HU-013`) y rebranding visible a **Heurix (`HX`)** (`docs/DECISION_REBRANDING.md`).
+> **Versión actual (`dev`):** **`v1.2.0`** — Modo Trabajo (`HU-005`), Etiquetas (`HU-006`), Alembic (`HU-004`), Lanzador Linux (`HU-012`), Estabilización DSR/Zona Horaria (`HU-013`), Servicios backend + `ruff`/`mypy` (`HU-009`), Frontend modular offline (`HU-014`) y **Deuda Cognitiva e Intención de IA en Estudio (`HU-008`)**.
 >
 > **Entregables del proyecto:**
 > - **Video de presentación y demo en vivo:** [Ver en YouTube](https://www.youtube.com/watch?v=RKhZ4_klMK4)
@@ -69,7 +69,7 @@ flowchart LR
 - **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 6 tablas gestionado con **Alembic** + `JSONB` + `CHECK constraints` + índices)
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, `psycopg` v3, Pydantic v2, `zoneinfo`/`tzdata` (`APP_TIMEZONE`) y Uvicorn
 - **Frontend:** HTML5, Tailwind CSS precompilado offline (`tailwind.generated.css` + tokens Tokyo Night sin `!important`), JavaScript modular ES (`state.js`, `api.js`, `timer.js`, `charts.js`, `dashboard.js`, `sessions-view.js`, `catalog-view.js`, `modals.js`, `app.js`) y Chart.js 4.4.7 local (`vendor/`) — **cero dependencias de CDNs en runtime**
-- **Pruebas y CI:** `pytest`, `httpx`, `ruff`, `mypy` y GitHub Actions (63 pruebas: 45 unitarias de dominio/arquitectura + 18 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
+- **Pruebas y CI:** `pytest`, `httpx`, `ruff`, `mypy` y GitHub Actions (65 pruebas: 46 unitarias de dominio/arquitectura + 19 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
 
 ---
 
@@ -115,7 +115,7 @@ Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga 
 ## Comandos útiles de operación y pruebas
 
 ```bash
-# Ejecutar toda la suite de pruebas (63 pruebas: dominio/arquitectura + integración PostgreSQL)
+# Ejecutar toda la suite de pruebas (65 pruebas: dominio/arquitectura + integración PostgreSQL)
 docker compose exec app pytest -v
 
 # Recompilar Tailwind CSS offline tras modificar clases HTML/JS
@@ -163,7 +163,7 @@ heurix-app/
 ├── Dockerfile                   # Imagen Python 3.12-slim optimizada por capas
 ├── docker-compose.yml           # Orquestación app + db + volumen + healthchecks
 ├── alembic.ini                  # Configuración de migraciones Alembic
-├── alembic/versions/            # Migraciones versionadas (0001..0003)
+├── alembic/versions/            # Migraciones versionadas (0001..0004)
 ├── pyproject.toml               # Configuración de Ruff (lint/isort) y Mypy
 ├── requirements.txt             # Dependencias Python de runtime con versiones fijadas
 ├── requirements-dev.txt         # Herramientas de calidad estática (ruff, mypy)
@@ -217,8 +217,8 @@ heurix-app/
 │           ├── modals.js        # 5 modales (Pre/Post-sesión, Materia, Tema, Fusión)
 │           └── app.js           # Orquestador ligero de inicialización y eventos
 └── tests/
-    ├── test_domain.py           # 45 pruebas unitarias del dominio puro y límites de capas
-    └── test_api.py              # 18 pruebas de integración aisladas en PostgreSQL
+    ├── test_domain.py           # 46 pruebas unitarias del dominio puro y límites de capas
+    └── test_api.py              # 19 pruebas de integración aisladas en PostgreSQL
 ```
 
 ## Convenciones del repositorio

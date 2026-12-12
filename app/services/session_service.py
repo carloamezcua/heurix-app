@@ -12,9 +12,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.domain import (
     ActivityType,
+    AiDesignMode,
     DailySequenceType,
     DelayedRecallCheck,
     PerceivedEffort,
+    ProcessingModality,
     ProgressLayer,
     StudyMedium,
     SubjectContext,
@@ -29,6 +31,7 @@ from app.domain import (
     classify_progress_layer,
     classify_work_progress_layer,
     determine_time_slot,
+    evaluate_cognitive_debt,
     is_in_optimal_window,
     normalize_tag_slug,
     suggest_work_block_type,
@@ -89,6 +92,21 @@ class _DerivedPreviewMetrics:
     avatar_xp_earned: int
     mastery_xp_earned: int
     session_dt: datetime
+
+
+def _resolve_study_cognitive_dimensions(
+    tracking_mode: TrackingMode,
+    ai_delegation_level: int,
+    ai_design_mode: AiDesignMode | None,
+    processing_modality: ProcessingModality | None,
+) -> tuple[AiDesignMode | None, ProcessingModality | None]:
+    """Aísla dimensiones cognitivas al modo Estudio y normaliza `sin_ia` cuando IA=0."""
+    if tracking_mode != TrackingMode.STUDY:
+        return None, None
+    resolved_mode = ai_design_mode
+    if ai_delegation_level == 0:
+        resolved_mode = AiDesignMode.SIN_IA if (resolved_mode is not None or processing_modality is not None) else None
+    return resolved_mode, processing_modality
 
 
 def _parse_activity(raw: str) -> SessionActivity:
@@ -344,6 +362,17 @@ def build_session_response(session: StudySession) -> SessionResponse:
         if session.post_energy_level is not None
         else None
     )
+    tracking_mode_val = (
+        TrackingMode(session.subject.tracking_mode)
+        if session.subject is not None
+        else TrackingMode.STUDY
+    )
+    debt = evaluate_cognitive_debt(
+        processing_modality=session.processing_modality,
+        ai_design_mode=session.ai_design_mode,
+        ai_delegation_level=session.ai_delegation_level,
+        tracking_mode=tracking_mode_val,
+    )
 
     return SessionResponse(
         id=session.id,
@@ -384,6 +413,17 @@ def build_session_response(session: StudySession) -> SessionResponse:
         activities=[_parse_activity(a) for a in session.activities],
         medium=StudyMedium(session.medium) if session.medium is not None else None,
         ai_delegation_level=session.ai_delegation_level,
+        ai_design_mode=(
+            AiDesignMode(session.ai_design_mode) if session.ai_design_mode is not None else None
+        ),
+        processing_modality=(
+            ProcessingModality(session.processing_modality)
+            if session.processing_modality is not None
+            else None
+        ),
+        cognitive_debt_score=debt.score if debt is not None else None,
+        cognitive_debt_risk=debt.risk if debt is not None else None,
+        intention_processing_gap=debt.intention_processing_gap if debt is not None else False,
         perceived_effort=PerceivedEffort(session.perceived_effort),
         daily_sequence_type=DailySequenceType(session.daily_sequence_type),
         same_topic_daily_block_index=session.same_topic_daily_block_index,
@@ -437,6 +477,9 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
             "etiquetas",
             "soporte",
             "nivel_ia",
+            "modo_diseno_ia",
+            "modalidad_procesamiento",
+            "deuda_cognitiva_score",
             "esfuerzo_percibido",
             "secuencia_diaria",
             "bloque_diario_tema",
@@ -454,6 +497,14 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
         )
         tag_slugs = "; ".join(
             sorted(link.tag.slug for link in s.session_tags if link.tag is not None)
+        )
+        debt = evaluate_cognitive_debt(
+            processing_modality=s.processing_modality,
+            ai_design_mode=s.ai_design_mode,
+            ai_delegation_level=s.ai_delegation_level,
+            tracking_mode=(
+                s.subject.tracking_mode if s.subject is not None else TrackingMode.STUDY.value
+            ),
         )
         writer.writerow(
             [
@@ -480,6 +531,9 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
                 tag_slugs,
                 s.medium or "",
                 s.ai_delegation_level,
+                s.ai_design_mode or "",
+                s.processing_modality or "",
+                debt.score if debt is not None else "",
                 s.perceived_effort,
                 s.daily_sequence_type,
                 s.same_topic_daily_block_index,
@@ -717,6 +771,12 @@ def create_session_record(
     )
     applied_topics = _resolve_applied_topics(db, payload.applied_topic_ids, payload.topic_id)
     effective_recall = payload.delayed_recall_check if tracking_mode == TrackingMode.STUDY else None
+    resolved_ai_design_mode, resolved_processing_modality = _resolve_study_cognitive_dimensions(
+        tracking_mode,
+        payload.ai_delegation_level,
+        payload.ai_design_mode,
+        payload.processing_modality,
+    )
 
     duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
         tracking_mode=tracking_mode,
@@ -750,6 +810,14 @@ def create_session_record(
         activities=[a.value for a in validated_activities],
         medium=validated_medium.value if validated_medium is not None else None,
         ai_delegation_level=payload.ai_delegation_level,
+        ai_design_mode=(
+            resolved_ai_design_mode.value if resolved_ai_design_mode is not None else None
+        ),
+        processing_modality=(
+            resolved_processing_modality.value
+            if resolved_processing_modality is not None
+            else None
+        ),
         perceived_effort=payload.perceived_effort.value,
         daily_sequence_type=DailySequenceType.BLOCKED.value,
         same_topic_daily_block_index=1,
@@ -881,6 +949,24 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         if "ai_delegation_level" in fields_set and payload.ai_delegation_level is not None
         else session.ai_delegation_level
     )
+    new_ai_design_mode = (
+        payload.ai_design_mode
+        if "ai_design_mode" in fields_set
+        else (
+            AiDesignMode(session.ai_design_mode)
+            if session.ai_design_mode is not None
+            else None
+        )
+    )
+    new_processing_modality = (
+        payload.processing_modality
+        if "processing_modality" in fields_set
+        else (
+            ProcessingModality(session.processing_modality)
+            if session.processing_modality is not None
+            else None
+        )
+    )
     new_effort = (
         payload.perceived_effort
         if "perceived_effort" in fields_set and payload.perceived_effort is not None
@@ -900,6 +986,12 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         new_medium,
     )
     effective_recall = new_recall if tracking_mode == TrackingMode.STUDY else None
+    resolved_ai_design_mode, resolved_processing_modality = _resolve_study_cognitive_dimensions(
+        tracking_mode,
+        new_ai_level,
+        new_ai_design_mode,
+        new_processing_modality,
+    )
 
     old_date = session.session_date
     old_topic_id = session.topic_id
@@ -945,6 +1037,14 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
     session.activities = [a.value for a in validated_activities]
     session.medium = validated_medium.value if validated_medium is not None else None
     session.ai_delegation_level = new_ai_level
+    session.ai_design_mode = (
+        resolved_ai_design_mode.value if resolved_ai_design_mode is not None else None
+    )
+    session.processing_modality = (
+        resolved_processing_modality.value
+        if resolved_processing_modality is not None
+        else None
+    )
     session.perceived_effort = new_effort.value
     session.progress_layer = progress_layer.value
     if "notes" in fields_set:

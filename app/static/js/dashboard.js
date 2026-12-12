@@ -5,6 +5,7 @@
 
 import {
     renderAiAgencyChart,
+    renderCognitiveDebtChart,
     renderDumbbellChart,
     renderHeatmap,
     renderOptimalReviewMap,
@@ -14,6 +15,7 @@ import {
 } from "./charts.js";
 import {
     ACTIVITY_LABELS,
+    AI_DESIGN_MODE_LABELS,
     MEDIUM_LABELS,
     SEQUENCE_LABELS,
     escapeHtml,
@@ -338,6 +340,41 @@ function renderChartInsights(analytics) {
             satBar.classList.remove("hidden");
         }
     }
+
+    // 8. Estudio — Insight de Deuda Cognitiva y Brecha de Procesamiento (HU-008)
+    const debtBar = document.getElementById("insight-cognitive-debt");
+    if (debtBar) {
+        const debt = ins.cognitive_debt_highlight;
+        if (!debt) {
+            debtBar.classList.add("hidden");
+        } else {
+            const scoreCls =
+                debt.overall_avg_debt_score <= 25
+                    ? "text-emerald-700"
+                    : debt.overall_avg_debt_score <= 60
+                        ? "text-amber-700"
+                        : "text-rose-600";
+            const parts = [
+                `<span>Deuda media: <strong class="font-mono-num ${scoreCls}">${debt.overall_avg_debt_score}/100</strong></span>`,
+                `<span>Brecha intención→proc.: <strong class="font-mono-num text-amber-700">${debt.overall_gap_rate_pct}%</strong></span>`,
+            ];
+            if (debt.highest_gap_mode) {
+                parts.push(
+                    `<span>Mayor brecha: <strong class="text-rose-600">${escapeHtml(AI_DESIGN_MODE_LABELS[debt.highest_gap_mode] || debt.highest_gap_mode)}</strong> <span class="font-mono-num">(${debt.highest_gap_rate_pct}%)</span></span>`,
+                );
+            }
+            if (debt.best_extraction_mode) {
+                parts.push(
+                    `<span>Mayor extracción: <strong class="text-emerald-700">${escapeHtml(AI_DESIGN_MODE_LABELS[debt.best_extraction_mode] || debt.best_extraction_mode)}</strong> <span class="font-mono-num">(${debt.best_extraction_pct}%)</span></span>`,
+                );
+            }
+            parts.push(
+                `<span class="font-mono-num text-gray-400">(n=${debt.n_evaluated}${debt.is_initial_sample ? " · muestra inicial" : ""})</span>`,
+            );
+            debtBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            debtBar.classList.remove("hidden");
+        }
+    }
 }
 
 function renderStrategySummary(summary) {
@@ -386,6 +423,7 @@ export function renderDashboard(onQuickReviewTopic) {
     document.getElementById("dashboard-work-row")?.classList.toggle("hidden", !showWorkRow);
     document.getElementById("dashboard-study-row")?.classList.toggle("hidden", isWorkOnly);
     document.getElementById("card-progress-layers")?.classList.toggle("hidden", isWorkOnly);
+    document.getElementById("card-cognitive-debt")?.classList.toggle("hidden", isWorkOnly);
     document.getElementById("card-strategy-summary")?.classList.toggle("hidden", isWorkOnly);
 
     const heatCard = document.getElementById("card-heatmap");
@@ -427,6 +465,7 @@ export function renderDashboard(onQuickReviewTopic) {
         renderOptimalReviewMap(state.analytics.optimal_review_map, onQuickReviewTopic);
         renderDumbbellChart(state.analytics.fluency_vs_retention_by_method);
         renderProgressLayersChart(state.analytics.progress_accumulation_weekly);
+        renderCognitiveDebtChart(state.analytics.cognitive_debt_summary);
         renderStrategySummary(state.analytics.sequence_and_medium_summary);
     }
 

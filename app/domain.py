@@ -113,6 +113,33 @@ class MasteryTier(str, Enum):
     CRISTAL = "Cristal"
 
 
+class AiDesignMode(str, Enum):
+    SIN_IA = "sin_ia"
+    TUTOR_ANDAMIAJE = "tutor_andamiaje"
+    CO_DISENADOR = "co_disenador"
+    EVALUADOR_SOCRATICO = "evaluador_socratico"
+    GENERACION_AUTOMATICA = "generacion_automatica"
+
+
+class ProcessingModality(str, Enum):
+    EXTRACCION_ESFORZADA = "extraccion_esforzada"
+    RECONOCIMIENTO_FLUIDO = "reconocimiento_fluido"
+    COPIA_PASIVA = "copia_pasiva"
+
+
+class CognitiveDebtRisk(str, Enum):
+    BAJA = "baja"
+    MODERADA = "moderada"
+    ALTA = "alta"
+
+
+@dataclass(frozen=True, slots=True)
+class CognitiveDebtAssessment:
+    score: int
+    risk: CognitiveDebtRisk
+    intention_processing_gap: bool
+
+
 @dataclass(frozen=True, slots=True)
 class TopicMemoryState:
     stability_days: float
@@ -360,6 +387,69 @@ def classify_work_progress_layer(work_block_type: WorkBlockType | str) -> Progre
     if block == WorkBlockType.PROFUNDO:
         return ProgressLayer.TRABAJO_PROFUNDO
     return ProgressLayer.TRABAJO_FRAGMENTADO
+
+
+# ---------------------------------------------------------------------------
+# Deuda cognitiva y brecha Intención IA vs. Procesamiento efectivo (Estudio)
+# ---------------------------------------------------------------------------
+
+_CONSTRUCTIVE_AI_MODES = frozenset(
+    {
+        AiDesignMode.TUTOR_ANDAMIAJE,
+        AiDesignMode.CO_DISENADOR,
+        AiDesignMode.EVALUADOR_SOCRATICO,
+    }
+)
+
+
+def evaluate_cognitive_debt(
+    processing_modality: ProcessingModality | str | None,
+    ai_design_mode: AiDesignMode | str | None = None,
+    ai_delegation_level: int = 0,
+    tracking_mode: TrackingMode | str = TrackingMode.STUDY,
+) -> CognitiveDebtAssessment | None:
+    """Evalúa deuda cognitiva (0-100) y brecha intención vs. procesamiento solo en Estudio.
+
+    Regla ética (Honestidad Protegida): es un indicador puramente analítico/espejo;
+    nunca reduce Avatar XP ni Mastery XP. Devuelve None si es modo Trabajo o si no
+    se capturó `processing_modality` (para no fabricar datos en capturas rápidas).
+    """
+    if TrackingMode(tracking_mode) == TrackingMode.WORK:
+        return None
+    if ai_delegation_level not in (0, 1, 2, 3):
+        raise ValueError("ai_delegation_level debe estar entre 0 y 3.")
+    if processing_modality is None:
+        return None
+
+    modality = ProcessingModality(processing_modality)
+    design_mode = AiDesignMode(ai_design_mode) if ai_design_mode is not None else None
+
+    if modality == ProcessingModality.EXTRACCION_ESFORZADA:
+        base_score = 0
+    elif modality == ProcessingModality.RECONOCIMIENTO_FLUIDO:
+        base_score = 45
+    else:  # ProcessingModality.COPIA_PASIVA
+        base_score = 85
+
+    ai_penalty = 0
+    if design_mode == AiDesignMode.GENERACION_AUTOMATICA or ai_delegation_level == 3:
+        ai_penalty = 15
+    elif ai_delegation_level == 2 and modality != ProcessingModality.EXTRACCION_ESFORZADA:
+        ai_penalty = 10
+
+    score = min(100, base_score + ai_penalty)
+    if score <= 25:
+        risk = CognitiveDebtRisk.BAJA
+    elif score <= 60:
+        risk = CognitiveDebtRisk.MODERADA
+    else:
+        risk = CognitiveDebtRisk.ALTA
+
+    gap = (
+        design_mode in _CONSTRUCTIVE_AI_MODES
+        and modality != ProcessingModality.EXTRACCION_ESFORZADA
+    )
+    return CognitiveDebtAssessment(score=score, risk=risk, intention_processing_gap=gap)
 
 
 # ---------------------------------------------------------------------------

@@ -199,6 +199,17 @@ class StudySession(Base):
             name="ck_sessions_ai_level_range",
         ),
         CheckConstraint(
+            "ai_design_mode IS NULL OR ai_design_mode IN ("
+            "'sin_ia', 'tutor_andamiaje', 'co_disenador', "
+            "'evaluador_socratico', 'generacion_automatica')",
+            name="ck_sessions_ai_design_mode",
+        ),
+        CheckConstraint(
+            "processing_modality IS NULL OR processing_modality IN ("
+            "'extraccion_esforzada', 'reconocimiento_fluido', 'copia_pasiva')",
+            name="ck_sessions_processing_modality",
+        ),
+        CheckConstraint(
             "same_topic_daily_block_index >= 1",
             name="ck_sessions_block_index_pos",
         ),
@@ -252,6 +263,8 @@ class StudySession(Base):
     activities: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
     medium: Mapped[str | None] = mapped_column(String(30), nullable=True)
     ai_delegation_level: Mapped[int] = mapped_column(Integer, nullable=False)
+    ai_design_mode: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    processing_modality: Mapped[str | None] = mapped_column(String(30), nullable=True)
     perceived_effort: Mapped[str] = mapped_column(String(20), nullable=False)
     daily_sequence_type: Mapped[str] = mapped_column(String(35), nullable=False)
     same_topic_daily_block_index: Mapped[int] = mapped_column(
