@@ -8,28 +8,9 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/static/img/heurix-favicon.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="/static/img/heurix-icon.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-        rel="stylesheet"
-    />
-
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ["Inter", "system-ui", "sans-serif"],
-                        mono: ["JetBrains Mono", "monospace"],
-                    },
-                },
-            },
-        };
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="/static/css/styles.css?v=1.1.0" />
+    <link rel="stylesheet" href="/static/css/tailwind.generated.css" />
+    <link rel="stylesheet" href="/static/css/styles.css" />
+    <script src="/static/vendor/chart.umd.min.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col">
     <!-- BARRA SUPERIOR COMPACTA -->
@@ -959,6 +940,6 @@
     <!-- TOASTS -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
 
-    <script type="module" src="/static/js/app.js?v=1.1.0"></script>
+    <script type="module" src="/static/js/app.js"></script>
 </body>
 </html>

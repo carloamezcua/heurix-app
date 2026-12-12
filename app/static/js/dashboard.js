@@ -1,0 +1,434 @@
+/**
+ * Renderizado de barra superior, KPIs adaptativos, filtros globales y Dashboard analítico.
+ * Consume los resúmenes ipsativos (`analytics.insights`) ya calculados por el backend.
+ */
+
+import {
+    renderAiAgencyChart,
+    renderDumbbellChart,
+    renderHeatmap,
+    renderOptimalReviewMap,
+    renderProgressLayersChart,
+    renderWorkFragmentationChart,
+    renderWorkSaturationChart,
+} from "./charts.js";
+import {
+    ACTIVITY_LABELS,
+    MEDIUM_LABELS,
+    SEQUENCE_LABELS,
+    escapeHtml,
+    getSubjectTrackingMode,
+    state,
+} from "./state.js";
+
+export function populateGlobalSubjectFilter() {
+    const select = document.getElementById("filter-subject");
+    if (!select) return;
+    const prev = state.filters.subject_id;
+    let filteredSubjects = state.subjects;
+    if (state.filters.tracking_mode) {
+        filteredSubjects = filteredSubjects.filter(
+            (s) => getSubjectTrackingMode(s) === state.filters.tracking_mode,
+        );
+    }
+    if (state.filters.context) {
+        filteredSubjects = filteredSubjects.filter((s) => s.context === state.filters.context);
+    }
+
+    select.innerHTML = ['<option value="">Todos los espacios</option>']
+        .concat(
+            filteredSubjects.map(
+                (s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`,
+            ),
+        )
+        .join("");
+
+    if (prev && filteredSubjects.some((s) => String(s.id) === String(prev))) {
+        select.value = prev;
+    } else {
+        state.filters.subject_id = "";
+        select.value = "";
+    }
+}
+
+export function populateGlobalTagFilter() {
+    const select = document.getElementById("filter-tag");
+    const datalist = document.getElementById("tags-datalist");
+    if (datalist) {
+        datalist.innerHTML = state.tags
+            .map((t) => `<option value="${escapeHtml(t.slug)}">#${escapeHtml(t.slug)} (${t.session_count})</option>`)
+            .join("");
+    }
+    if (!select) return;
+    const prev = state.filters.tag;
+    select.innerHTML = ['<option value="">Todas las #etiquetas</option>']
+        .concat(
+            state.tags.map(
+                (t) =>
+                    `<option value="${escapeHtml(t.slug)}">#${escapeHtml(t.slug)} (${t.session_count})</option>`,
+            ),
+        )
+        .join("");
+    if (prev && state.tags.some((t) => t.slug === prev)) {
+        select.value = prev;
+    } else {
+        state.filters.tag = "";
+        select.value = "";
+    }
+}
+
+export function syncModeFilterButtons() {
+    document.querySelectorAll("#filter-mode-group [data-mode-filter]").forEach((btn) => {
+        const active = btn.dataset.modeFilter === state.filters.tracking_mode;
+        btn.className = active
+            ? "px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white transition"
+            : "px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition";
+    });
+}
+
+export function renderHeaderAndKpis() {
+    if (!state.analytics) return;
+    const { kpis } = state.analytics;
+    const av = kpis.avatar_progress;
+    const wc = kpis.weekly_consistency;
+    const isWorkView = state.filters.tracking_mode === "work";
+
+    document.getElementById("header-avatar-level").textContent = `Nv. ${av.level}`;
+    document.getElementById("header-avatar-xp").textContent = `${av.total_xp} XP`;
+    document.getElementById("header-avatar-pct").textContent = `${Math.round(av.progress_pct)}%`;
+    document.getElementById("header-avatar-bar").style.width = `${Math.min(100, av.progress_pct)}%`;
+
+    document.getElementById("header-consistency-text").textContent =
+        `${wc.active_days_this_week}/${wc.weekly_days_goal} d`;
+    const dotsEl = document.getElementById("header-consistency-dots");
+    if (dotsEl) {
+        dotsEl.innerHTML = Array.from({ length: wc.weekly_days_goal }, (_, i) => {
+            const filled = i < wc.active_days_this_week;
+            return `<span class="w-2 h-2 rounded-full ${filled ? "bg-emerald-500" : "bg-gray-200"}"></span>`;
+        }).join("");
+    }
+
+    const ratio = kpis.total_hours > 0 ? Math.round((kpis.consolidated_hours / kpis.total_hours) * 100) : 0;
+    document.getElementById("kpi-hours-label").textContent = isWorkView
+        ? "Horas Profundas"
+        : "Horas Consolidadas";
+    document.getElementById("kpi-consolidated-hours").textContent = `${kpis.consolidated_hours.toFixed(1)} h`;
+    document.getElementById("kpi-total-hours").textContent = `/ ${kpis.total_hours.toFixed(1)} h totales`;
+    document.getElementById("kpi-consolidated-ratio").textContent = `${ratio}%`;
+
+    const bfEl = document.getElementById("kpi-brain-first");
+    if (isWorkView) {
+        document.getElementById("kpi-agency-label").textContent = "Agencia Verificada";
+        document.getElementById("kpi-agency-target").textContent = "IA Nv. 0–2";
+        document.getElementById("kpi-agency-sub").textContent = "con revisión humana";
+        const verRate = kpis.work_verified_agency_rate_pct;
+        bfEl.textContent = verRate !== null && verRate !== undefined ? `${verRate}%` : "—";
+        bfEl.className = `font-mono-num text-lg font-semibold ${
+            verRate !== null && verRate >= 80 ? "text-emerald-700" : "text-gray-900"
+        }`;
+    } else {
+        document.getElementById("kpi-agency-label").textContent = "Tasa Brain-First";
+        document.getElementById("kpi-agency-target").textContent = "Meta ≥60%";
+        document.getElementById("kpi-agency-sub").textContent = "IA Nv. 0–1";
+        bfEl.textContent = kpis.brain_first_rate_pct !== null ? `${kpis.brain_first_rate_pct}%` : "—";
+        bfEl.className = `font-mono-num text-lg font-semibold ${
+            kpis.brain_first_rate_pct !== null && kpis.brain_first_rate_pct >= 60
+                ? "text-emerald-700"
+                : "text-gray-900"
+        }`;
+    }
+
+    const drEl = document.getElementById("kpi-delayed-retention");
+    if (isWorkView) {
+        document.getElementById("kpi-third-label").textContent = "Cambio de Energía";
+        document.getElementById("kpi-third-tag").textContent = "ΔE medio";
+        document.getElementById("kpi-third-sub").textContent = "final − inicial";
+        const dE = kpis.avg_energy_delta;
+        drEl.textContent = dE !== null && dE !== undefined ? `${dE > 0 ? `+${dE}` : dE}` : "—";
+    } else {
+        document.getElementById("kpi-third-label").textContent = "Retención Diferida";
+        document.getElementById("kpi-third-tag").textContent = "≥ 24h";
+        document.getElementById("kpi-third-sub").textContent = "evocación real";
+        drEl.textContent =
+            kpis.delayed_retention_rate_pct !== null ? `${kpis.delayed_retention_rate_pct}%` : "—";
+    }
+
+    document.getElementById("kpi-consistency-days").textContent =
+        `${wc.active_days_this_week} / ${wc.weekly_days_goal}`;
+    const cBadge = document.getElementById("kpi-consistency-badge");
+    cBadge.textContent = wc.goal_met ? "Meta cumplida" : "En progreso";
+    cBadge.className = `text-[10px] font-medium ${wc.goal_met ? "text-emerald-700" : "text-gray-400"}`;
+
+    if (isWorkView) {
+        document.getElementById("kpi-fifth-label").textContent = "Bloques Profundos";
+        document.getElementById("kpi-mastery-xp").textContent =
+            kpis.work_deep_block_rate_pct !== null && kpis.work_deep_block_rate_pct !== undefined
+                ? `${kpis.work_deep_block_rate_pct}%`
+                : "—";
+        document.getElementById("kpi-fifth-sub").textContent = "sin interrupciones";
+    } else {
+        document.getElementById("kpi-fifth-label").textContent = "Maestría Acumulada";
+        document.getElementById("kpi-mastery-xp").textContent = `${kpis.total_mastery_xp} XP`;
+        document.getElementById("kpi-fifth-sub").textContent = "aprendizaje real";
+    }
+    document.getElementById("kpi-total-sessions").textContent = `${kpis.total_sessions} sesiones`;
+}
+
+function renderChartInsights(analytics) {
+    const ins = analytics.insights || {};
+
+    // 1. Ventana Óptima -> píldoras accionables en 1 clic
+    const optBar = document.getElementById("insight-optimal");
+    if (optBar) {
+        const candidates = ins.optimal_review_candidates || [];
+        if (candidates.length === 0) {
+            optBar.classList.add("hidden");
+        } else {
+            const pills = candidates
+                .map((t) => {
+                    const riskCls = t.in_optimal_window ? "" : "is-risk";
+                    return `<button type="button" class="st-quick-review-pill ${riskCls}" data-quick-study-subject="${t.subject_id}" data-quick-study-topic="${t.topic_id}" title="Iniciar sesión de repaso para ${escapeHtml(t.topic_name)} (${escapeHtml(t.subject_name)})">` +
+                        `<span>${escapeHtml(t.topic_name)}</span>` +
+                        `<span class="font-mono-num opacity-80">R ${t.retrievability_pct}%</span>` +
+                    "</button>";
+                })
+                .join("");
+            optBar.innerHTML = `<span class="text-gray-400 shrink-0">Repasar hoy (1 clic):</span>${pills}`;
+            optBar.classList.remove("hidden");
+        }
+    }
+
+    // 2. Dumbbell -> mayor brecha de Ilusión de Competencia vs mejor retención
+    const dumbBar = document.getElementById("insight-dumbbell");
+    if (dumbBar) {
+        const hl = ins.fluency_gap_highlight;
+        if (!hl) {
+            dumbBar.classList.add("hidden");
+        } else {
+            const parts = [];
+            if (hl.biggest_gap_activity) {
+                parts.push(
+                    `<span>Mayor brecha: <strong class="text-rose-600">${ACTIVITY_LABELS[hl.biggest_gap_activity] || hl.biggest_gap_activity}</strong> <span class="font-mono-num">(${hl.biggest_gap_fluency_pct}% fluida → ${hl.biggest_gap_retention_pct}% ret.)</span></span>`,
+                );
+            }
+            parts.push(
+                `<span>Mayor retención: <strong class="text-emerald-700">${ACTIVITY_LABELS[hl.best_retention_activity] || hl.best_retention_activity}</strong> <span class="font-mono-num">(${hl.best_retention_pct}%)</span></span>`,
+            );
+            dumbBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            dumbBar.classList.remove("hidden");
+        }
+    }
+
+    // 3. Circadiano -> celda pico real del usuario
+    const heatBar = document.getElementById("insight-heatmap");
+    if (heatBar) {
+        const peak = ins.circadian_peak;
+        if (!peak) {
+            heatBar.classList.add("hidden");
+        } else {
+            heatBar.innerHTML =
+                `<span>Pico real: <strong class="text-indigo-700">${escapeHtml(peak.time_slot)} · E${peak.energy_level}</strong></span>` +
+                `<span class="font-mono-num text-gray-400">(${Math.round(peak.avg_duration_minutes)}m media · ${Math.round(peak.flow_rate_pct)}% Flow · n=${peak.session_count})</span>`;
+            heatBar.classList.remove("hidden");
+        }
+    }
+
+    // 4. Agencia IA -> Estudio (Brain-First) vs Trabajo (Agencia verificada + Bugfix)
+    const aiBar = document.getElementById("insight-ai");
+    if (aiBar) {
+        const latestAi = ins.ai_latest_week;
+        if (!latestAi) {
+            aiBar.classList.add("hidden");
+        } else if (state.filters.tracking_mode === "work") {
+            const verRate = analytics.kpis?.work_verified_agency_rate_pct;
+            const bugAct = (analytics.work_activity_breakdown || []).find(
+                (a) => a.activity === "depuracion_bugfix",
+            );
+            const parts = [];
+            if (verRate !== null && verRate !== undefined) {
+                parts.push(
+                    `<span>Agencia verificada (Nv. 0–2): <strong class="font-mono-num text-emerald-700">${verRate}%</strong></span>`,
+                );
+            }
+            if (bugAct) {
+                parts.push(
+                    `<span>Depuración/Bugfix: <strong class="font-mono-num text-amber-700">${bugAct.total_hours}h</strong> <span class="font-mono-num text-gray-400">(n=${bugAct.session_count})</span></span>`,
+                );
+            }
+            if (parts.length > 0) {
+                aiBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+                aiBar.classList.remove("hidden");
+            } else {
+                aiBar.classList.add("hidden");
+            }
+        } else {
+            const cls = latestAi.brain_first_pct >= 60 ? "text-emerald-700" : "text-amber-700";
+            aiBar.innerHTML =
+                `<span>Última semana (<span class="font-mono-num">${escapeHtml(latestAi.label)}</span>): <strong class="font-mono-num ${cls}">${latestAi.brain_first_pct}% Brain-First</strong></span>` +
+                (latestAi.global_brain_first_pct !== null
+                    ? `<span class="font-mono-num text-gray-400">(acumulado: ${latestAi.global_brain_first_pct}%)</span>`
+                    : "");
+            aiBar.classList.remove("hidden");
+        }
+    }
+
+    // 5. Capas Semanales
+    const layersBar = document.getElementById("insight-layers");
+    if (layersBar) {
+        const latest = ins.layers_latest_week;
+        if (!latest) {
+            layersBar.classList.add("hidden");
+        } else {
+            layersBar.innerHTML =
+                `<span>Última semana (<span class="font-mono-num">${escapeHtml(latest.iso_week)}</span>): <strong class="font-mono-num text-emerald-700">${latest.consolidated_pct}% consolidadas</strong></span>` +
+                `<span class="font-mono-num text-gray-400">(${latest.consolidated_hours.toFixed(1)}h / ${latest.total_hours.toFixed(1)}h)</span>`;
+            layersBar.classList.remove("hidden");
+        }
+    }
+
+    // 6. Trabajo — Insight de Fragmentación
+    const fragBar = document.getElementById("insight-work-fragmentation");
+    if (fragBar) {
+        const frag = ins.work_fragmentation_summary;
+        if (!frag) {
+            fragBar.classList.add("hidden");
+        } else {
+            const parts = [];
+            if (frag.zero_int_fluida_pct !== null && frag.zero_int_fluida_pct !== undefined) {
+                parts.push(
+                    `<span>Sin cortes: <strong class="font-mono-num text-emerald-700">${frag.zero_int_fluida_pct}% fluida</strong></span>`,
+                );
+            }
+            if (
+                frag.high_int_heavy_or_stuck_pct !== null &&
+                frag.high_int_heavy_or_stuck_pct !== undefined
+            ) {
+                parts.push(
+                    `<span>3+ int.: <strong class="font-mono-num text-rose-600">${frag.high_int_heavy_or_stuck_pct}% pesada/atorado</strong></span>`,
+                );
+            }
+            parts.push(
+                `<span class="font-mono-num text-gray-400">(n=${frag.total_n}${frag.is_initial_sample ? " · muestra inicial" : ""})</span>`,
+            );
+            fragBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            fragBar.classList.remove("hidden");
+        }
+    }
+
+    // 7. Trabajo — Insight de Saturación Diaria (~4h)
+    const satBar = document.getElementById("insight-work-saturation");
+    if (satBar) {
+        const sat = ins.work_saturation_summary;
+        if (!sat) {
+            satBar.classList.add("hidden");
+        } else {
+            const fmt = (v) => (v > 0 ? `+${v}` : String(v));
+            const parts = [];
+            if (sat.under_or_eq_4h_avg_delta !== null && sat.under_or_eq_4h_avg_delta !== undefined) {
+                parts.push(
+                    `<span>≤ 4h/día: <strong class="font-mono-num text-emerald-700">ΔE ${fmt(sat.under_or_eq_4h_avg_delta)}</strong> <span class="text-gray-400">(${sat.under_or_eq_4h_days}d)</span></span>`,
+                );
+            }
+            if (sat.over_4h_avg_delta !== null && sat.over_4h_avg_delta !== undefined) {
+                parts.push(
+                    `<span>&gt; 4h/día: <strong class="font-mono-num text-amber-700">ΔE ${fmt(sat.over_4h_avg_delta)}</strong> <span class="text-gray-400">(${sat.over_4h_days}d)</span></span>`,
+                );
+            }
+            satBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            satBar.classList.remove("hidden");
+        }
+    }
+}
+
+function renderStrategySummary(summary) {
+    const el = document.getElementById("strategy-summary-strip");
+    if (!el) return;
+    const pills = [];
+
+    for (const item of summary?.by_sequence || []) {
+        const ret = item.delayed_retention_rate_pct !== null ? `${item.delayed_retention_rate_pct}%` : "s/d";
+        pills.push(
+            `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-50 border border-gray-200">` +
+                `<span class="text-gray-600">${SEQUENCE_LABELS[item.category] || item.category}:</span>` +
+                `<strong class="font-mono-num text-gray-900">${ret}</strong>` +
+                `<span class="font-mono-num text-[10px] text-gray-400">(n=${item.n_sessions})</span>` +
+            "</span>",
+        );
+    }
+
+    for (const item of summary?.by_medium || []) {
+        const ret = item.delayed_retention_rate_pct !== null ? `${item.delayed_retention_rate_pct}%` : "s/d";
+        pills.push(
+            `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-50/50 border border-indigo-200/70">` +
+                `<span class="text-indigo-900">${MEDIUM_LABELS[item.category] || item.category}:</span>` +
+                `<strong class="font-mono-num text-indigo-700">${ret}</strong>` +
+                `<span class="font-mono-num text-[10px] text-indigo-400">(n=${item.n_sessions})</span>` +
+            "</span>",
+        );
+    }
+
+    el.innerHTML =
+        pills.length > 0
+            ? pills.join("")
+            : '<span class="text-gray-400">Registra sesiones y revisitas para ver evidencia comparada.</span>';
+}
+
+export function renderDashboard(onQuickReviewTopic) {
+    if (!state.analytics) return;
+    const mode = state.filters.tracking_mode;
+    const isWorkOnly = mode === "work";
+    const isStudyOnly = mode === "study";
+    const hasWorkData =
+        (state.analytics.work_fragmentation_impact || []).length > 0 ||
+        (state.analytics.work_daily_saturation || []).length > 0;
+
+    const showWorkRow = isWorkOnly || (!isStudyOnly && hasWorkData);
+    document.getElementById("dashboard-work-row")?.classList.toggle("hidden", !showWorkRow);
+    document.getElementById("dashboard-study-row")?.classList.toggle("hidden", isWorkOnly);
+    document.getElementById("card-progress-layers")?.classList.toggle("hidden", isWorkOnly);
+    document.getElementById("card-strategy-summary")?.classList.toggle("hidden", isWorkOnly);
+
+    const heatCard = document.getElementById("card-heatmap");
+    const aiCard = document.getElementById("card-ai-agency");
+    if (heatCard) {
+        heatCard.className = `st-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
+    }
+    if (aiCard) {
+        aiCard.className = `st-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
+    }
+
+    const heatSub = document.getElementById("subtitle-heatmap");
+    if (heatSub) {
+        heatSub.textContent = isWorkOnly
+            ? "Luminancia = duración media · etiqueta inferior = % Profundo · tooltip = ΔE"
+            : "Luminancia = duración media · etiqueta inferior = % Flow";
+    }
+    const aiSub = document.getElementById("subtitle-ai-agency");
+    if (aiSub) {
+        aiSub.textContent = isWorkOnly
+            ? "Proporción de tiempo: Sin IA / Puntual / Agente verificado (Nv. 0–2) vs. Opaca (Nv. 3)"
+            : "Proporción de tiempo en Niveles 0–3 · línea en 60% Brain-First";
+    }
+
+    renderHeatmap(state.analytics.heatmap_time_energy, mode);
+    renderAiAgencyChart(
+        state.aiChartView === "weekly"
+            ? state.analytics.ai_agency_weekly
+            : state.analytics.ai_agency_by_subject,
+        mode,
+    );
+
+    if (showWorkRow) {
+        renderWorkFragmentationChart(state.analytics.work_fragmentation_impact);
+        renderWorkSaturationChart(state.analytics.work_daily_saturation);
+    }
+
+    if (!isWorkOnly) {
+        renderOptimalReviewMap(state.analytics.optimal_review_map, onQuickReviewTopic);
+        renderDumbbellChart(state.analytics.fluency_vs_retention_by_method);
+        renderProgressLayersChart(state.analytics.progress_accumulation_weekly);
+        renderStrategySummary(state.analytics.sequence_and_medium_summary);
+    }
+
+    renderChartInsights(state.analytics);
+}

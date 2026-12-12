@@ -1394,3 +1394,68 @@ def test_seed_database_idempotency_and_dsr_consistency(
     assert seed_database(db_session) is False
     assert len(client.get("/api/sessions").json()) == len(sessions_after_first)
     assert len(client.get("/api/subjects").json()) == len(subjects_after_first)
+
+
+# ---------------------------------------------------------------------------
+# Frontend modular, offline real sin CDNs, CSS limpio e insights en backend (HU-014)
+# ---------------------------------------------------------------------------
+
+
+def test_analytics_insights_computed_in_backend(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    from app.seed import seed_database
+
+    assert seed_database(db_session) is True
+
+    summary = client.get("/api/analytics/summary").json()
+    insights = summary["insights"]
+    assert insights["circadian_peak"] is not None
+    assert insights["ai_latest_week"] is not None
+    assert insights["layers_latest_week"] is not None
+    assert insights["work_fragmentation_summary"] is not None
+    assert insights["work_fragmentation_summary"]["total_n"] > 0
+    assert insights["work_saturation_summary"] is not None
+
+
+def test_frontend_offline_assets_modular_js_and_clean_css(client: TestClient) -> None:
+    home = client.get("/")
+    assert home.status_code == 200
+    html = home.text
+    assert "cdn.tailwindcss.com" not in html
+    assert "cdn.jsdelivr.net" not in html
+    assert "fonts.googleapis.com" not in html
+    assert "?v=" not in html
+    assert "/static/css/tailwind.generated.css" in html
+    assert "/static/vendor/chart.umd.min.js" in html
+
+    # Activos locales offline servidos correctamente
+    tw = client.get("/static/css/tailwind.generated.css")
+    assert tw.status_code == 200
+    assert len(tw.text) > 1000
+
+    chart_js = client.get("/static/vendor/chart.umd.min.js")
+    assert chart_js.status_code == 200
+    assert len(chart_js.content) > 50_000
+
+    styles = client.get("/static/css/styles.css")
+    assert styles.status_code == 200
+    assert "!important" not in styles.text
+    assert ".hx-badge-work" in styles.text
+
+    # Módulos ES divididos servidos sin 404 y sin querystrings ?v=
+    for module_name in (
+        "api.js",
+        "timer.js",
+        "charts.js",
+        "state.js",
+        "dashboard.js",
+        "sessions-view.js",
+        "catalog-view.js",
+        "modals.js",
+        "app.js",
+    ):
+        res = client.get(f"/static/js/{module_name}")
+        assert res.status_code == 200, f"Faltó módulo {module_name}"
+        assert "?v=" not in res.text

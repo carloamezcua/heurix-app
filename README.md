@@ -68,8 +68,8 @@ flowchart LR
 - **Contenedores:** Docker y Docker Compose (healthchecks encadenados `db` → `app` y volumen persistente `studytracker_pgdata`)
 - **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 6 tablas gestionado con **Alembic** + `JSONB` + `CHECK constraints` + índices)
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, `psycopg` v3, Pydantic v2, `zoneinfo`/`tzdata` (`APP_TIMEZONE`) y Uvicorn
-- **Frontend:** HTML5, Tailwind CSS, JavaScript modular (`api.js`, `timer.js`, `charts.js`, `app.js`) y Chart.js
-- **Pruebas y CI:** `pytest`, `httpx`, `ruff`, `mypy` y GitHub Actions (61 pruebas: 45 unitarias de dominio/arquitectura + 16 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
+- **Frontend:** HTML5, Tailwind CSS precompilado offline (`tailwind.generated.css` + tokens Tokyo Night sin `!important`), JavaScript modular ES (`state.js`, `api.js`, `timer.js`, `charts.js`, `dashboard.js`, `sessions-view.js`, `catalog-view.js`, `modals.js`, `app.js`) y Chart.js 4.4.7 local (`vendor/`) — **cero dependencias de CDNs en runtime**
+- **Pruebas y CI:** `pytest`, `httpx`, `ruff`, `mypy` y GitHub Actions (63 pruebas: 45 unitarias de dominio/arquitectura + 18 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
 
 ---
 
@@ -115,8 +115,11 @@ Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga 
 ## Comandos útiles de operación y pruebas
 
 ```bash
-# Ejecutar toda la suite de pruebas (61 pruebas: dominio/arquitectura + integración PostgreSQL)
+# Ejecutar toda la suite de pruebas (63 pruebas: dominio/arquitectura + integración PostgreSQL)
 docker compose exec app pytest -v
+
+# Recompilar Tailwind CSS offline tras modificar clases HTML/JS
+./scripts/build-css.sh
 
 # Verificar integridad de migraciones Alembic (cero drift contra modelos ORM)
 docker compose exec app alembic check
@@ -197,17 +200,25 @@ heurix-app/
 │   │   ├── tags.py              # /api/tags
 │   │   └── analytics.py         # /api/analytics/summary
 │   └── static/
-│       ├── index.html           # Interfaz modular del Espejo Analítico Visual
+│       ├── index.html           # Interfaz modular offline (sin CDNs externos)
 │       ├── img/                 # Icono oficial HX y favicon
-│       ├── css/styles.css       # Tema Tokyo Night, heatmap y componentes
+│       ├── vendor/              # Chart.js 4.4.7 empaquetado localmente
+│       ├── css/
+│       │   ├── tailwind.generated.css # Utilidades Tailwind compiladas offline
+│       │   └── styles.css       # Tema Tokyo Night por tokens CSS (sin !important)
 │       └── js/
-│           ├── api.js           # Cliente HTTP centralizado
+│           ├── state.js         # Estado global, catálogos y utilidades DOM
+│           ├── api.js           # Cliente HTTP centralizado (con AbortController)
 │           ├── timer.js         # Motor dual Pomodoro -> Flow y Cronómetro Libre
 │           ├── charts.js        # Visualizaciones Munzner (Estudio + Trabajo) con Chart.js
-│           └── app.js           # Orquestador de vistas, modales y flujos CRUD
+│           ├── dashboard.js     # Filtros globales, KPIs, Dashboard e insights del backend
+│           ├── sessions-view.js # Tabla filtrable de sesiones
+│           ├── catalog-view.js  # Catálogo de Materias/Proyectos y Temas/Hitos
+│           ├── modals.js        # 5 modales (Pre/Post-sesión, Materia, Tema, Fusión)
+│           └── app.js           # Orquestador ligero de inicialización y eventos
 └── tests/
     ├── test_domain.py           # 45 pruebas unitarias del dominio puro y límites de capas
-    └── test_api.py              # 16 pruebas de integración aisladas en PostgreSQL
+    └── test_api.py              # 18 pruebas de integración aisladas en PostgreSQL
 ```
 
 ## Convenciones del repositorio

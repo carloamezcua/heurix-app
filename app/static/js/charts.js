@@ -1,6 +1,6 @@
 /**
- * Las 5 Visualizaciones del Espejo Analítico Visual (Principios de Munzner),
- * adaptables en vivo a los temas Tokyo Night, Obsidian y Claro Editorial.
+ * Visualizaciones del Espejo Analítico Visual (Principios de Munzner) para Heurix,
+ * alimentadas por tokens CSS (:root) para tema Tokyo Night y futuros temas dinámicos.
  */
 
 const instances = {
@@ -25,7 +25,7 @@ const TIME_SLOTS = ["Madrugada", "Mañana", "Tarde", "Noche"];
 const FONT_FAMILY = '"Inter", system-ui, sans-serif';
 const MONO_FAMILY = '"JetBrains Mono", monospace';
 
-const TOKYO = {
+const TOKYO_FALLBACK = {
     grid: "rgba(65, 72, 104, 0.36)",
     tick: "#787c99",
     label: "#a9b1d6",
@@ -42,8 +42,26 @@ const TOKYO = {
     rose: "#f7768e",
 };
 
+function readCssToken(styles, varName, fallback) {
+    const val = styles.getPropertyValue(varName).trim();
+    return val || fallback;
+}
+
 function getThemeTokens() {
-    return { isDark: true, ...TOKYO };
+    const styles = window.getComputedStyle(document.documentElement);
+    return {
+        ...TOKYO_FALLBACK,
+        tick: readCssToken(styles, "--text-muted", TOKYO_FALLBACK.tick),
+        label: readCssToken(styles, "--text-secondary", TOKYO_FALLBACK.label),
+        tooltipText: readCssToken(styles, "--text-primary", TOKYO_FALLBACK.tooltipText),
+        refLine: readCssToken(styles, "--text-primary", TOKYO_FALLBACK.refLine),
+        hollowFill: readCssToken(styles, "--bg-surface", TOKYO_FALLBACK.hollowFill),
+        hollowStroke: readCssToken(styles, "--text-secondary", TOKYO_FALLBACK.hollowStroke),
+        accent: readCssToken(styles, "--accent", TOKYO_FALLBACK.accent),
+        emerald: readCssToken(styles, "--emerald", TOKYO_FALLBACK.emerald),
+        amber: readCssToken(styles, "--amber", TOKYO_FALLBACK.amber),
+        rose: readCssToken(styles, "--rose", TOKYO_FALLBACK.rose),
+    };
 }
 
 function destroyChart(key) {
@@ -106,15 +124,8 @@ export function renderHeatmap(cells = [], trackingMode = "") {
             const intensity = Math.max(0.18, Math.min(0.92, data.avg_duration_minutes / maxAvg));
             const bg = `rgba(${t.heatmapRgb}, ${intensity.toFixed(2)})`;
 
-            let mainColor;
-            let subColor;
-            if (t.isDark) {
-                mainColor = intensity > 0.58 ? "#0f111a" : "#e5e9f0";
-                subColor = intensity > 0.58 ? "rgba(15,17,26,0.75)" : "rgba(229,233,240,0.72)";
-            } else {
-                mainColor = intensity < 0.52 ? "#1e1b4b" : "#ffffff";
-                subColor = intensity < 0.52 ? "rgba(49,46,129,0.78)" : "rgba(224,231,255,0.9)";
-            }
+            const mainColor = intensity > 0.58 ? "#0f111a" : "#e5e9f0";
+            const subColor = intensity > 0.58 ? "rgba(15,17,26,0.75)" : "rgba(229,233,240,0.72)";
 
             const deltaLine =
                 data.avg_energy_delta !== null && data.avg_energy_delta !== undefined
@@ -153,10 +164,10 @@ const optimalWindowBandPlugin = {
         const width = Math.abs(x65 - x90);
 
         ctx.save();
-        ctx.fillStyle = t.isDark ? "rgba(158, 206, 106, 0.12)" : "rgba(16, 185, 129, 0.11)";
+        ctx.fillStyle = "rgba(158, 206, 106, 0.12)";
         ctx.fillRect(left, chartArea.top, width, chartArea.height);
 
-        ctx.strokeStyle = t.isDark ? "rgba(158, 206, 106, 0.55)" : "rgba(16, 185, 129, 0.55)";
+        ctx.strokeStyle = "rgba(158, 206, 106, 0.55)";
         ctx.setLineDash([4, 3]);
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -318,7 +329,7 @@ const dumbbellConnectorPlugin = {
         const x60 = scales.x.getPixelForValue(60);
         const x75 = scales.x.getPixelForValue(75);
         ctx.save();
-        ctx.fillStyle = `rgba(${t.heatmapRgb}, ${t.isDark ? "0.10" : "0.06"})`;
+        ctx.fillStyle = `rgba(${t.heatmapRgb}, 0.10)`;
         ctx.fillRect(x60, chartArea.top, x75 - x60, chartArea.height);
         ctx.fillStyle = t.accent;
         ctx.font = `500 9px ${FONT_FAMILY}`;
@@ -521,7 +532,7 @@ export function renderAiAgencyChart(rows = [], trackingMode = "") {
                 {
                     label: "Nv. 0 Sin IA",
                     data: rows.map((r) => r.level_0_pct),
-                    backgroundColor: t.isDark ? "#73daca" : "#059669",
+                    backgroundColor: t.teal,
                     borderRadius: 2,
                 },
                 {

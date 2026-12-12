@@ -1,4 +1,4 @@
-/* StudyTracker — Tema puro Tokyo Night (editorial compacto y científico limpio) */
+/* Heurix — Tema Tokyo Night basado en tokens semánticos (:root) */
 
 :root {
     color-scheme: dark;
@@ -34,6 +34,11 @@
     --rose-soft: rgba(247, 118, 142, 0.14);
     --rose-soft-border: rgba(247, 118, 142, 0.38);
     --rose-text: #f7768e;
+
+    --sky: #7dcfff;
+    --sky-soft: rgba(125, 207, 255, 0.14);
+    --sky-soft-border: rgba(125, 207, 255, 0.38);
+    --sky-text: #7dcfff;
 
     --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.25);
     --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
@@ -474,10 +479,16 @@ body {
     }
 }
 
-.timer-flow-active {
+.hx-badge-work {
+    background-color: var(--sky-soft);
+    color: var(--sky-text);
+    border: 1px solid var(--sky-soft-border);
+}
+
+#timer-widget.timer-flow-active {
     animation: flowPulse 2.2s infinite;
-    border-color: var(--emerald) !important;
-    background-color: var(--emerald-soft) !important;
+    border-color: var(--emerald);
+    background-color: var(--emerald-soft);
 }
 
 /* Toast editorial */
@@ -519,124 +530,124 @@ body {
     }
 }
 
-/* Armonización de utilidades Tailwind hacia Tokyo Night */
+/* Mapeo de utilidades de color hacia tokens Tokyo Night (cargado tras tailwind.generated.css) */
 .bg-white {
-    background-color: var(--bg-surface) !important;
+    background-color: var(--bg-surface);
 }
 
 .bg-gray-50,
 .bg-gray-50\/70,
 .bg-gray-100,
 .bg-gray-100\/80 {
-    background-color: var(--bg-surface-2) !important;
+    background-color: var(--bg-surface-2);
 }
 
 .hover\:bg-gray-50:hover,
 .hover\:bg-gray-50\/70:hover,
 .hover\:bg-gray-50\/80:hover,
 .hover\:bg-gray-100:hover {
-    background-color: var(--bg-hover) !important;
+    background-color: var(--bg-hover);
 }
 
 .border-gray-100,
 .border-gray-200,
 .border-gray-200\/80,
 .border-gray-300 {
-    border-color: var(--border-hairline) !important;
+    border-color: var(--border-hairline);
 }
 
 .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
-    border-color: var(--border-hairline) !important;
+    border-color: var(--border-hairline);
 }
 
 .text-gray-900,
 .text-gray-800 {
-    color: var(--text-primary) !important;
+    color: var(--text-primary);
 }
 
 .text-gray-700,
 .text-gray-600 {
-    color: var(--text-secondary) !important;
+    color: var(--text-secondary);
 }
 
 .text-gray-500,
 .text-gray-400 {
-    color: var(--text-muted) !important;
+    color: var(--text-muted);
 }
 
 .bg-gray-200,
 .bg-gray-200\/70 {
-    background-color: var(--border-hairline) !important;
+    background-color: var(--border-hairline);
 }
 
 .bg-indigo-50,
 .bg-indigo-50\/70,
 .bg-indigo-50\/50 {
-    background-color: var(--accent-soft) !important;
+    background-color: var(--accent-soft);
 }
 
 .border-indigo-200,
 .border-indigo-200\/70 {
-    border-color: var(--accent-soft-border) !important;
+    border-color: var(--accent-soft-border);
 }
 
 .text-indigo-700,
 .text-indigo-600,
 .text-indigo-900,
 .text-indigo-950 {
-    color: var(--accent-text) !important;
+    color: var(--accent-text);
 }
 
 .bg-emerald-50,
 .bg-emerald-100 {
-    background-color: var(--emerald-soft) !important;
+    background-color: var(--emerald-soft);
 }
 
 .border-emerald-200,
 .border-emerald-300 {
-    border-color: var(--emerald-soft-border) !important;
+    border-color: var(--emerald-soft-border);
 }
 
 .text-emerald-700,
 .text-emerald-800,
 .text-emerald-900 {
-    color: var(--emerald-text) !important;
+    color: var(--emerald-text);
 }
 
 .bg-amber-50 {
-    background-color: var(--amber-soft) !important;
+    background-color: var(--amber-soft);
 }
 
 .border-amber-200 {
-    border-color: var(--amber-soft-border) !important;
+    border-color: var(--amber-soft-border);
 }
 
 .text-amber-700,
 .text-amber-800 {
-    color: var(--amber-text) !important;
+    color: var(--amber-text);
 }
 
 .bg-rose-50 {
-    background-color: var(--rose-soft) !important;
+    background-color: var(--rose-soft);
 }
 
 .border-rose-200 {
-    border-color: var(--rose-soft-border) !important;
+    border-color: var(--rose-soft-border);
 }
 
 .text-rose-600,
 .text-rose-700 {
-    color: var(--rose-text) !important;
+    color: var(--rose-text);
 }
 
 .bg-indigo-600,
 .bg-gray-900 {
-    background-color: var(--accent) !important;
-    color: #0f111a !important;
+    background-color: var(--accent);
+    color: #0f111a;
     font-weight: 600;
 }
 
 .hover\:bg-indigo-700:hover,
 .hover\:bg-gray-800:hover {
-    background-color: var(--accent-hover) !important;
+    background-color: var(--accent-hover);
 }
