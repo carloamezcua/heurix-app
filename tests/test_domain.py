@@ -38,7 +38,6 @@ from app.domain import (
     xp_required_for_level,
 )
 
-
 # ---------------------------------------------------------------------------
 # Duración y franjas circadianas
 # ---------------------------------------------------------------------------
@@ -478,6 +477,41 @@ def test_domain_module_has_no_framework_imports() -> None:
 
     forbidden = {"fastapi", "sqlalchemy", "pydantic", "psycopg"}
     assert imported_roots.isdisjoint(forbidden)
+
+
+def test_architecture_layer_boundaries() -> None:
+    """Verifica ausencia de acoplamiento cruzado entre routers y de FastAPI en services."""
+    import ast
+    from pathlib import Path
+
+    app_dir = Path(__file__).resolve().parent.parent / "app"
+
+    for router_file in (app_dir / "routers").glob("*.py"):
+        if router_file.name == "__init__.py":
+            continue
+        tree = ast.parse(router_file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                assert not node.module.startswith("app.routers"), (
+                    f"Import cruzado entre routers detectado en {router_file.name}: {node.module}"
+                )
+
+    for service_file in (app_dir / "services").glob("*.py"):
+        if service_file.name == "__init__.py":
+            continue
+        tree = ast.parse(service_file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith("fastapi")
+                    assert not alias.name.startswith("app.routers")
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                assert not node.module.startswith("fastapi"), (
+                    f"FastAPI importado en capa de servicios ({service_file.name})"
+                )
+                assert not node.module.startswith("app.routers"), (
+                    f"Router importado en capa de servicios ({service_file.name})"
+                )
 
 
 # ---------------------------------------------------------------------------

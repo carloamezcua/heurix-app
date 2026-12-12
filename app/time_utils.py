@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 from app.config import get_settings
@@ -28,8 +28,8 @@ def normalize_utc(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def combine_session_datetime(
@@ -39,7 +39,7 @@ def combine_session_datetime(
 ) -> datetime:
     """Combina fecha y hora local de sesión y la convierte a UTC para TIMESTAMPTZ."""
     local_tz = tz or get_app_timezone()
-    return datetime.combine(session_date, start_time, tzinfo=local_tz).astimezone(timezone.utc)
+    return datetime.combine(session_date, start_time, tzinfo=local_tz).astimezone(UTC)
 
 
 def to_local_date(dt: datetime, tz: ZoneInfo | None = None) -> date:

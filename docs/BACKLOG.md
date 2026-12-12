@@ -115,18 +115,15 @@
 
 ## Horizonte `v1.2` — Salud estructural, migración selectiva y resiliencia offline
 
-### `[ ]` HU-009 · Arquitectura de servicios backend, paginación y linting en CI *(adelantada)*
+### `[x]` HU-009 · Arquitectura de servicios backend, paginación y linting en CI *(adelantada)*
 **Como** desarrollador que está conociendo a fondo una base originalmente vibecodeada,  
 **quiero** extraer servicios cohesivos desde los routers grandes (`sessions.py` ~1,097 líneas, `analytics.py` ~626, `topics.py` ~458), eliminar la duplicación con `seed.py`, paginar sesiones y activar validación estática en CI,  
 **para** reducir la deuda técnica antes de construir el importador CSV (`HU-007`) y evitar duplicar la lógica por tercera vez.
 
-- **Deuda que resuelve:** `DT-04` (*Alta*) y `DT-07` (*Media*).
-- **Dependencias:** `HU-013` (reutiliza el helper de zona horaria y el recálculo cronológico dentro de los nuevos servicios).
-- **Criterios de aceptación:**
-  - Extraer `app/services/` (`session_service.py`, `analytics_service.py`, `topic_service.py`), dejando routers delgados solo para HTTP/contratos y eliminando imports cruzados entre routers.
-  - Hacer que `app/seed.py` consuma `session_service` en lugar de duplicar ~180 líneas de orquestación DSR/XP/tags.
-  - Eliminar la consulta N+1 en `_validate_parent_topic` (`topics.py`) y añadir paginación opcional (`limit`/`offset`) en `GET /api/sessions`.
-  - Añadir `ruff` (lint/formato) y verificación de tipos (`mypy`) en `.github/workflows/ci.yml`, más pruebas de idempotencia/consistencia para `seed.py`.
+- **Implementado:**
+  - **Servicios backend sin dependencia HTTP (`DT-04`):** extraídos `app/services/exceptions.py`, `app/services/topic_service.py`, `app/services/session_service.py` y `app/services/analytics_service.py`, reduciendo `sessions.py` (133 L), `analytics.py` (39 L) y `topics.py` (79 L) a routers delgados sin imports cruzados entre routers ni de FastAPI en `services/` (asegurado por prueba AST en `tests/test_domain.py`).
+  - **Eliminación de duplicación y N+1 (`DT-04`):** `app/seed.py` ahora delega en `session_service.create_session_record` + `recalculate_affected_state` en lote; `topic_service.validate_parent_topic` valida ciclos con una sola consulta SQL; `GET /api/sessions` incorpora paginación opcional `limit`/`offset` retrocompatible.
+  - **Calidad estática y pruebas (`DT-07`):** añadidos `pyproject.toml`, `requirements-dev.txt` (`ruff`, `mypy`) y pasos `ruff check app tests alembic` + `mypy app` en `.github/workflows/ci.yml`, además de pruebas para paginación de sesiones, idempotencia/consistencia de `seed.py` y límites de arquitectura (**61/61 pruebas en verde**).
 - **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`.
 
 ---
@@ -197,10 +194,10 @@
 | **DT-01** | **Alta** | `delete_session` / `update_session` / fechas pasadas no recalculan DSR, `applied_topic_ids` ni secuencia/tope diario. | No (bloqueaba `HU-007`) | **`HU-013`** (`v1.1.1`) | `[x]` |
 | **DT-02** | **Alta** | Desfase de zona horaria (`UTC` vs. hora local en semana ISO y $\Delta t$ tras 18:00 en `UTC-6`). | No (bug activo en `stable/`) | **`HU-013`** (`v1.1.1`) | `[x]` |
 | **DT-03** | **Media-Alta** | `PUT /api/subjects` permite cambiar `tracking_mode` con sesiones y devuelve `applied_sessions_count=0`; filtros `study`/`#tag` inconsistentes en `analytics.py`. | No | **`HU-013`** (`v1.1.1`) | `[x]` |
-| **DT-04** | **Alta** | Routers grandes (`sessions.py` ~1,078 L, `analytics.py` ~648 L, `topics.py` ~451 L), duplicación en `seed.py`, acoplamiento cruzado, N+1 y falta de paginación. | Parcial (`HU-009` solo cubría routers) | **`HU-009`** *(adelantada a inicio de `v1.2`)* | `[ ]` |
+| **DT-04** | **Alta** | Routers grandes (`sessions.py` ~1,078 L, `analytics.py` ~648 L, `topics.py` ~451 L), duplicación en `seed.py`, acoplamiento cruzado, N+1 y falta de paginación. | Parcial (`HU-009` solo cubría routers) | **`HU-009`** *(adelantada a inicio de `v1.2`)* | `[x]` |
 | **DT-05** | **Media-Alta** | Monolito `app.js` (2,406 L), lógica de dominio e insights duplicados en JS, `?v=1.1.0` hardcodeado y carrera en `runSessionPreview`. | No (`HU-009` era solo backend) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
 | **DT-06** | **Media** | Dependencia de CDNs en runtime (Tailwind Play, Chart.js, Google Fonts — falla offline) + 26 `!important` en `styles.css` y fuga `bg-sky-50`. | No (bloqueaba uso offline y temas de `HU-010`) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
-| **DT-07** | **Media** | Sin `ruff` ni `mypy` en CI y huecos de pruebas de regresión (DSR en borrado/edición, `tracking_mode`, timezone, `seed.py`). | Parcial (solo nota en doc de arquitectura) | **`HU-013`** (regresiones ✓) + **`HU-009`** (`ruff`/`mypy`/seed) | `[~]` |
+| **DT-07** | **Media** | Sin `ruff` ni `mypy` en CI y huecos de pruebas de regresión (DSR en borrado/edición, `tracking_mode`, timezone, `seed.py`). | Parcial (solo nota en doc de arquitectura) | **`HU-013`** (regresiones ✓) + **`HU-009`** (`ruff`/`mypy`/seed ✓) | `[x]` |
 | **DT-08** | **Baja** | `README.md` desfasado respecto a `v1.1.0` y restos menores de `StudyTracker` (docstrings, `localStorage`, Docker). | Parcial (`HU-011` Capas 2 y 3) | **`HU-013`** (`README.md` ✓) + **`HU-011`** (Capas 2 y 3) | `[~]` |
 
 ---
