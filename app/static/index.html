@@ -14,7 +14,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
     <!-- BARRA SUPERIOR COMPACTA -->
-    <header class="sticky top-0 z-30 st-header backdrop-blur">
+    <header class="sticky top-0 z-30 hx-header backdrop-blur">
         <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
             <!-- Identidad + Progreso Avatar + Consistencia -->
             <div class="flex items-center gap-3 min-w-0">
@@ -102,7 +102,7 @@
                 <button type="button" id="btn-open-session-flow" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs" title="Registrar una sesión ya completada">
                     + Registrar
                 </button>
-                <a href="/docs" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center px-2 h-8 rounded-lg text-xs font-medium st-btn-ghost">
+                <a href="/docs" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center px-2 h-8 rounded-lg text-xs font-medium hx-btn-ghost">
                     API
                 </a>
             </div>
@@ -132,7 +132,7 @@
     <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3">
         <!-- FRANJA DE 5 KPIs COMPACTOS -->
         <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" aria-label="Indicadores clave">
-            <article class="st-card px-3 py-2.5">
+            <article class="hx-card px-3 py-2.5">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
                     <span id="kpi-hours-label">Horas Consolidadas</span>
                     <span id="kpi-consolidated-ratio" class="font-mono-num text-[10px] text-emerald-700 font-medium">0%</span>
@@ -143,7 +143,7 @@
                 </div>
             </article>
 
-            <article class="st-card px-3 py-2.5">
+            <article class="hx-card px-3 py-2.5">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
                     <span id="kpi-agency-label">Tasa Brain-First</span>
                     <span id="kpi-agency-target" class="font-mono-num text-[10px] text-gray-400">Meta ≥60%</span>
@@ -154,7 +154,7 @@
                 </div>
             </article>
 
-            <article class="st-card px-3 py-2.5">
+            <article class="hx-card px-3 py-2.5">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
                     <span id="kpi-third-label">Retención Diferida</span>
                     <span id="kpi-third-tag" class="font-mono-num text-[10px] text-gray-400">≥ 24h</span>
@@ -165,7 +165,7 @@
                 </div>
             </article>
 
-            <article class="st-card px-3 py-2.5">
+            <article class="hx-card px-3 py-2.5">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
                     <span>Consistencia Semanal</span>
                     <span id="kpi-consistency-badge" class="text-[10px] font-medium text-gray-400">Activa</span>
@@ -176,7 +176,7 @@
                 </div>
             </article>
 
-            <article class="st-card px-3 py-2.5 col-span-2 sm:col-span-1">
+            <article class="hx-card px-3 py-2.5 col-span-2 sm:col-span-1">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
                     <span id="kpi-fifth-label">Maestría Acumulada</span>
                     <span id="kpi-total-sessions" class="font-mono-num text-[10px] text-gray-400">0 sesiones</span>
@@ -191,13 +191,13 @@
         <!-- BARRA DE PESTAÑAS + FILTROS GLOBALES -->
         <section class="flex flex-wrap items-center justify-between gap-2 bg-gray-100/80 p-1.5 rounded-xl border border-gray-200/80">
             <nav class="flex items-center gap-1" role="tablist">
-                <button type="button" class="st-tab is-active" data-tab="dashboard" role="tab" aria-selected="true">
+                <button type="button" class="hx-tab is-active" data-tab="dashboard" role="tab" aria-selected="true">
                     Dashboard
                 </button>
-                <button type="button" class="st-tab" data-tab="sessions" role="tab" aria-selected="false">
+                <button type="button" class="hx-tab" data-tab="sessions" role="tab" aria-selected="false">
                     Sesiones
                 </button>
-                <button type="button" class="st-tab" data-tab="catalog" role="tab" aria-selected="false">
+                <button type="button" class="hx-tab" data-tab="catalog" role="tab" aria-selected="false">
                     Espacios y Temas
                 </button>
             </nav>
@@ -209,7 +209,7 @@
                     <button type="button" data-mode-filter="study" class="px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition">Estudio</button>
                     <button type="button" data-mode-filter="work" class="px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition">Trabajo</button>
                 </div>
-                <select id="filter-context" class="st-input" aria-label="Filtrar por contexto">
+                <select id="filter-context" class="hx-input" aria-label="Filtrar por contexto">
                     <option value="">Todos los contextos</option>
                     <option value="Escuela">Escuela</option>
                     <option value="Certificación">Certificación</option>
@@ -217,14 +217,14 @@
                     <option value="Trabajo">Trabajo</option>
                     <option value="Interés Libre">Interés Libre</option>
                 </select>
-                <select id="filter-subject" class="st-input max-w-[165px]" aria-label="Filtrar por materia o proyecto">
+                <select id="filter-subject" class="hx-input max-w-[165px]" aria-label="Filtrar por materia o proyecto">
                     <option value="">Todos los espacios</option>
                 </select>
-                <select id="filter-tag" class="st-input max-w-[140px]" aria-label="Filtrar por etiqueta">
+                <select id="filter-tag" class="hx-input max-w-[140px]" aria-label="Filtrar por etiqueta">
                     <option value="">Todas las #etiquetas</option>
                 </select>
-                <input id="filter-date-from" type="date" class="st-input font-mono-num" aria-label="Fecha desde" />
-                <input id="filter-date-to" type="date" class="st-input font-mono-num" aria-label="Fecha hasta" />
+                <input id="filter-date-from" type="date" class="hx-input font-mono-num" aria-label="Fecha desde" />
+                <input id="filter-date-to" type="date" class="hx-input font-mono-num" aria-label="Fecha hasta" />
                 <button type="button" id="btn-clear-filters" class="px-2.5 h-8 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-white border border-transparent hover:border-gray-200 transition">
                     Limpiar
                 </button>
@@ -235,15 +235,15 @@
         <section id="view-dashboard" class="space-y-3">
             <!-- Fila Trabajo (2 gráficas NUEVAS dedicadas a Trabajo; visibles en Trabajo y Todo) -->
             <div id="dashboard-work-row" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
-                <article class="st-card lg:col-span-6 flex flex-col">
-                    <div class="st-card-header">
+                <article class="hx-card lg:col-span-6 flex flex-col">
+                    <div class="hx-card-header">
                         <div>
-                            <h2 class="st-card-title">Impacto de la Fragmentación (Trabajo)</h2>
-                            <p class="st-card-subtitle">Interrupciones (0 · 1–2 · 3+) × Sensación al cierre · barras al 100%</p>
+                            <h2 class="hx-card-title">Impacto de la Fragmentación (Trabajo)</h2>
+                            <p class="hx-card-subtitle">Interrupciones (0 · 1–2 · 3+) × Sensación al cierre · barras al 100%</p>
                         </div>
-                        <button type="button" class="st-help-btn" data-toggle-guide="guide-work-frag" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Impacto de Fragmentación">?</button>
+                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-work-frag" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Impacto de Fragmentación">?</button>
                     </div>
-                    <div id="guide-work-frag" class="st-chart-guide hidden">
+                    <div id="guide-work-frag" class="hx-chart-guide hidden">
                         <strong>Cómo leerla:</strong> compara cómo cierras tus sesiones de trabajo según cuántas interrupciones sufriste (<strong>0</strong>, <strong>1–2</strong> o <strong>3+</strong>). Si el verde (<em>Fluida</em>) cae y crecen el ámbar/rojo (<em>Pesada / Me atoré</em>) al aumentar interrupciones, cuantifica el costo real del <em>context switching</em> (Parnin &amp; Rugaber; Mark et al.).
                     </div>
                     <div class="p-3 flex-1">
@@ -254,18 +254,18 @@
                             </div>
                         </div>
                     </div>
-                    <div id="insight-work-fragmentation" class="st-insight-bar hidden"></div>
+                    <div id="insight-work-fragmentation" class="hx-insight-bar hidden"></div>
                 </article>
 
-                <article class="st-card lg:col-span-6 flex flex-col">
-                    <div class="st-card-header">
+                <article class="hx-card lg:col-span-6 flex flex-col">
+                    <div class="hx-card-header">
                         <div>
-                            <h2 class="st-card-title">Curva de Saturación y Drenaje Diario</h2>
-                            <p class="st-card-subtitle">Horas acumuladas de trabajo × ΔE promedio · referencias en 4h y 6h</p>
+                            <h2 class="hx-card-title">Curva de Saturación y Drenaje Diario</h2>
+                            <p class="hx-card-subtitle">Horas acumuladas de trabajo × ΔE promedio · referencias en 4h y 6h</p>
                         </div>
-                        <button type="button" class="st-help-btn" data-toggle-guide="guide-work-sat" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Curva de Saturación">?</button>
+                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-work-sat" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Curva de Saturación">?</button>
                     </div>
-                    <div id="guide-work-sat" class="st-chart-guide hidden">
+                    <div id="guide-work-sat" class="hx-chart-guide hidden">
                         <strong>Cómo leerla:</strong> cada punto es un día de trabajo. El eje horizontal muestra tus <strong>horas acumuladas</strong> (con líneas de referencia en <strong>4 h</strong> —tope sostenible— y <strong>6 h</strong> —saturación prefrontal, Wiehler et al., 2022—). El eje vertical muestra tu <strong>ΔE promedio</strong> (debajo de 0 = drenaje energético). Puntos rojos indican días con ≥50% de bloques <em>Pesados / Me atoré</em>.
                     </div>
                     <div class="p-3 flex-1">
@@ -276,26 +276,26 @@
                             </div>
                         </div>
                     </div>
-                    <div id="insight-work-saturation" class="st-insight-bar hidden"></div>
+                    <div id="insight-work-saturation" class="hx-insight-bar hidden"></div>
                 </article>
             </div>
 
             <!-- Fila Estudio 1: Mapa Ventana Óptima (7 cols) + Dumbbell Fluidez vs Retención (5 cols) -->
             <div id="dashboard-study-row" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                <article class="st-card lg:col-span-7 flex flex-col">
-                    <div class="st-card-header">
+                <article class="hx-card lg:col-span-7 flex flex-col">
+                    <div class="hx-card-header">
                         <div>
-                            <h2 class="st-card-title">Mapa de Ventana Óptima de Repaso</h2>
-                            <p class="st-card-subtitle">Accesibilidad estimada R(Δt, S) · Franja verde 65%–90% = zona productiva de repaso</p>
+                            <h2 class="hx-card-title">Mapa de Ventana Óptima de Repaso</h2>
+                            <p class="hx-card-subtitle">Accesibilidad estimada R(Δt, S) · Franja verde 65%–90% = zona productiva de repaso</p>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <span id="badge-optimal-count" class="font-mono-num text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 0 en ventana
                             </span>
-                            <button type="button" class="st-help-btn" data-toggle-guide="guide-optimal" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Mapa de Ventana Óptima">?</button>
+                            <button type="button" class="hx-help-btn" data-toggle-guide="guide-optimal" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Mapa de Ventana Óptima">?</button>
                         </div>
                     </div>
-                    <div id="guide-optimal" class="st-chart-guide hidden">
+                    <div id="guide-optimal" class="hx-chart-guide hidden">
                         <strong>Cómo leerla:</strong> cada punto es un tema que avanza de izquierda (<strong>100%</strong>, recién visto) hacia la derecha (<strong>0%</strong>, olvidado). Los puntos dentro de la <strong>franja verde (65%–90%)</strong> son tu prioridad de repaso hoy; a la derecha de 65% están en riesgo de olvido y a la izquierda de 90% siguen demasiado frescos.
                     </div>
                     <div class="p-3 flex-1">
@@ -306,18 +306,18 @@
                             </div>
                         </div>
                     </div>
-                    <div id="insight-optimal" class="st-insight-bar hidden"></div>
+                    <div id="insight-optimal" class="hx-insight-bar hidden"></div>
                 </article>
 
-                <article class="st-card lg:col-span-5 flex flex-col">
-                    <div class="st-card-header">
+                <article class="hx-card lg:col-span-5 flex flex-col">
+                    <div class="hx-card-header">
                         <div>
-                            <h2 class="st-card-title">Sensación Inmediata vs. Retención Real</h2>
-                            <p class="st-card-subtitle">Dumbbell pareado: ○ % Fluida hoy → ● % Retención ≥ 24h (zona 60%–75%)</p>
+                            <h2 class="hx-card-title">Sensación Inmediata vs. Retención Real</h2>
+                            <p class="hx-card-subtitle">Dumbbell pareado: ○ % Fluida hoy → ● % Retención ≥ 24h (zona 60%–75%)</p>
                         </div>
-                        <button type="button" class="st-help-btn" data-toggle-guide="guide-dumbbell" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Dumbbell">?</button>
+                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-dumbbell" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Dumbbell">?</button>
                     </div>
-                    <div id="guide-dumbbell" class="st-chart-guide hidden">
+                    <div id="guide-dumbbell" class="hx-chart-guide hidden">
                         <strong>Cómo leerla:</strong> compara el círculo hueco <strong>○</strong> (% veces que la sesión se sintió fluida ese día) contra el punto sólido <strong>●</strong> (% veces que realmente lo recordaste ≥ 24h después). Una <strong>línea roja hacia la izquierda</strong> delata <em>Ilusión de Competencia</em> (se sintió fácil pero se olvidó); una <strong>línea verde hacia la derecha</strong> muestra esfuerzo productivo que sí fija memoria.
                     </div>
                     <div class="p-3 flex-1">
@@ -328,34 +328,34 @@
                             </div>
                         </div>
                     </div>
-                    <div id="insight-dumbbell" class="st-insight-bar hidden"></div>
+                    <div id="insight-dumbbell" class="hx-insight-bar hidden"></div>
                 </article>
             </div>
 
             <!-- Fila 2: Heatmap Circadiano + Agencia IA (compartidas) + Capas Progreso (solo Estudio) -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                <article id="card-heatmap" class="st-card lg:col-span-4 flex flex-col">
-                    <div class="st-card-header">
+                <article id="card-heatmap" class="hx-card lg:col-span-4 flex flex-col">
+                    <div class="hx-card-header">
                         <div>
-                            <h2 class="st-card-title">Mapa Circadiano: Energía × Franja</h2>
-                            <p id="subtitle-heatmap" class="st-card-subtitle">Luminancia = duración media · etiqueta inferior = % Flow</p>
+                            <h2 class="hx-card-title">Mapa Circadiano: Energía × Franja</h2>
+                            <p id="subtitle-heatmap" class="hx-card-subtitle">Luminancia = duración media · etiqueta inferior = % Flow</p>
                         </div>
-                        <button type="button" class="st-help-btn" data-toggle-guide="guide-heatmap" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Mapa Circadiano">?</button>
+                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-heatmap" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Mapa Circadiano">?</button>
                     </div>
-                    <div id="guide-heatmap" class="st-chart-guide hidden">
+                    <div id="guide-heatmap" class="hx-chart-guide hidden">
                         <strong>Cómo leerla:</strong> cruza tu energía inicial (<strong>E1</strong> agotado a <strong>E5</strong> despejado) con la franja horaria. Cuanto más iluminada la celda, más largos son tus bloques; en Estudio muestra <strong>% Fl</strong> (Flow) y en Trabajo muestra <strong>% Prof</strong> (bloques profundos) y <strong>ΔE</strong> en el tooltip.
                     </div>
                     <div class="p-3 flex-1 flex flex-col justify-center">
                         <div id="chart-heatmap-container"></div>
                     </div>
-                    <div id="insight-heatmap" class="st-insight-bar hidden"></div>
+                    <div id="insight-heatmap" class="hx-insight-bar hidden"></div>
                 </article>
 
-                <article id="card-ai-agency" class="st-card lg:col-span-4 flex flex-col">
-                    <div class="st-card-header">
+                <article id="card-ai-agency" class="hx-card lg:col-span-4 flex flex-col">
+                    <div class="hx-card-header">
                         <div>
-                            <h2 class="st-card-title">Radiografía de Agencia e IA</h2>
-                            <p id="subtitle-ai-agency" class="st-card-subtitle">Proporción de tiempo en Niveles 0–3 · línea en 60% Brain-First</p>
+                            <h2 class="hx-card-title">Radiografía de Agencia e IA</h2>
+                            <p id="subtitle-ai-agency" class="hx-card-subtitle">Proporción de tiempo en Niveles 0–3 · línea en 60% Brain-First</p>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <div class="inline-flex rounded-md bg-gray-100 p-0.5 text-[11px] border border-gray-200">
@@ -366,10 +366,10 @@
                                     Semanal
                                 </button>
                             </div>
-                            <button type="button" class="st-help-btn" data-toggle-guide="guide-ai" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Radiografía de IA">?</button>
+                            <button type="button" class="hx-help-btn" data-toggle-guide="guide-ai" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Radiografía de IA">?</button>
                         </div>
                     </div>
-                    <div id="guide-ai" class="st-chart-guide hidden">
+                    <div id="guide-ai" class="hx-chart-guide hidden">
                         <strong>Cómo leerla:</strong> cada barra suma 100% de tu tiempo. En <strong>Estudio</strong>: verde (Nv. 0–1) es <em>Brain-First</em> (meta ≥60%). En <strong>Trabajo</strong>: turquesa/verde/azul (Nv. 0–2) representan trabajo autónomo o con <em>Agente verificado</em>; solo el rojo (Nv. 3) indica <em>Delegación opaca</em> sin revisión profunda.
                     </div>
                     <div class="p-3 flex-1">
@@ -380,18 +380,18 @@
                             </div>
                         </div>
                     </div>
-                    <div id="insight-ai" class="st-insight-bar hidden"></div>
+                    <div id="insight-ai" class="hx-insight-bar hidden"></div>
                 </article>
 
-                <article id="card-progress-layers" class="st-card lg:col-span-4 flex flex-col">
-                    <div class="st-card-header">
+                <article id="card-progress-layers" class="hx-card lg:col-span-4 flex flex-col">
+                    <div class="hx-card-header">
                         <div>
-                            <h2 class="st-card-title">Volumen Bruto vs. Consolidado</h2>
-                            <p class="st-card-subtitle">Horas semanales por capa de progreso cognitivo</p>
+                            <h2 class="hx-card-title">Volumen Bruto vs. Consolidado</h2>
+                            <p class="hx-card-subtitle">Horas semanales por capa de progreso cognitivo</p>
                         </div>
-                        <button type="button" class="st-help-btn" data-toggle-guide="guide-layers" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Capas de Progreso">?</button>
+                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-layers" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Capas de Progreso">?</button>
                     </div>
-                    <div id="guide-layers" class="st-chart-guide hidden">
+                    <div id="guide-layers" class="hx-chart-guide hidden">
                         <strong>Cómo leerla:</strong> separa tus horas totales en 3 calidades: <strong>Verde</strong> (recuperación activa/generativa con IA Nv. 0–1, aprendizaje real), <strong>Ámbar</strong> (construcción o andamiaje guiado) y <strong>Rojo</strong> (lectura pasiva o IA Nv. 3). Busca que la porción verde gane terreno semana a semana.
                     </div>
                     <div class="p-3 flex-1">
@@ -402,20 +402,20 @@
                             </div>
                         </div>
                     </div>
-                    <div id="insight-layers" class="st-insight-bar hidden"></div>
+                    <div id="insight-layers" class="hx-insight-bar hidden"></div>
                 </article>
             </div>
 
             <!-- Fila 2b: Deuda Cognitiva y Brecha de Procesamiento (solo Estudio, HU-008) -->
-            <article id="card-cognitive-debt" class="st-card flex flex-col">
-                <div class="st-card-header">
+            <article id="card-cognitive-debt" class="hx-card flex flex-col">
+                <div class="hx-card-header">
                     <div>
-                        <h2 class="st-card-title">Deuda Cognitiva y Brecha de Procesamiento</h2>
-                        <p class="st-card-subtitle">Rol/intención de IA vs. modalidad efectiva (solo Estudio · Honestidad Protegida)</p>
+                        <h2 class="hx-card-title">Deuda Cognitiva y Brecha de Procesamiento</h2>
+                        <p class="hx-card-subtitle">Rol/intención de IA vs. modalidad efectiva (solo Estudio · Honestidad Protegida)</p>
                     </div>
-                    <button type="button" class="st-help-btn" data-toggle-guide="guide-cognitive-debt" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Deuda Cognitiva">?</button>
+                    <button type="button" class="hx-help-btn" data-toggle-guide="guide-cognitive-debt" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Deuda Cognitiva">?</button>
                 </div>
-                <div id="guide-cognitive-debt" class="st-chart-guide hidden">
+                <div id="guide-cognitive-debt" class="hx-chart-guide hidden">
                     <strong>Cómo leerla:</strong> compara el <strong>rol con que usaste la IA</strong> contra cómo procesaste realmente la información: <strong>Verde</strong> (extracción esforzada = aprendizaje consolidado), <strong>Ámbar</strong> (reconocimiento fluido = riesgo de ilusión) y <strong>Rojo</strong> (copia pasiva = deuda cognitiva). Si declaraste usar IA como <em>Tutor</em>, <em>Co-diseñador</em> o <em>Socrático</em> pero terminaste en Ámbar/Rojo, se registra una <strong>brecha intención → procesamiento</strong> (nunca penaliza tu XP).
                 </div>
                 <div class="p-3 flex-1">
@@ -426,24 +426,24 @@
                         </div>
                     </div>
                 </div>
-                <div id="insight-cognitive-debt" class="st-insight-bar hidden"></div>
+                <div id="insight-cognitive-debt" class="hx-insight-bar hidden"></div>
             </article>
 
             <!-- Fila 3: Franja compacta de evidencia por Secuencia y Soporte (solo Estudio) -->
-            <article id="card-strategy-summary" class="st-card overflow-hidden">
+            <article id="card-strategy-summary" class="hx-card overflow-hidden">
                 <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                         <div>
                             <h3 class="text-xs font-semibold text-gray-900">Evidencia por Estrategia (Retención Diferida y muestra n)</h3>
                             <p class="text-[11px] text-gray-500">Contraste automático entre secuencia diaria y soporte físico</p>
                         </div>
-                        <button type="button" class="st-help-btn" data-toggle-guide="guide-strategy" title="¿Cómo leer estas métricas?" aria-label="Cómo leer Evidencia por Estrategia">?</button>
+                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-strategy" title="¿Cómo leer estas métricas?" aria-label="Cómo leer Evidencia por Estrategia">?</button>
                     </div>
                     <div id="strategy-summary-strip" class="flex flex-wrap items-center gap-2 text-xs">
                         <span class="text-gray-400">Sin datos suficientes todavía.</span>
                     </div>
                 </div>
-                <div id="guide-strategy" class="st-chart-guide hidden border-t border-gray-200 border-b-0">
+                <div id="guide-strategy" class="hx-chart-guide hidden border-t border-gray-200 border-b-0">
                     <strong>Cómo leerla:</strong> muestra qué porcentaje recuerdas ≥ 24h después según cómo organizaste el día (<strong>Bloqueado</strong> = 1 solo tema vs. <strong>Entrelazado</strong> = 2+ temas de la misma materia) y qué soporte usaste (<strong>Papel + pantalla</strong> vs. <strong>Solo pantalla</strong>). Fíjate en <strong>(n)</strong> para saber cuánta evidencia respalda cada porcentaje.
                 </div>
             </article>
@@ -451,22 +451,22 @@
 
         <!-- ==================== PESTAÑA 2: SESIONES ==================== -->
         <section id="view-sessions" class="hidden space-y-2.5">
-            <div class="st-card p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="hx-card p-3 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <input id="sessions-search" type="search" placeholder="Buscar en notas, materia o tema..." class="st-input w-56" />
-                    <select id="sessions-filter-ai" class="st-input" aria-label="Filtrar por nivel de IA">
+                    <input id="sessions-search" type="search" placeholder="Buscar en notas, materia o tema..." class="hx-input w-56" />
+                    <select id="sessions-filter-ai" class="hx-input" aria-label="Filtrar por nivel de IA">
                         <option value="">IA: Todos</option>
                         <option value="0">Nivel 0 — Sin IA</option>
                         <option value="1">Nivel 1 — Pistas / Brain-First</option>
                         <option value="2">Nivel 2 — Andamiaje Guiado</option>
                         <option value="3">Nivel 3 — Delegación Total</option>
                     </select>
-                    <select id="sessions-filter-medium" class="st-input" aria-label="Filtrar por soporte">
+                    <select id="sessions-filter-medium" class="hx-input" aria-label="Filtrar por soporte">
                         <option value="">Soporte: Todos</option>
                         <option value="paper_and_screen">Papel + pantalla</option>
                         <option value="screen_only">Solo pantalla</option>
                     </select>
-                    <select id="sessions-filter-layer" class="st-input" aria-label="Filtrar por capa">
+                    <select id="sessions-filter-layer" class="hx-input" aria-label="Filtrar por capa">
                         <option value="">Capa: Todas</option>
                         <option value="consolidado_generativo">Consolidado / Generativo</option>
                         <option value="construccion_andamiaje">Construcción / Andamiaje</option>
@@ -484,7 +484,7 @@
                 </div>
             </div>
 
-            <div class="st-card overflow-x-auto">
+            <div class="hx-card overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-gray-200 bg-gray-50/70 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
@@ -525,18 +525,18 @@
             </div>
 
             <div id="catalog-container" class="space-y-3">
-                <div class="st-card p-6 text-center text-xs text-gray-400">Cargando catálogo...</div>
+                <div class="hx-card p-6 text-center text-xs text-gray-400">Cargando catálogo...</div>
             </div>
         </section>
     </main>
 
     <!-- ==================== MODAL 1: PRE-SESIÓN (INICIAR) ==================== -->
-    <div id="modal-presession" class="st-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="presession-title">
-        <div class="st-modal-panel max-w-lg">
-            <div class="st-card-header">
+    <div id="modal-presession" class="hx-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="presession-title">
+        <div class="hx-modal-panel max-w-lg">
+            <div class="hx-card-header">
                 <div>
-                    <h3 id="presession-title" class="st-card-title">Preparar Sesión de Estudio</h3>
-                    <p class="st-card-subtitle">Selecciona el foco y energía inicial (&lt; 10 s)</p>
+                    <h3 id="presession-title" class="hx-card-title">Preparar Sesión de Estudio</h3>
+                    <p class="hx-card-subtitle">Selecciona el foco y energía inicial (&lt; 10 s)</p>
                 </div>
                 <button type="button" class="text-gray-400 hover:text-gray-700 text-lg leading-none px-1" data-close-modal="modal-presession">&times;</button>
             </div>
@@ -544,7 +544,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label id="pre-subject-label" class="block text-xs font-medium text-gray-700 mb-1" for="pre-subject">Materia / Proyecto</label>
-                        <select id="pre-subject" class="st-input st-input-md w-full" required></select>
+                        <select id="pre-subject" class="hx-input hx-input-md w-full" required></select>
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
@@ -553,9 +553,9 @@
                             </label>
                             <button type="button" id="btn-pre-quick-topic" class="text-[11px] font-medium text-indigo-600 hover:underline">+ Nuevo</button>
                         </div>
-                        <select id="pre-topic" class="st-input st-input-md w-full"></select>
+                        <select id="pre-topic" class="hx-input hx-input-md w-full"></select>
                         <div id="pre-quick-topic-row" class="hidden mt-1.5 flex items-center gap-1.5">
-                            <input id="pre-quick-topic-input" type="text" maxlength="160" placeholder="Nombre del tema nuevo..." class="st-input flex-1" />
+                            <input id="pre-quick-topic-input" type="text" maxlength="160" placeholder="Nombre del tema nuevo..." class="hx-input flex-1" />
                             <button type="button" id="btn-pre-quick-topic-save" class="px-2.5 h-8 rounded-lg text-xs font-medium bg-indigo-600 text-white">Crear</button>
                             <button type="button" id="btn-pre-quick-topic-cancel" class="px-2 h-8 rounded-lg text-xs text-gray-500 hover:bg-gray-100">&times;</button>
                         </div>
@@ -565,11 +565,11 @@
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Energía inicial (1 agotado → 5 despejado)</label>
                     <div id="pre-energy-group" class="grid grid-cols-5 gap-1.5">
-                        <button type="button" class="st-chip justify-center font-mono-num" data-energy="1">1</button>
-                        <button type="button" class="st-chip justify-center font-mono-num" data-energy="2">2</button>
-                        <button type="button" class="st-chip justify-center font-mono-num" data-energy="3">3</button>
-                        <button type="button" class="st-chip justify-center font-mono-num is-selected" data-energy="4">4</button>
-                        <button type="button" class="st-chip justify-center font-mono-num" data-energy="5">5</button>
+                        <button type="button" class="hx-chip justify-center font-mono-num" data-energy="1">1</button>
+                        <button type="button" class="hx-chip justify-center font-mono-num" data-energy="2">2</button>
+                        <button type="button" class="hx-chip justify-center font-mono-num" data-energy="3">3</button>
+                        <button type="button" class="hx-chip justify-center font-mono-num is-selected" data-energy="4">4</button>
+                        <button type="button" class="hx-chip justify-center font-mono-num" data-energy="5">5</button>
                     </div>
                 </div>
 
@@ -581,9 +581,9 @@
                     </div>
                     <p class="text-[11px] text-indigo-900/80">Sin abrir tus apuntes, intenta evocar la idea central del tema:</p>
                     <div id="pre-recall-group" class="grid grid-cols-3 gap-1.5">
-                        <button type="button" class="st-chip justify-center text-[11px]" data-recall="good">Lo recordé bien</button>
-                        <button type="button" class="st-chip justify-center text-[11px]" data-recall="effortful_ok">Me costó pero salió</button>
-                        <button type="button" class="st-chip justify-center text-[11px]" data-recall="forgot">Se me había olvidado</button>
+                        <button type="button" class="hx-chip justify-center text-[11px]" data-recall="good">Lo recordé bien</button>
+                        <button type="button" class="hx-chip justify-center text-[11px]" data-recall="effortful_ok">Me costó pero salió</button>
+                        <button type="button" class="hx-chip justify-center text-[11px]" data-recall="forgot">Se me había olvidado</button>
                     </div>
                 </div>
 
@@ -605,12 +605,12 @@
     </div>
 
     <!-- ==================== MODAL 2: POST-SESIÓN (< 15 s) ==================== -->
-    <div id="modal-session" class="st-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="session-modal-title">
-        <div class="st-modal-panel max-w-2xl">
-            <div class="st-card-header">
+    <div id="modal-session" class="hx-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="session-modal-title">
+        <div class="hx-modal-panel max-w-2xl">
+            <div class="hx-card-header">
                 <div>
-                    <h3 id="session-modal-title" class="st-card-title">Registrar Sesión de Estudio</h3>
-                    <p class="st-card-subtitle">Captura conductual rápida · sin juicios, solo datos precisos</p>
+                    <h3 id="session-modal-title" class="hx-card-title">Registrar Sesión de Estudio</h3>
+                    <p class="hx-card-subtitle">Captura conductual rápida · sin juicios, solo datos precisos</p>
                 </div>
                 <button type="button" class="text-gray-400 hover:text-gray-700 text-lg leading-none px-1" data-close-modal="modal-session">&times;</button>
             </div>
@@ -631,7 +631,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <div class="sm:col-span-6">
                             <label id="sess-subject-label" class="block text-xs font-medium text-gray-700 mb-1" for="sess-subject">Materia / Proyecto</label>
-                            <select id="sess-subject" class="st-input st-input-md w-full" required></select>
+                            <select id="sess-subject" class="hx-input hx-input-md w-full" required></select>
                         </div>
                         <div class="sm:col-span-6">
                             <div class="flex items-center justify-between mb-1">
@@ -640,9 +640,9 @@
                                 </label>
                                 <button type="button" id="btn-sess-quick-topic" class="text-[11px] font-medium text-indigo-600 hover:underline">+ Nuevo</button>
                             </div>
-                            <select id="sess-topic" class="st-input st-input-md w-full"></select>
+                            <select id="sess-topic" class="hx-input hx-input-md w-full"></select>
                             <div id="sess-quick-topic-row" class="hidden mt-1.5 flex items-center gap-1.5">
-                                <input id="sess-quick-topic-input" type="text" maxlength="160" placeholder="Nombre del tema nuevo..." class="st-input flex-1" />
+                                <input id="sess-quick-topic-input" type="text" maxlength="160" placeholder="Nombre del tema nuevo..." class="hx-input flex-1" />
                                 <button type="button" id="btn-sess-quick-topic-save" class="px-2.5 h-8 rounded-lg text-xs font-medium bg-indigo-600 text-white">Crear</button>
                                 <button type="button" id="btn-sess-quick-topic-cancel" class="px-2 h-8 rounded-lg text-xs text-gray-500 hover:bg-gray-100">&times;</button>
                             </div>
@@ -650,19 +650,19 @@
 
                         <div class="sm:col-span-4">
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-date">Fecha</label>
-                            <input id="sess-date" type="date" class="st-input st-input-md w-full font-mono-num" required />
+                            <input id="sess-date" type="date" class="hx-input hx-input-md w-full font-mono-num" required />
                         </div>
                         <div class="sm:col-span-3">
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-start">Inicio</label>
-                            <input id="sess-start" type="time" class="st-input st-input-md w-full font-mono-num" required />
+                            <input id="sess-start" type="time" class="hx-input hx-input-md w-full font-mono-num" required />
                         </div>
                         <div class="sm:col-span-3">
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-end">Fin</label>
-                            <input id="sess-end" type="time" class="st-input st-input-md w-full font-mono-num" required />
+                            <input id="sess-end" type="time" class="hx-input hx-input-md w-full font-mono-num" required />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-energy">Energía</label>
-                            <select id="sess-energy" class="st-input st-input-md w-full font-mono-num" required>
+                            <select id="sess-energy" class="hx-input hx-input-md w-full font-mono-num" required>
                                 <option value="1">1</option>
                                 <option value="2">2</option>
                                 <option value="3">3</option>
@@ -676,7 +676,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-timer-mode">Modo</label>
-                            <select id="sess-timer-mode" class="st-input w-full">
+                            <select id="sess-timer-mode" class="hx-input w-full">
                                 <option value="pomodoro">Pomodoro</option>
                                 <option value="pomodoro_to_flow">Pomodoro → Flow</option>
                                 <option value="free_stopwatch">Cronómetro libre</option>
@@ -684,15 +684,15 @@
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-breaks">Descansos</label>
-                            <input id="sess-breaks" type="number" min="0" value="0" class="st-input w-full font-mono-num" />
+                            <input id="sess-breaks" type="number" min="0" value="0" class="hx-input w-full font-mono-num" />
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-interruptions">Interrupciones</label>
-                            <input id="sess-interruptions" type="number" min="0" value="0" class="st-input w-full font-mono-num" />
+                            <input id="sess-interruptions" type="number" min="0" value="0" class="hx-input w-full font-mono-num" />
                         </div>
                         <div id="sess-recall-wrap">
                             <label class="block text-xs font-medium text-gray-700 mb-1" for="sess-recall">Chequeo 30 s</label>
-                            <select id="sess-recall" class="st-input w-full">
+                            <select id="sess-recall" class="hx-input w-full">
                                 <option value="">No aplica</option>
                                 <option value="good">Lo recordé bien</option>
                                 <option value="effortful_ok">Me costó pero salió</option>
@@ -709,9 +709,9 @@
                         <span id="sess-work-block-hint" class="text-[11px] text-gray-400">Sugerido según interrupciones</span>
                     </div>
                     <div id="sess-work-block-group" class="grid grid-cols-3 gap-1.5">
-                        <button type="button" class="st-chip justify-center is-selected" data-work-block="profundo">Profundo (sin cortes)</button>
-                        <button type="button" class="st-chip justify-center" data-work-block="fragmentado">Fragmentado</button>
-                        <button type="button" class="st-chip justify-center" data-work-block="superficial">Superficial / Rápido</button>
+                        <button type="button" class="hx-chip justify-center is-selected" data-work-block="profundo">Profundo (sin cortes)</button>
+                        <button type="button" class="hx-chip justify-center" data-work-block="fragmentado">Fragmentado</button>
+                        <button type="button" class="hx-chip justify-center" data-work-block="superficial">Superficial / Rápido</button>
                     </div>
                 </div>
 
@@ -722,11 +722,11 @@
                         <span id="sess-activities-hint" class="font-mono-num text-[11px] text-gray-400">0 / 2</span>
                     </div>
                     <div id="sess-activities-group" class="flex flex-wrap gap-1.5">
-                        <button type="button" class="st-chip" data-activity="recuperacion_activa">Recuperación activa</button>
-                        <button type="button" class="st-chip" data-activity="generativa_elaborativa">Generativa / Feynman</button>
-                        <button type="button" class="st-chip" data-activity="ejemplos_resueltos">Ejemplos resueltos</button>
-                        <button type="button" class="st-chip" data-activity="ejecucion_construccion">Ejecución / Construcción</button>
-                        <button type="button" class="st-chip" data-activity="pasiva">Pasiva (leer / ver video)</button>
+                        <button type="button" class="hx-chip" data-activity="recuperacion_activa">Recuperación activa</button>
+                        <button type="button" class="hx-chip" data-activity="generativa_elaborativa">Generativa / Feynman</button>
+                        <button type="button" class="hx-chip" data-activity="ejemplos_resueltos">Ejemplos resueltos</button>
+                        <button type="button" class="hx-chip" data-activity="ejecucion_construccion">Ejecución / Construcción</button>
+                        <button type="button" class="hx-chip" data-activity="pasiva">Pasiva (leer / ver video)</button>
                     </div>
                 </div>
 
@@ -735,17 +735,17 @@
                     <div id="sess-medium-wrap" class="sm:col-span-5">
                         <label class="block text-xs font-medium text-gray-700 mb-1.5">Soporte físico</label>
                         <div id="sess-medium-group" class="grid grid-cols-2 gap-1.5">
-                            <button type="button" class="st-chip justify-center is-selected" data-medium="paper_and_screen">Papel + pantalla</button>
-                            <button type="button" class="st-chip justify-center" data-medium="screen_only">Solo pantalla</button>
+                            <button type="button" class="hx-chip justify-center is-selected" data-medium="paper_and_screen">Papel + pantalla</button>
+                            <button type="button" class="hx-chip justify-center" data-medium="screen_only">Solo pantalla</button>
                         </div>
                     </div>
                     <div id="sess-ai-wrap" class="sm:col-span-7">
                         <label id="sess-ai-label" class="block text-xs font-medium text-gray-700 mb-1.5">Uso de IA (Agencia 0 → 3)</label>
                         <div id="sess-ai-group" class="grid grid-cols-4 gap-1.5">
-                            <button type="button" class="st-chip justify-center is-selected-emerald" data-ai="0" title="Trabajo autónomo sin IA">Nv. 0 Sin IA</button>
-                            <button type="button" class="st-chip justify-center" data-ai="1" title="Brain-First: intento propio + pistas/verificación">Nv. 1 Pistas</button>
-                            <button type="button" class="st-chip justify-center" data-ai="2" title="Explicación y andamiaje guiado">Nv. 2 Guía</button>
-                            <button type="button" class="st-chip justify-center" data-ai="3" title="Respuesta directa / delegación total">Nv. 3 Directa</button>
+                            <button type="button" class="hx-chip justify-center is-selected-emerald" data-ai="0" title="Trabajo autónomo sin IA">Nv. 0 Sin IA</button>
+                            <button type="button" class="hx-chip justify-center" data-ai="1" title="Brain-First: intento propio + pistas/verificación">Nv. 1 Pistas</button>
+                            <button type="button" class="hx-chip justify-center" data-ai="2" title="Explicación y andamiaje guiado">Nv. 2 Guía</button>
+                            <button type="button" class="hx-chip justify-center" data-ai="3" title="Respuesta directa / delegación total">Nv. 3 Directa</button>
                         </div>
                     </div>
                 </div>
@@ -758,18 +758,18 @@
                             <span class="text-[10px] text-gray-400">No afecta XP</span>
                         </div>
                         <div id="sess-processing-group" class="grid grid-cols-3 gap-1.5">
-                            <button type="button" class="st-chip justify-center" data-processing="extraccion_esforzada" title="Evocaste o reconstruiste con esfuerzo propio">Extracción esforzada</button>
-                            <button type="button" class="st-chip justify-center" data-processing="reconocimiento_fluido" title="Te pareció claro al leer/ver sin reconstruir">Reconocimiento fluido</button>
-                            <button type="button" class="st-chip justify-center" data-processing="copia_pasiva" title="Transcripción o aceptación directa sin procesar">Copia pasiva</button>
+                            <button type="button" class="hx-chip justify-center" data-processing="extraccion_esforzada" title="Evocaste o reconstruiste con esfuerzo propio">Extracción esforzada</button>
+                            <button type="button" class="hx-chip justify-center" data-processing="reconocimiento_fluido" title="Te pareció claro al leer/ver sin reconstruir">Reconocimiento fluido</button>
+                            <button type="button" class="hx-chip justify-center" data-processing="copia_pasiva" title="Transcripción o aceptación directa sin procesar">Copia pasiva</button>
                         </div>
                     </div>
                     <div id="sess-ai-design-wrap" class="hidden">
                         <label class="block text-xs font-medium text-gray-700 mb-1.5">Rol / intención de IA <span class="text-gray-400 font-normal">(opcional)</span></label>
                         <div id="sess-ai-design-group" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                            <button type="button" class="st-chip justify-center" data-ai-design="tutor_andamiaje">Tutor / Andamiaje</button>
-                            <button type="button" class="st-chip justify-center" data-ai-design="co_disenador">Co-diseñador</button>
-                            <button type="button" class="st-chip justify-center" data-ai-design="evaluador_socratico">Socrático</button>
-                            <button type="button" class="st-chip justify-center" data-ai-design="generacion_automatica">Generación auto.</button>
+                            <button type="button" class="hx-chip justify-center" data-ai-design="tutor_andamiaje">Tutor / Andamiaje</button>
+                            <button type="button" class="hx-chip justify-center" data-ai-design="co_disenador">Co-diseñador</button>
+                            <button type="button" class="hx-chip justify-center" data-ai-design="evaluador_socratico">Socrático</button>
+                            <button type="button" class="hx-chip justify-center" data-ai-design="generacion_automatica">Generación auto.</button>
                         </div>
                     </div>
                 </div>
@@ -779,10 +779,10 @@
                     <div id="sess-effort-wrap" class="sm:col-span-12">
                         <label id="sess-effort-label" class="block text-xs font-medium text-gray-700 mb-1.5">Sensación al cierre (1 toque)</label>
                         <div id="sess-effort-group" class="grid grid-cols-4 gap-1.5">
-                            <button type="button" class="st-chip justify-center" data-effort="fluida">Fluida</button>
-                            <button type="button" class="st-chip justify-center is-selected" data-effort="retadora">Retadora</button>
-                            <button type="button" class="st-chip justify-center" data-effort="pesada">Pesada</button>
-                            <button type="button" class="st-chip justify-center" data-effort="me_atore">Me atoré</button>
+                            <button type="button" class="hx-chip justify-center" data-effort="fluida">Fluida</button>
+                            <button type="button" class="hx-chip justify-center is-selected" data-effort="retadora">Retadora</button>
+                            <button type="button" class="hx-chip justify-center" data-effort="pesada">Pesada</button>
+                            <button type="button" class="hx-chip justify-center" data-effort="me_atore">Me atoré</button>
                         </div>
                     </div>
                     <div id="sess-post-energy-wrap" class="hidden sm:col-span-5">
@@ -791,11 +791,11 @@
                             <span id="sess-energy-delta-hint" class="font-mono-num text-[11px] text-gray-400">Sin capturar</span>
                         </div>
                         <div id="sess-post-energy-group" class="grid grid-cols-5 gap-1">
-                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="1">1</button>
-                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="2">2</button>
-                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="3">3</button>
-                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="4">4</button>
-                            <button type="button" class="st-chip justify-center font-mono-num" data-post-energy="5">5</button>
+                            <button type="button" class="hx-chip justify-center font-mono-num" data-post-energy="1">1</button>
+                            <button type="button" class="hx-chip justify-center font-mono-num" data-post-energy="2">2</button>
+                            <button type="button" class="hx-chip justify-center font-mono-num" data-post-energy="3">3</button>
+                            <button type="button" class="hx-chip justify-center font-mono-num" data-post-energy="4">4</button>
+                            <button type="button" class="hx-chip justify-center font-mono-num" data-post-energy="5">5</button>
                         </div>
                     </div>
                 </div>
@@ -809,7 +809,7 @@
                     <div class="flex flex-wrap items-center gap-1.5">
                         <div id="sess-selected-tags" class="flex flex-wrap items-center gap-1"></div>
                         <div class="flex items-center gap-1 flex-1 min-w-[160px]">
-                            <input id="sess-tag-input" type="text" list="tags-datalist" maxlength="50" placeholder="Escribe #etiqueta y presiona Enter..." class="st-input flex-1" />
+                            <input id="sess-tag-input" type="text" list="tags-datalist" maxlength="50" placeholder="Escribe #etiqueta y presiona Enter..." class="hx-input flex-1" />
                             <datalist id="tags-datalist"></datalist>
                             <button type="button" id="btn-add-sess-tag" class="px-2.5 h-8 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
                                 + Añadir
@@ -820,7 +820,7 @@
                 </div>
 
                 <!-- Acordeón discreto: Transferencia Aplicada (chips) + Notas -->
-                <details id="sess-optional-details" class="st-details">
+                <details id="sess-optional-details" class="hx-details">
                     <summary>
                         <span>+ Opcionales: Transferencia Aplicada y Bitácora</span>
                         <span id="sess-optional-badge" class="font-mono-num text-[10px] text-gray-400"></span>
@@ -835,7 +835,7 @@
                         </div>
                         <div>
                             <label id="sess-notes-label" class="block text-xs font-medium text-gray-700 mb-1" for="sess-notes">Bitácora breve / Pista para retomar</label>
-                            <textarea id="sess-notes" rows="2" maxlength="2000" placeholder="¿Qué salió bien o cuál es el siguiente paso concreto?" class="st-textarea"></textarea>
+                            <textarea id="sess-notes" rows="2" maxlength="2000" placeholder="¿Qué salió bien o cuál es el siguiente paso concreto?" class="hx-textarea"></textarea>
                         </div>
                     </div>
                 </details>
@@ -871,10 +871,10 @@
     </div>
 
     <!-- ==================== MODAL 3: MATERIA ==================== -->
-    <div id="modal-subject" class="st-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
-        <div class="st-modal-panel max-w-md">
-            <div class="st-card-header">
-                <h3 id="subject-modal-title" class="st-card-title">Nueva Materia / Proyecto</h3>
+    <div id="modal-subject" class="hx-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
+        <div class="hx-modal-panel max-w-md">
+            <div class="hx-card-header">
+                <h3 id="subject-modal-title" class="hx-card-title">Nueva Materia / Proyecto</h3>
                 <button type="button" class="text-gray-400 hover:text-gray-700 text-lg leading-none px-1" data-close-modal="modal-subject">&times;</button>
             </div>
             <form id="form-subject" class="p-4 space-y-3">
@@ -882,18 +882,18 @@
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Modo de seguimiento</label>
                     <div id="subj-tracking-mode-group" class="grid grid-cols-2 gap-1.5">
-                        <button type="button" class="st-chip justify-center is-selected" data-tracking-mode="study">Estudio (Memoria DSR)</button>
-                        <button type="button" class="st-chip justify-center" data-tracking-mode="work">Trabajo / Proyecto</button>
+                        <button type="button" class="hx-chip justify-center is-selected" data-tracking-mode="study">Estudio (Memoria DSR)</button>
+                        <button type="button" class="hx-chip justify-center" data-tracking-mode="work">Trabajo / Proyecto</button>
                     </div>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1" for="subj-name">Nombre</label>
-                    <input id="subj-name" type="text" maxlength="120" required class="st-input st-input-md w-full" placeholder="Ej. Cálculo Integral" />
+                    <input id="subj-name" type="text" maxlength="120" required class="hx-input hx-input-md w-full" placeholder="Ej. Cálculo Integral" />
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium text-gray-700 mb-1" for="subj-context">Contexto</label>
-                        <select id="subj-context" class="st-input st-input-md w-full" required>
+                        <select id="subj-context" class="hx-input hx-input-md w-full" required>
                             <option value="Escuela">Escuela</option>
                             <option value="Certificación">Certificación</option>
                             <option value="Proyecto Personal">Proyecto Personal</option>
@@ -903,14 +903,14 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-700 mb-1" for="subj-goal">Meta semanal (h)</label>
-                        <input id="subj-goal" type="number" step="0.5" min="0.5" max="168" value="4" required class="st-input st-input-md w-full font-mono-num" />
+                        <input id="subj-goal" type="number" step="0.5" min="0.5" max="168" value="4" required class="hx-input hx-input-md w-full font-mono-num" />
                     </div>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1" for="subj-color">Color identificador</label>
                     <div class="flex items-center gap-2">
                         <input id="subj-color-picker" type="color" value="#4f46e5" class="h-9 w-11 rounded border border-gray-200 cursor-pointer" />
-                        <input id="subj-color" type="text" value="#4f46e5" pattern="^#[0-9A-Fa-f]{6}$" required class="st-input st-input-md flex-1 font-mono-num" />
+                        <input id="subj-color" type="text" value="#4f46e5" pattern="^#[0-9A-Fa-f]{6}$" required class="hx-input hx-input-md flex-1 font-mono-num" />
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
@@ -922,31 +922,31 @@
     </div>
 
     <!-- ==================== MODAL 4: TEMA ==================== -->
-    <div id="modal-topic" class="st-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="topic-modal-title">
-        <div class="st-modal-panel max-w-md">
-            <div class="st-card-header">
-                <h3 id="topic-modal-title" class="st-card-title">Nuevo Tema / Hito</h3>
+    <div id="modal-topic" class="hx-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="topic-modal-title">
+        <div class="hx-modal-panel max-w-md">
+            <div class="hx-card-header">
+                <h3 id="topic-modal-title" class="hx-card-title">Nuevo Tema / Hito</h3>
                 <button type="button" class="text-gray-400 hover:text-gray-700 text-lg leading-none px-1" data-close-modal="modal-topic">&times;</button>
             </div>
             <form id="form-topic" class="p-4 space-y-3">
                 <input type="hidden" id="topic-id" />
                 <div>
                     <label id="topic-subject-label" class="block text-xs font-medium text-gray-700 mb-1" for="topic-subject">Materia / Proyecto</label>
-                    <select id="topic-subject" class="st-input st-input-md w-full" required></select>
+                    <select id="topic-subject" class="hx-input hx-input-md w-full" required></select>
                 </div>
                 <div>
                     <label id="topic-name-label" class="block text-xs font-medium text-gray-700 mb-1" for="topic-name">Nombre del tema / hito</label>
-                    <input id="topic-name" type="text" maxlength="160" required class="st-input st-input-md w-full" placeholder="Ej. Sumas de Riemann" />
+                    <input id="topic-name" type="text" maxlength="160" required class="hx-input hx-input-md w-full" placeholder="Ej. Sumas de Riemann" />
                 </div>
                 <div>
                     <label id="topic-parent-label" class="block text-xs font-medium text-gray-700 mb-1" for="topic-parent">Viene de... (padre opcional)</label>
-                    <select id="topic-parent" class="st-input st-input-md w-full">
+                    <select id="topic-parent" class="hx-input hx-input-md w-full">
                         <option value="">Ninguno (raíz)</option>
                     </select>
                 </div>
                 <div id="topic-exam-date-wrap">
                     <label class="block text-xs font-medium text-gray-700 mb-1" for="topic-exam-date">Fecha objetivo / examen (opcional)</label>
-                    <input id="topic-exam-date" type="date" class="st-input st-input-md w-full font-mono-num" />
+                    <input id="topic-exam-date" type="date" class="hx-input hx-input-md w-full font-mono-num" />
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
                     <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-100" data-close-modal="modal-topic">Cancelar</button>
@@ -957,10 +957,10 @@
     </div>
 
     <!-- ==================== MODAL 5: FUSIONAR TEMAS ==================== -->
-    <div id="modal-merge" class="st-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="merge-modal-title">
-        <div class="st-modal-panel max-w-md">
-            <div class="st-card-header">
-                <h3 id="merge-modal-title" class="st-card-title">Fusionar Temas</h3>
+    <div id="modal-merge" class="hx-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="merge-modal-title">
+        <div class="hx-modal-panel max-w-md">
+            <div class="hx-card-header">
+                <h3 id="merge-modal-title" class="hx-card-title">Fusionar Temas</h3>
                 <button type="button" class="text-gray-400 hover:text-gray-700 text-lg leading-none px-1" data-close-modal="modal-merge">&times;</button>
             </div>
             <form id="form-merge" class="p-4 space-y-3">
@@ -971,7 +971,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1" for="merge-source-id">Tema origen a absorber (se eliminará)</label>
-                    <select id="merge-source-id" class="st-input st-input-md w-full" required></select>
+                    <select id="merge-source-id" class="hx-input hx-input-md w-full" required></select>
                 </div>
                 <p class="text-[11px] text-gray-500">
                     Todas las sesiones, transferencias, Maestría XP y el nombre del tema origen (como alias) se migrarán al tema destino en una transacción ACID.

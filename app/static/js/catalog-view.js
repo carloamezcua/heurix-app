@@ -16,7 +16,7 @@ export function renderCatalog() {
 
     if (state.subjects.length === 0) {
         container.innerHTML =
-            '<div class="st-card p-8 text-center space-y-2">' +
+            '<div class="hx-card p-8 text-center space-y-2">' +
                 '<p class="text-sm font-medium text-gray-700">Aún no tienes materias ni proyectos registrados.</p>' +
                 '<p class="text-xs text-gray-400">Crea tu primera materia para empezar a registrar sesiones.</p>' +
             "</div>";
@@ -97,7 +97,7 @@ export function renderCatalog() {
                               .join("");
 
                 return `
-                    <div class="st-card overflow-hidden">
+                    <div class="hx-card overflow-hidden">
                         <div class="px-3.5 py-2.5 bg-gray-50/70 border-b border-gray-200/80 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="w-3 h-3 rounded-full shrink-0" style="background:${escapeHtml(subj.color)}"></span>

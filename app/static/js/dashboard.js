@@ -189,7 +189,7 @@ function renderChartInsights(analytics) {
             const pills = candidates
                 .map((t) => {
                     const riskCls = t.in_optimal_window ? "" : "is-risk";
-                    return `<button type="button" class="st-quick-review-pill ${riskCls}" data-quick-study-subject="${t.subject_id}" data-quick-study-topic="${t.topic_id}" title="Iniciar sesión de repaso para ${escapeHtml(t.topic_name)} (${escapeHtml(t.subject_name)})">` +
+                    return `<button type="button" class="hx-quick-review-pill ${riskCls}" data-quick-study-subject="${t.subject_id}" data-quick-study-topic="${t.topic_id}" title="Iniciar sesión de repaso para ${escapeHtml(t.topic_name)} (${escapeHtml(t.subject_name)})">` +
                         `<span>${escapeHtml(t.topic_name)}</span>` +
                         `<span class="font-mono-num opacity-80">R ${t.retrievability_pct}%</span>` +
                     "</button>";
@@ -429,10 +429,10 @@ export function renderDashboard(onQuickReviewTopic) {
     const heatCard = document.getElementById("card-heatmap");
     const aiCard = document.getElementById("card-ai-agency");
     if (heatCard) {
-        heatCard.className = `st-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
+        heatCard.className = `hx-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
     }
     if (aiCard) {
-        aiCard.className = `st-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
+        aiCard.className = `hx-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
     }
 
     const heatSub = document.getElementById("subtitle-heatmap");
