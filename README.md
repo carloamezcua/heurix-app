@@ -69,7 +69,7 @@ flowchart LR
 - **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 6 tablas gestionado con **Alembic** + `JSONB` + `CHECK constraints` + índices)
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, `psycopg` v3, Pydantic v2, `zoneinfo`/`tzdata` (`APP_TIMEZONE`) y Uvicorn
 - **Frontend:** HTML5, Tailwind CSS, JavaScript modular (`api.js`, `timer.js`, `charts.js`, `app.js`) y Chart.js
-- **Pruebas y CI:** `pytest`, `httpx` y GitHub Actions (58 pruebas: 44 unitarias de dominio + 14 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
+- **Pruebas y CI:** `pytest`, `httpx`, `ruff`, `mypy` y GitHub Actions (61 pruebas: 45 unitarias de dominio/arquitectura + 16 de integración aisladas con `SAVEPOINT` en PostgreSQL + `alembic check`)
 
 ---
 
@@ -115,7 +115,7 @@ Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga 
 ## Comandos útiles de operación y pruebas
 
 ```bash
-# Ejecutar toda la suite de pruebas (58 pruebas: dominio + integración PostgreSQL)
+# Ejecutar toda la suite de pruebas (61 pruebas: dominio/arquitectura + integración PostgreSQL)
 docker compose exec app pytest -v
 
 # Verificar integridad de migraciones Alembic (cero drift contra modelos ORM)
@@ -161,7 +161,9 @@ heurix-app/
 ├── docker-compose.yml           # Orquestación app + db + volumen + healthchecks
 ├── alembic.ini                  # Configuración de migraciones Alembic
 ├── alembic/versions/            # Migraciones versionadas (0001..0003)
-├── requirements.txt             # Dependencias Python con versiones fijadas
+├── pyproject.toml               # Configuración de Ruff (lint/isort) y Mypy
+├── requirements.txt             # Dependencias Python de runtime con versiones fijadas
+├── requirements-dev.txt         # Herramientas de calidad estática (ruff, mypy)
 ├── scripts/desktop/             # Lanzador bajo demanda Linux (HX en Dock) e instalador
 ├── docs/
 │   ├── BACKLOG.md               # Backlog priorizado e historial de decisiones
@@ -183,7 +185,11 @@ heurix-app/
 │   ├── seed.py                  # Cargador inicial idempotente vía app/domain.py
 │   ├── main.py                  # FastAPI, lifespan, /api/health, favicon, routers y estáticos
 │   ├── services/
-│   │   └── recalculation.py     # Recálculo cronológico determinista de DSR, XP y días
+│   │   ├── exceptions.py        # Excepciones de negocio independientes de HTTP
+│   │   ├── recalculation.py     # Recálculo cronológico determinista de DSR, XP y días
+│   │   ├── topic_service.py     # Lógica de temas, DSR en vivo, ciclos sin N+1 y fusión ACID
+│   │   ├── session_service.py   # CRUD, filtros, paginación, preview y exportación CSV
+│   │   └── analytics_service.py # Motor analítico modular para /api/analytics/summary
 │   ├── routers/
 │   │   ├── subjects.py          # /api/subjects
 │   │   ├── topics.py            # /api/topics (+ recall-status y merge)
@@ -200,8 +206,8 @@ heurix-app/
 │           ├── charts.js        # Visualizaciones Munzner (Estudio + Trabajo) con Chart.js
 │           └── app.js           # Orquestador de vistas, modales y flujos CRUD
 └── tests/
-    ├── test_domain.py           # 44 pruebas unitarias del dominio puro
-    └── test_api.py              # 14 pruebas de integración aisladas en PostgreSQL
+    ├── test_domain.py           # 45 pruebas unitarias del dominio puro y límites de capas
+    └── test_api.py              # 16 pruebas de integración aisladas en PostgreSQL
 ```
 
 ## Convenciones del repositorio

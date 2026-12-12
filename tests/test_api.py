@@ -24,20 +24,32 @@ def ensure_schema() -> None:
 
 
 @pytest.fixture()
-def client() -> Generator[TestClient, None, None]:
-    """Cliente FastAPI respaldado por una transacción PostgreSQL con rollback automático."""
+def db_session() -> Generator[Session, None, None]:
+    """Sesión PostgreSQL aislada mediante SAVEPOINT y rollback automático."""
     connection = engine.connect()
     outer_tx = connection.begin()
-    db_session = Session(bind=connection, join_transaction_mode="create_savepoint")
+    session = Session(bind=connection, join_transaction_mode="create_savepoint")
 
     # Partir siempre de un estado vacío sin alterar datos persistentes fuera de la transacción
-    db_session.execute(delete(SessionTag))
-    db_session.execute(delete(SessionAppliedTopic))
-    db_session.execute(delete(StudySession))
-    db_session.execute(delete(Topic))
-    db_session.execute(delete(Subject))
-    db_session.execute(delete(Tag))
-    db_session.flush()
+    session.execute(delete(SessionTag))
+    session.execute(delete(SessionAppliedTopic))
+    session.execute(delete(StudySession))
+    session.execute(delete(Topic))
+    session.execute(delete(Subject))
+    session.execute(delete(Tag))
+    session.flush()
+
+    try:
+        yield session
+    finally:
+        session.close()
+        outer_tx.rollback()
+        connection.close()
+
+
+@pytest.fixture()
+def client(db_session: Session) -> Generator[TestClient, None, None]:
+    """Cliente FastAPI respaldado por la sesión PostgreSQL aislada."""
 
     def override_get_db() -> Generator[Session, None, None]:
         yield db_session
@@ -48,9 +60,6 @@ def client() -> Generator[TestClient, None, None]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
-        db_session.close()
-        outer_tx.rollback()
-        connection.close()
 
 
 # ---------------------------------------------------------------------------
@@ -1154,7 +1163,8 @@ def test_local_timezone_clock_prevents_utc_week_rollover(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from datetime import datetime, time as dt_time
+    from datetime import datetime
+    from datetime import time as dt_time
     from zoneinfo import ZoneInfo
 
     from app.config import Settings
@@ -1294,3 +1304,93 @@ def test_subject_tracking_mode_invariant_applied_counts_and_analytics_tag_filter
     assert [item["topic_id"] for item in dp_summary["optimal_review_map"]] == [t_dp["id"]]
     missing_tag_summary = client.get("/api/analytics/summary", params={"tag": "inexistente"}).json()
     assert missing_tag_summary["optimal_review_map"] == []
+
+
+# ---------------------------------------------------------------------------
+# Paginación de sesiones y consistencia/idempotencia de seed.py (HU-009)
+# ---------------------------------------------------------------------------
+
+
+def test_sessions_pagination_limit_and_offset(client: TestClient) -> None:
+    proj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Heurix Backend",
+            "context": "Trabajo",
+            "tracking_mode": "work",
+            "color": "#0ea5e9",
+            "weekly_goal_hours": 8,
+        },
+    ).json()
+
+    created_ids: list[int] = []
+    for day_offset in range(5):
+        res = client.post(
+            "/api/sessions",
+            json={
+                "subject_id": proj["id"],
+                "session_date": f"2026-12-0{day_offset + 1}",
+                "start_time": "09:00",
+                "end_time": "09:30",
+                "timer_mode": "pomodoro",
+                "energy_level": 4,
+                "activities": ["programacion"],
+                "ai_delegation_level": 1,
+                "perceived_effort": "fluida",
+            },
+        )
+        assert res.status_code == 201
+        created_ids.append(res.json()["id"])
+
+    # Orden descendente por fecha: del día 5 al día 1
+    expected_desc = list(reversed(created_ids))
+
+    all_rows = client.get("/api/sessions").json()
+    assert [row["id"] for row in all_rows] == expected_desc
+
+    page1 = client.get("/api/sessions", params={"limit": 2, "offset": 0}).json()
+    page2 = client.get("/api/sessions", params={"limit": 2, "offset": 2}).json()
+    page3 = client.get("/api/sessions", params={"limit": 2, "offset": 4}).json()
+
+    assert [row["id"] for row in page1] == expected_desc[0:2]
+    assert [row["id"] for row in page2] == expected_desc[2:4]
+    assert [row["id"] for row in page3] == expected_desc[4:5]
+
+    # Límites inválidos -> 422
+    assert client.get("/api/sessions", params={"limit": 0}).status_code == 422
+    assert client.get("/api/sessions", params={"offset": -1}).status_code == 422
+
+
+def test_seed_database_idempotency_and_dsr_consistency(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    from app.seed import seed_database
+
+    assert seed_database(db_session) is True
+
+    subjects_after_first = client.get("/api/subjects").json()
+    topics_after_first = client.get("/api/topics").json()
+    sessions_after_first = client.get("/api/sessions").json()
+    tags_after_first = client.get("/api/tags").json()
+
+    assert len(subjects_after_first) > 0
+    assert len(topics_after_first) > 0
+    assert len(sessions_after_first) > 0
+    assert len(tags_after_first) > 0
+
+    # Temas de estudio con sesiones acumulan DSR/XP; hitos de trabajo nunca alteran DSR
+    study_topics = [t for t in topics_after_first if t["subject_tracking_mode"] == "study"]
+    work_topics = [t for t in topics_after_first if t["subject_tracking_mode"] == "work"]
+    assert any(t["review_count"] > 0 and t["mastery_xp"] > 0 for t in study_topics)
+    assert all(t["review_count"] == 0 and t["mastery_xp"] == 0 for t in work_topics)
+
+    # Analítica responde 200 y consistente sobre todo el seed
+    summary = client.get("/api/analytics/summary")
+    assert summary.status_code == 200
+    assert summary.json()["kpis"]["total_sessions"] == len(sessions_after_first)
+
+    # Segunda ejecución es estrictamente idempotente
+    assert seed_database(db_session) is False
+    assert len(client.get("/api/sessions").json()) == len(sessions_after_first)
+    assert len(client.get("/api/subjects").json()) == len(subjects_after_first)

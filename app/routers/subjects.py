@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.domain import ProgressLayer, SubjectContext, TrackingMode
-from app.models import SessionAppliedTopic, StudySession, Subject, Topic
-from app.routers.topics import build_topic_response
+from app.models import StudySession, Subject, Topic
 from app.schemas import SubjectCreate, SubjectResponse, SubjectSummaryResponse, SubjectUpdate
+from app.services.topic_service import build_topic_response, get_applied_counts_for_topics
 from app.time_utils import now_local
 
 router = APIRouter(prefix="/api/subjects", tags=["Materias y Proyectos"])
@@ -157,15 +157,7 @@ def get_subject(subject_id: int, db: Session = Depends(get_db)) -> SubjectRespon
             detail=f"No existe la materia con id={subject_id}.",
         )
 
-    topic_ids = [topic.id for topic in subject.topics]
-    applied_counts: dict[int, int] = {}
-    if topic_ids:
-        rows = db.execute(
-            select(SessionAppliedTopic.topic_id, func.count(SessionAppliedTopic.session_id))
-            .where(SessionAppliedTopic.topic_id.in_(topic_ids))
-            .group_by(SessionAppliedTopic.topic_id)
-        ).all()
-        applied_counts = {tid: int(cnt) for tid, cnt in rows}
+    applied_counts = get_applied_counts_for_topics(db, [topic.id for topic in subject.topics])
 
     now_ref = now_local()
     sorted_topics = sorted(subject.topics, key=lambda t: t.name.lower())
@@ -244,15 +236,7 @@ def update_subject(
         ) from exc
 
     db.refresh(subject)
-    topic_ids = [topic.id for topic in subject.topics]
-    applied_counts: dict[int, int] = {}
-    if topic_ids:
-        rows = db.execute(
-            select(SessionAppliedTopic.topic_id, func.count(SessionAppliedTopic.session_id))
-            .where(SessionAppliedTopic.topic_id.in_(topic_ids))
-            .group_by(SessionAppliedTopic.topic_id)
-        ).all()
-        applied_counts = {tid: int(cnt) for tid, cnt in rows}
+    applied_counts = get_applied_counts_for_topics(db, [topic.id for topic in subject.topics])
 
     now_ref = now_local()
     sorted_topics = sorted(subject.topics, key=lambda t: t.name.lower())

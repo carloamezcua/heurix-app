@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -18,6 +18,7 @@ from app.database import get_db
 from app.migrations import run_migrations
 from app.routers import analytics, sessions, subjects, tags, topics
 from app.seed import seed_initial_data
+from app.services.exceptions import ServiceError
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -35,6 +36,12 @@ app = FastAPI(
     version=APP_VERSION,
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(ServiceError)
+async def handle_service_error(_request: Request, exc: ServiceError) -> JSONResponse:
+    """Traduce excepciones de la capa de servicios a respuestas HTTP JSON estándar."""
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
 @app.middleware("http")
