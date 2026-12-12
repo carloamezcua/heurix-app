@@ -1,8 +1,10 @@
 # Propuesta: soporte de “Trabajo general” (sin romper el modo estudio)
 
-**Fecha:** 2026-12-08  
-**Estado:** Propuesta (no implementada)  
-**Alcance:** adaptar StudyTracker para registrar tiempo de trabajo/proyectos además de estudio, manteniendo la compatibilidad con `v1.0.0`.
+> **Documento histórico (archivado):** Esta propuesta quedó **implementada en `v1.1.0` (`HU-005`, Opción C)** como modo Trabajo nativo (`tracking_mode = study | work`) en **Heurix**. Se conserva aquí solo como registro de diseño; para la operación actual consulta [`README.md`](../../README.md) y [`docs/TUTORIAL_APP_WEB.md`](../TUTORIAL_APP_WEB.md).
+
+**Fecha original:** 2026-12-08  
+**Estado:** Implementada (`v1.1.0`, `HU-005`) — archivada  
+**Alcance original:** adaptar la base `v1.0.0` para registrar tiempo de trabajo/proyectos además de estudio.
 
 ---
 

@@ -1,28 +1,24 @@
-# Heurix (`HX` · antes `StudyTracker`)
+# Heurix (`HX`)
 
-Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo intelectual**: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), seguimiento adaptable por espacio (`Estudio: Materia → Tema` con modelo DSR de memoria, y `Trabajo: Proyecto → Tarea / Hito` con foco profundo/fragmentado y drenaje de energía $\Delta E$), índice de agencia e IA (`Nivel 0–3`), motor de XP ético con **Honestidad Protegida** y visualizaciones basadas en Munzner.
+Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo intelectual**: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), seguimiento adaptable por espacio (`Estudio: Materia → Tema` con modelo DSR de memoria y deuda cognitiva, y `Trabajo: Proyecto → Tarea / Hito` con foco profundo/fragmentado y drenaje de energía $\Delta E$), índice de agencia e IA (`Nivel 0–3`), motor de XP ético con **Honestidad Protegida** y visualizaciones basadas en Munzner.
 
-> **Versión actual (`dev`):** **`v1.2.0`** — Modo Trabajo (`HU-005`), Etiquetas (`HU-006`), Alembic (`HU-004`), Lanzador Linux (`HU-012`), Estabilización DSR/Zona Horaria (`HU-013`), Servicios backend + `ruff`/`mypy` (`HU-009`), Frontend modular offline (`HU-014`) y **Deuda Cognitiva e Intención de IA en Estudio (`HU-008`)**.
->
-> **Entregables del proyecto:**
-> - **Video de presentación y demo en vivo:** [Ver en YouTube](https://www.youtube.com/watch?v=RKhZ4_klMK4)
-> - **Informe técnico (PDF):** [`entregables/informe/informe_studytracker.pdf`](entregables/informe/informe_studytracker.pdf)
-> - **Presentación (PDF):** [`entregables/presentacion/presentacion_studytracker.pdf`](entregables/presentacion/presentacion_studytracker.pdf)
+> **Versión actual (`main`):** **`v1.2.0`** — Modo Trabajo (`HU-005`), Etiquetas (`HU-006`), Alembic (`HU-004`), Lanzador Linux (`HU-012`), Estabilización DSR/Zona Horaria (`HU-013`), Servicios backend + `ruff`/`mypy` (`HU-009`), Frontend modular 100 % offline (`HU-014`), **Deuda Cognitiva e Intención de IA en Estudio (`HU-008`)** y consolidación de identidad **Heurix (`HU-011`)**.
 >
 > **Documentación del proyecto:**
-> - **Fase I (`v1.0.0` — Núcleo Analítico y Motor de Estudio):** [`docs/GUIA_DESARROLLO.md`](docs/GUIA_DESARROLLO.md)
-> - **Fase II (`v2.0.0` — Gamificación Ética, Cofres, Avatar y Laboratorio):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
+> - **Tutorial completo de uso (`v1.2.0`):** [`docs/TUTORIAL_APP_WEB.md`](docs/TUTORIAL_APP_WEB.md)
 > - **Backlog y hoja de ruta viva:** [`docs/BACKLOG.md`](docs/BACKLOG.md)
 > - **Fundamento Científico — Estudio:** [`docs/CONTEXTO_FUENTES.md`](docs/CONTEXTO_FUENTES.md)
 > - **Fundamento Científico — Trabajo intelectual, Energía e IA:** [`docs/CONTEXTO_FUENTES_TRABAJO.md`](docs/CONTEXTO_FUENTES_TRABAJO.md)
+> - **Fase II (`v2.0.0` — Borrador de Gamificación Ética y Laboratorio):** [`docs/GUIA_DESARROLLO_V2.md`](docs/GUIA_DESARROLLO_V2.md)
 > - **Decisión de Rebranding (`Heurix` / `HX`):** [`docs/DECISION_REBRANDING.md`](docs/DECISION_REBRANDING.md)
-> - **Decisión de arquitectura y migración desde `study-tracker`:** [`docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`](docs/DECISION_ARQUITECTURA_Y_MIGRACION.md)
+> - **Decisión de arquitectura:** [`docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`](docs/DECISION_ARQUITECTURA_Y_MIGRACION.md)
+> - **Archivo histórico (`v1.0.0` / propuestas ya implementadas):** [`docs/archivo/`](docs/archivo/)
 
 ---
 
 ## Principios del Espejo Analítico Visual
 
-1. **Sin coaching intrusivo (*Human-in-the-Loop*):** Las 5 visualizaciones muestran franjas y líneas de referencia científicas (`65%–90%` Ventana Óptima, `60%–75%` esfuerzo productivo, `60%` meta *Brain-First*) para que el usuario descubra sus propios patrones sin regaños textuales.
+1. **Sin coaching intrusivo (*Human-in-the-Loop*):** Las visualizaciones adaptativas de Estudio y Trabajo muestran franjas y líneas de referencia científicas (`65%–90%` Ventana Óptima, `60%–75%` esfuerzo productivo, `60%` meta *Brain-First*, umbrales `4 h / 6 h` de saturación diaria) para que el usuario descubra sus propios patrones sin regaños textuales.
 2. **Candado Anti-Trampa:** Reportar olvido, fricción o uso de IA `Nivel 3` jamás penaliza la **XP de Avatar** (hábito y honestidad), mientras la **XP de Maestría** refleja el aprendizaje consolidado real y aplica un factor *anti-cramming*.
 3. **Captura `< 15 s` sin fricción:** Preparación rápida con micro-chequeo condicional de 30 s (solo en `Escuela` y `Certificación` con $\Delta t \ge 1\text{ día}$), creación de temas en línea, chips táctiles y divulgación progresiva al cerrar el temporizador.
 
@@ -45,10 +41,10 @@ flowchart LR
         end
 
         subgraph DB["Contenedor: db (PostgreSQL 16)"]
-            PG[("studytracker_db<br/>6 tablas + JSONB + CHECK")]
+            PG[("heurix_db<br/>6 tablas + JSONB + CHECK")]
         end
 
-        VOL[("Volumen Docker<br/>studytracker_pgdata")]
+        VOL[("Volumen Docker<br/>heurix_pgdata")]
     end
 
     USER <-->|"HTTP :8080"| UI
@@ -65,7 +61,7 @@ flowchart LR
 
 ### Stack tecnológico
 
-- **Contenedores:** Docker y Docker Compose (healthchecks encadenados `db` → `app` y volumen persistente `studytracker_pgdata`)
+- **Contenedores:** Docker y Docker Compose (healthchecks encadenados `db` → `app` y volumen persistente `heurix_pgdata`)
 - **Base de datos:** PostgreSQL 16 (`16-alpine`, esquema normalizado de 6 tablas gestionado con **Alembic** + `JSONB` + `CHECK constraints` + índices)
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, `psycopg` v3, Pydantic v2, `zoneinfo`/`tzdata` (`APP_TIMEZONE`) y Uvicorn
 - **Frontend:** HTML5, Tailwind CSS precompilado offline (`tailwind.generated.css` + tokens Tokyo Night sin `!important`), JavaScript modular ES (`state.js`, `api.js`, `timer.js`, `charts.js`, `dashboard.js`, `sessions-view.js`, `catalog-view.js`, `modals.js`, `app.js`) y Chart.js 4.4.7 local (`vendor/`) — **cero dependencias de CDNs en runtime**
@@ -128,8 +124,8 @@ docker compose exec app alembic check
 docker compose logs -f app
 
 # Inspeccionar tablas y conteos directamente en PostgreSQL
-docker compose exec db psql -U studytracker -d studytracker_db -c "\dt"
-docker compose exec db psql -U studytracker -d studytracker_db -c "SELECT (SELECT count(*) FROM subjects) AS subjects, (SELECT count(*) FROM topics) AS topics, (SELECT count(*) FROM study_sessions) AS sessions;"
+docker compose exec db psql -U heurix -d heurix_db -c "\dt"
+docker compose exec db psql -U heurix -d heurix_db -c "SELECT (SELECT count(*) FROM subjects) AS subjects, (SELECT count(*) FROM topics) AS topics, (SELECT count(*) FROM study_sessions) AS sessions;"
 
 # Verificar persistencia (destruye contenedores pero conserva el volumen de datos)
 docker compose down && docker compose up -d
@@ -169,12 +165,13 @@ heurix-app/
 ├── requirements-dev.txt         # Herramientas de calidad estática (ruff, mypy)
 ├── scripts/desktop/             # Lanzador bajo demanda Linux (HX en Dock) e instalador
 ├── docs/
+│   ├── TUTORIAL_APP_WEB.md      # Guía práctica de uso completo (Heurix v1.2.0)
 │   ├── BACKLOG.md               # Backlog priorizado e historial de decisiones
 │   ├── CONTEXTO_FUENTES.md      # Evidencia científica (Estudio)
 │   ├── CONTEXTO_FUENTES_TRABAJO.md # Evidencia científica (Trabajo, Energía e IA)
 │   ├── DECISION_REBRANDING.md   # Identidad oficial Heurix (HX)
-│   ├── GUIA_DESARROLLO.md       # Guía paso a paso (Fase I: v1.0.0)
-│   └── GUIA_DESARROLLO_V2.md    # Guía de expansión (Fase II: v2.0.0)
+│   ├── GUIA_DESARROLLO_V2.md    # Borrador de expansión (Fase II: v2.0.0)
+│   └── archivo/                 # Documentos históricos v1.0.0 y propuestas cerradas
 ├── data/
 │   └── seed_example.json        # Conjunto realista de muestra multicontexto
 ├── app/

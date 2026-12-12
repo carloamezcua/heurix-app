@@ -167,7 +167,7 @@ function renderActivityChipsForMode(trackingMode) {
     group.innerHTML = catalog
         .map(
             (item) =>
-                `<button type="button" class="st-chip" data-activity="${item.value}">${escapeHtml(item.label)}</button>`,
+                `<button type="button" class="hx-chip" data-activity="${item.value}">${escapeHtml(item.label)}</button>`,
         )
         .join("");
 }
@@ -179,7 +179,7 @@ function renderAiButtonsForMode(trackingMode) {
     group.innerHTML = items
         .map(
             (item) =>
-                `<button type="button" class="st-chip justify-center" data-ai="${item.level}" title="${escapeHtml(item.title)}">${escapeHtml(item.text)}</button>`,
+                `<button type="button" class="hx-chip justify-center" data-ai="${item.level}" title="${escapeHtml(item.title)}">${escapeHtml(item.text)}</button>`,
         )
         .join("");
 }
@@ -243,7 +243,7 @@ function renderAppliedTopicChips(excludeTopicId) {
             .map((t) => {
                 const selected = selectedSet.has(t.id);
                 const label = `${t.subject_name ? `${t.subject_name} · ` : ""}${t.name}`;
-                return `<button type="button" class="st-chip text-[11px] ${selected ? "is-selected-emerald" : ""}" data-applied-topic="${t.id}">${escapeHtml(label)}</button>`;
+                return `<button type="button" class="hx-chip text-[11px] ${selected ? "is-selected-emerald" : ""}" data-applied-topic="${t.id}">${escapeHtml(label)}</button>`;
             })
             .join("");
     }
@@ -444,7 +444,7 @@ function renderSessionTagsUI() {
         suggestedEl.innerHTML = topTags
             .map(
                 (t) =>
-                    `<button type="button" class="st-chip text-[10px] font-mono-num py-0.5 px-2" data-quick-tag="${escapeHtml(t.slug)}">+ #${escapeHtml(t.slug)}</button>`,
+                    `<button type="button" class="hx-chip text-[10px] font-mono-num py-0.5 px-2" data-quick-tag="${escapeHtml(t.slug)}">+ #${escapeHtml(t.slug)}</button>`,
             )
             .join("");
     }
@@ -841,14 +841,14 @@ export function bindModalEvents({ getTimer, onDataMutated }) {
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
     });
-    document.querySelectorAll(".st-modal-backdrop").forEach((backdrop) => {
+    document.querySelectorAll(".hx-modal-backdrop").forEach((backdrop) => {
         backdrop.addEventListener("click", (e) => {
             if (e.target === backdrop) closeModal(backdrop.id);
         });
     });
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-            document.querySelectorAll(".st-modal-backdrop:not(.hidden)").forEach((m) => closeModal(m.id));
+            document.querySelectorAll(".hx-modal-backdrop:not(.hidden)").forEach((m) => closeModal(m.id));
         }
     });
 

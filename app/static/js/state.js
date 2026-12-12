@@ -156,7 +156,7 @@ export function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     if (!container) return;
     const toast = document.createElement("div");
-    toast.className = `st-toast ${type === "error" ? "is-error" : type === "success" ? "is-success" : ""}`;
+    toast.className = `hx-toast ${type === "error" ? "is-error" : type === "success" ? "is-success" : ""}`;
     toast.textContent = message;
     container.appendChild(toast);
     window.setTimeout(() => {

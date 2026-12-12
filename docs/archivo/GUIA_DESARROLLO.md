@@ -1,8 +1,10 @@
-# Guía de Arquitectura y Desarrollo Paso a Paso — StudyTracker (Fase I: Núcleo v1.0.0)
+# Guía de Arquitectura y Desarrollo Paso a Paso — Fase I (Núcleo v1.0.0)
 
-> **Propósito de este documento:** Manual técnico autocontenido y paso a paso para construir **StudyTracker v1.0.0** (Núcleo Analítico, Motor Dual de Tiempo y Espejo Analítico Visual) alineado 100% con la evidencia pedagógica documentada en [`docs/CONTEXTO_FUENTES.md`](CONTEXTO_FUENTES.md).
+> **Documento histórico (archivado):** Manual original de construcción de la Fase I (`v1.0.0`, antes del rebranding a **Heurix**). El proyecto actual se encuentra en **Heurix `v1.2.0`** con Modo Trabajo, Etiquetas, Alembic, servicios backend, frontend modular 100 % offline y Deuda Cognitiva; consulta [`README.md`](../../README.md) y [`docs/TUTORIAL_APP_WEB.md`](../TUTORIAL_APP_WEB.md).
 >
-> **Relación con la Fase II (`v2.0.0`):** La capa extendida de gamificación visual (Avatar personalizable, Tienda, Cofres *Gacha*/*Shiny*/*Pity*, Logros) y la pestaña completa de Laboratorio Experimental están especificadas en su propia guía paso a paso: [`docs/GUIA_DESARROLLO_V2.md`](GUIA_DESARROLLO_V2.md). **Desde esta `v1.0.0` dejamos el esquema de PostgreSQL y el motor matemático de Doble XP preparados para que la expansión a `v2.0.0` no requiera migraciones destructivas.**
+> **Propósito original:** Manual técnico autocontenido y paso a paso para construir el núcleo `v1.0.0` (Núcleo Analítico, Motor Dual de Tiempo y Espejo Analítico Visual) alineado con [`docs/CONTEXTO_FUENTES.md`](../CONTEXTO_FUENTES.md).
+>
+> **Relación con la Fase II (`v2.0.0`):** El borrador de gamificación visual y laboratorio se encuentra en [`docs/GUIA_DESARROLLO_V2.md`](../GUIA_DESARROLLO_V2.md).
 
 ---
 

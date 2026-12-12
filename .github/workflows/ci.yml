@@ -15,19 +15,19 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: studytracker
+          POSTGRES_USER: heurix
           POSTGRES_PASSWORD: ci_password_local
-          POSTGRES_DB: studytracker_db
+          POSTGRES_DB: heurix_db
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U studytracker -d studytracker_db"
+          --health-cmd "pg_isready -U heurix -d heurix_db"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql+psycopg://studytracker:ci_password_local@127.0.0.1:5432/studytracker_db
+      DATABASE_URL: postgresql+psycopg://heurix:ci_password_local@127.0.0.1:5432/heurix_db
       AUTO_SEED: "false"
 
     steps:

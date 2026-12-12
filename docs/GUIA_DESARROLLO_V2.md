@@ -1,6 +1,8 @@
-# Guía de Expansión Paso a Paso — StudyTracker (Fase II: Gamificación Ética y Laboratorio v2.0.0)
+# Guía de Expansión Paso a Paso — Heurix (Fase II: Gamificación Ética y Laboratorio v2.0.0)
 
-> **Propósito de este documento:** Manual técnico detallado para construir la **Fase II (`v2.0.0`)** de **StudyTracker** sobre la base estable de `v1.0.0` (definida en [`docs/GUIA_DESARROLLO.md`](GUIA_DESARROLLO.md)), sin romper contratos previos ni requerir migraciones destructivas en PostgreSQL.
+> **Propósito de este documento:** Propuesta técnica original para construir la **Fase II (`v2.0.0`)** de **Heurix** sobre la base inicial de `v1.0.0` (archivada en [`docs/archivo/GUIA_DESARROLLO.md`](archivo/GUIA_DESARROLLO.md)), sin romper contratos previos ni requerir migraciones destructivas en PostgreSQL.
+>
+> **Nota de vigencia (`v1.2.0`):** Este diseño se reevaluará antes de implementarse (`HU-010`) para alinearlo con el alcance actual de **Estudio + Trabajo + IA + Deuda Cognitiva** tras acumular uso real en `v1.2.0`.
 >
 > **Prerrequisito obligatorio:** Haber completado y etiquetado **`v1.0.0`** (núcleo relacional de 3 niveles, motor dual `Pomodoro → Flow`, motor de Doble XP en `app/domain.py`, columna `study_sessions.experimental_modules` y las 5 visualizaciones principales).
 
@@ -405,5 +407,5 @@ Todas las funciones aleatorias reciben un objeto `rng: random.Random | None = No
   chore(release): preparar versión estable v2.0.0 con gamificación ética y laboratorio
   ```
   ```bash
-  git tag -a v2.0.0 -m "Lanzamiento StudyTracker v2.0.0: gamificación ética, cofres, avatar y laboratorio"
+  git tag -a v2.0.0 -m "Lanzamiento Heurix v2.0.0: gamificación ética, cofres, avatar y laboratorio"
   ```
