@@ -10,6 +10,16 @@
 
     <link rel="stylesheet" href="/static/css/tailwind.generated.css" />
     <link rel="stylesheet" href="/static/css/styles.css" />
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("heurix_ui_theme_v1");
+                if (saved && saved !== "tokyo_night") {
+                    document.documentElement.dataset.theme = saved;
+                }
+            } catch (e) {}
+        })();
+    </script>
     <script src="/static/vendor/chart.umd.min.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col">

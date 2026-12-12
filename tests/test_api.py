@@ -1474,10 +1474,19 @@ def test_frontend_offline_assets_modular_js_and_clean_css(client: TestClient) ->
     assert styles.status_code == 200
     assert "!important" not in styles.text
     assert ".hx-badge-work" in styles.text
+    for theme_code in (
+        "nord_frost",
+        "gruvbox_amber",
+        "catppuccin_mocha",
+        "paper_daylight",
+        "obsidian_emerald",
+    ):
+        assert f'data-theme="{theme_code}"' in styles.text
 
     # Módulos ES divididos servidos sin 404 y sin querystrings ?v=
     for module_name in (
         "api.js",
+        "theme.js",
         "timer.js",
         "charts.js",
         "state.js",
