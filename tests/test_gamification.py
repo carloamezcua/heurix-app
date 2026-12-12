@@ -5,14 +5,20 @@ from __future__ import annotations
 import ast
 from datetime import date, timedelta
 import inspect
+import json
 from pathlib import Path
 
 import pytest
 
 from app.gamification import (
     ACHIEVEMENT_METRIC_KEYS,
+    AchievementBranch,
     AchievementMetricsSnapshot,
     AchievementRule,
+    CosmeticCategory,
+    CurrencyCode,
+    ItemRarity,
+    UnlockSource,
     build_branch_progress,
     calculate_daily_coin_adjustment,
     calculate_daily_coins_total,
@@ -57,8 +63,9 @@ def test_daily_coins_are_invariant_to_splitting_sessions() -> None:
     single_50 = calculate_daily_coins_total(50)
 
     recorded_two = 0
+    cumulative = 0
     for block in (25, 25):
-        cumulative = 25 if recorded_two == 0 else 50
+        cumulative += block
         recorded_two += calculate_daily_coin_adjustment(cumulative, recorded_two)
     assert recorded_two == single_50
 
@@ -254,3 +261,59 @@ def test_gamification_module_is_pure_and_enforces_anti_cheat_lock() -> None:
         assert params.isdisjoint(forbidden_params), (
             f"{fn.__name__} viola Honestidad Protegida al recibir {params & forbidden_params}"
         )
+
+
+# ---------------------------------------------------------------------------
+# Integridad del catálogo JSON inicial (data/gamification_catalog.json)
+# ---------------------------------------------------------------------------
+
+
+def test_gamification_catalog_json_integrity_and_counts() -> None:
+    catalog_path = PROJECT_ROOT / "data" / "gamification_catalog.json"
+    assert catalog_path.exists(), "Debe existir data/gamification_catalog.json"
+    raw = json.loads(catalog_path.read_text(encoding="utf-8"))
+
+    cosmetics = raw["cosmetic_items"]
+    achievements = raw["achievements"]
+
+    cosmetic_codes = [item["code"] for item in cosmetics]
+    assert len(cosmetic_codes) == len(set(cosmetic_codes)), "Códigos de cosméticos duplicados"
+
+    valid_categories = {c.value for c in CosmeticCategory}
+    valid_rarities = {r.value for r in ItemRarity}
+    valid_sources = {s.value for s in UnlockSource}
+    valid_currencies = {c.value for c in CurrencyCode}
+    valid_branches = {b.value for b in AchievementBranch}
+
+    by_category: dict[str, list[dict[str, object]]] = {}
+    cosmetics_by_code = {item["code"]: item for item in cosmetics}
+    for item in cosmetics:
+        assert item["category"] in valid_categories
+        assert item["rarity"] in valid_rarities
+        assert item["unlock_source"] in valid_sources
+        if item["unlock_source"] == UnlockSource.SHOP.value:
+            assert item["currency_code"] in valid_currencies
+            assert isinstance(item["price"], int) and item["price"] > 0
+        by_category.setdefault(item["category"], []).append(item)
+
+    assert len(by_category["ui_theme"]) == 6
+    assert len(by_category["emoji_badge"]) == 10
+    assert len(by_category["title"]) == 19
+    assert {"tokyo_night", "emblem_brain", "title_aprendiz"}.issubset(cosmetics_by_code)
+
+    achievement_codes = [a["code"] for a in achievements]
+    assert len(achievement_codes) == 12
+    assert len(achievement_codes) == len(set(achievement_codes))
+    assert set(achievement_codes) == set(ACHIEVEMENT_METRIC_KEYS)
+
+    branch_counts = {"study": 0, "work": 0, "rare": 0}
+    for ach in achievements:
+        assert ach["branch"] in valid_branches
+        branch_counts[ach["branch"]] += 1
+        assert ach["target_value"] > 0
+        title_code = ach["reward_title_code"]
+        assert title_code in cosmetics_by_code
+        assert cosmetics_by_code[title_code]["category"] == CosmeticCategory.TITLE.value
+        assert cosmetics_by_code[title_code]["unlock_source"] == UnlockSource.ACHIEVEMENT.value
+
+    assert branch_counts == {"study": 5, "work": 5, "rare": 2}
