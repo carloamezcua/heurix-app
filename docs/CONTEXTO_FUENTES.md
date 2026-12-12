@@ -1,6 +1,6 @@
-# Contexto Científico de Referencia — StudyTracker (v2.1)
+# Contexto Científico de Referencia — Heurix (v2.1)
 
-> **Propósito:** Síntesis estructurada de la evidencia empírica y banco maestro de referencias que fundamentan cada decisión de diseño de **StudyTracker**: protocolo de captura conductual, motor dual de tiempo, indicadores derivados, visualizaciones (*Espejo Analítico Visual*) y gamificación ética de doble progresión.
+> **Propósito:** Síntesis estructurada de la evidencia empírica y banco maestro de referencias que fundamentan cada decisión de diseño de **Heurix**: protocolo de captura conductual, motor dual de tiempo, indicadores derivados, visualizaciones (*Espejo Analítico Visual*) y gamificación ética de doble progresión.
 
 ---
 
@@ -34,7 +34,7 @@
 
 ## 3. Generación Propia, Soporte Físico y Deuda Cognitiva por IA
 
-- **Delegación Cognitiva (*Cognitive Offloading*):** Delegar procesos mentales mejora el rendimiento inmediato a costa de la práctica interna y distorsiona los juicios metacognitivos sobre cuánto se sabe realmente *(Risko & Gilbert, 2016)*. Por ello StudyTracker reemplaza porcentajes manuales estimados por una **escala conductual discreta (`Nivel 0` a `Nivel 3`)**.
+- **Delegación Cognitiva (*Cognitive Offloading*):** Delegar procesos mentales mejora el rendimiento inmediato a costa de la práctica interna y distorsiona los juicios metacognitivos sobre cuánto se sabe realmente *(Risko & Gilbert, 2016)*. Por ello Heurix reemplaza porcentajes manuales estimados por una **escala conductual discreta (`Nivel 0` a `Nivel 3`)**.
 - **Delegación Autónoma vs. Dependiente:** En un estudio longitudinal ($n = 589$), la delegación *dependiente* predijo transferencia de agencia cognitiva ($\beta = 0.35$) y menor motivación intrínseca, mientras que la delegación *autónoma* operó de manera prácticamente independiente ($r = 0.08$) *(Zhu et al., 2026)*.
 - **Impacto empírico de LLMs sin guardrails vs. andamiaje socrático:**
   - *Bastani et al. (2025, PNAS):* En un ensayo con $\approx 1{,}000$ estudiantes, ChatGPT sin restricciones elevó el rendimiento en práctica ($+48\%$) pero redujo el desempeño en examen sin IA ($-17\%$); la versión tutor con pistas socráticas eliminó esa pérdida.
@@ -47,7 +47,7 @@
 
 - **Teoría de la Autodeterminación y Efecto de Sobrejustificación:** Las recompensas extrínsecas *esperadas y controladoras* ligadas a la mera asistencia erosionan la motivación intrínseca, mientras que el feedback informativo y las recompensas variables/inesperadas la protegen *(Deci, Koestner, & Ryan, 1999)*.
 - **Marco Octalysis y Gamificación *White Hat*:** Se priorizan *Core Drive 1* (Significado), *Core Drive 2* (Desarrollo y Logro), *Core Drive 3* (Empoderamiento y Feedback), *Core Drive 4* (Propiedad — Avatar/Temas) y *Core Drive 7* (Imprevisibilidad — Cofres *Gacha*/*Shiny*). Se descartan *Core Drive 8* (Pérdida/Evitación, como rachas diarias punitivas) y *Core Drive 6* (Escasez coercitiva) *(Chou)*.
-- **Principios operativos en StudyTracker:**
+- **Principios operativos en Heurix:**
   - **Honestidad Protegida (Candado Anti-Trampa):** Reportar olvido, bloqueos (`Me atoré`) o delegación total (`Nivel 3`) **nunca** penaliza la XP de Avatar ni los cofres.
   - **Doble Progresión:** `XP de Avatar` (hábito y honestidad, permanente) separada de `XP de Maestría` (aprendizaje activo con anti-*cramming* y $M_{\text{IA}}$).
   - *Private Failure, Public Progress* y *Reward the pull, not the attendance*.

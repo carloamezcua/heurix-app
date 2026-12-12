@@ -1,7 +1,7 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
 **Rama de trabajo:** `dev` (`heurix-app/dev/`)  
-**Última actualización:** 2026-12-11  
+**Última actualización:** 2026-12-12  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
 > **Convención de estados:**  
@@ -13,7 +13,7 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v1.1.0`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario en blanco (Estudio + Trabajo + Etiquetas) |
+| **Uso diario (Estable)** | `main` (`v1.2.0`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva) |
 | **Prueba / Desarrollo** | `dev` | `heurix-app/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
@@ -27,7 +27,7 @@
 
 - **Criterios de aceptación:**
   - `main` permanece intacto y con `git status` limpio.
-  - `dev` vive en `studytracker/dev/` (`git worktree`) sin `container_name` fijos en `docker-compose.yml`.
+  - `dev` vive en `heurix-app/dev/` (`git worktree`) sin `container_name` fijos en `docker-compose.yml`.
   - `main` arranca en blanco (`AUTO_SEED=false`) y `dev` arranca con datos de prueba (`AUTO_SEED=true`).
 
 ---
@@ -64,7 +64,7 @@
 **para** evolucionar bases de datos existentes de forma segura y reversible sin depender únicamente de `Base.metadata.create_all()`.
 
 - **Implementado:** `alembic.ini`, `alembic/env.py`, migración base `0001_initial_schema` y `app/migrations.py` (`run_migrations()` con sellado automático `stamp` para bases v1.0 existentes + `upgrade head` al arrancar). Verificado con `alembic check` sin drift, ciclo `downgrade base → upgrade head` y 47/47 pruebas en verde.
-- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`, `docs/PROPUESTA_MODO_TRABAJO_GENERAL.md`.
+- **Referencia:** `docs/DECISION_ARQUITECTURA_Y_MIGRACION.md`, `docs/archivo/PROPUESTA_MODO_TRABAJO_GENERAL.md`.
 
 ---
 
@@ -75,7 +75,7 @@
 
 - **Implementado:** Migración `0002_work_tracking_mode` (`subjects.tracking_mode`, `study_sessions.work_block_type`, `post_energy_level` y `medium` opcional), catálogo fijo de 7 actividades de trabajo, escala IA `0–3` de verificación humana con Honestidad Protegida (`mastery_xp = 0`, `avatar_xp` con tope ~4 h/día), pista *ready-to-resume* al marcar `Me atoré`, aislamiento de métricas DSR y **Capa 1 del rebranding a Heurix (`HX`)** aplicada en UI, FastAPI y `README.md`. Verificado con `alembic check` y 51/51 pruebas en verde.
 - **Dependencias:** `HU-002` (modelo de indicadores y regla de XP/IA) y `HU-004` (Alembic).
-- **Referencia previa:** `docs/PROPUESTA_MODO_TRABAJO_GENERAL.md` (Opción C), `docs/CONTEXTO_FUENTES_TRABAJO.md` (§4).
+- **Referencia previa:** `docs/archivo/PROPUESTA_MODO_TRABAJO_GENERAL.md` (Opción C), `docs/CONTEXTO_FUENTES_TRABAJO.md` (§4).
 
 ---
 
@@ -98,7 +98,7 @@
 
 ---
 
-## Horizonte `v1.1.1` — Estabilización crítica *(Completado en `dev` · listo para `main`)*
+## Horizonte `v1.1.1` — Estabilización crítica *(Publicado en `main` — `v1.1.1`)*
 
 ### `[x]` HU-013 · Integridad de datos (recálculo DSR/XP), zona horaria local e invariantes
 **Como** usuario diario de Heurix en `stable/`,  
@@ -113,7 +113,7 @@
 
 ---
 
-## Horizonte `v1.2` — Salud estructural, resiliencia offline y deuda cognitiva *(Completado en `dev` — `v1.2.0`)*
+## Horizonte `v1.2` — Salud estructural, resiliencia offline y deuda cognitiva *(Publicado en `main` — `v1.2.0`)*
 
 ### `[x]` HU-009 · Arquitectura de servicios backend, paginación y linting en CI *(adelantada)*
 **Como** desarrollador que está conociendo a fondo una base originalmente vibecodeada,  
@@ -173,17 +173,17 @@
 
 ---
 
-### `[?]` HU-011 · Aplicación de rebranding por capas y preparación de lanzamiento
+### `[x]` HU-011 · Aplicación de rebranding por capas y alineación documental
 **Como** creador del producto,  
-**quiero** aplicar el nuevo nombre/identidad de forma ordenada por capas y evaluar requisitos de producción solo si se abre a terceros,  
-**para** actualizar la marca comercial sin introducir regresiones ni migraciones riesgosas innecesarias.
+**quiero** aplicar el nuevo nombre/identidad de forma ordenada por capas y mantener toda la documentación sincronizada con la versión vigente,  
+**para** eliminar restos del nombre anterior sin introducir regresiones ni migraciones SQL destructivas innecesarias.
 
-- **Deuda que resuelve:** Restos cosméticos/internos de `DT-08` (*Baja*).
-- **Estrategia por capas:**
-  1. **Capa 1 — Marca visible *(completada en `dev` junto con `HU-005`)*:** centralizado `APP_NAME = "Heurix"` en `app/config.py`, actualizados `<title>`/header/siglas (`HX`) en `app/static/index.html`, título de FastAPI en `app/main.py` y `README.md`.
-  2. **Capa 2 — Infraestructura y repositorio *(planeada, con respaldo previo)*:** renombrar repositorio en GitHub, `COMPOSE_PROJECT_NAME`, `POSTGRES_DB`, volumen Docker (`studytracker_pgdata`) y migrar de forma segura la clave `localStorage` (`studytracker_active_timer_v1` → `heurix_active_timer_v1`) si aplica.
-  3. **Capa 3 — Nombres internos de código y BD *(opcional / solo si aporta claridad real)*:** limpiar docstrings/comentarios con `StudyTracker` (`models.py`, `seed.py`, `api.js`, `timer.js`, `styles.css`) y evaluar si conviene generalizar `study_sessions` / `StudySession` (`app/models.py`), `StudyMedium` (`app/domain.py`) y prefijos CSS `st-*` mediante migración controlada con Alembic, o conservarlos como nombres internos históricos.
-- **Producción / terceros *(solo si se comercializa o abre a otros usuarios)*:** autenticación, multiusuario, permisos y estrategia de respaldos.
+- **Deuda que resuelve:** Cierra por completo `DT-08` (*Baja*).
+- **Estrategia aplicada por capas:**
+  1. **Capa 1 — Marca visible *(completada en `v1.1.0`)*:** centralizado `APP_NAME = "Heurix"` en `app/config.py`, actualizados `<title>`/header/siglas (`HX`) en `app/static/index.html`, icono oficial `HX`, título de FastAPI y `README.md`.
+  2. **Capa 2 — Infraestructura y cliente *(completada en `dev`)*:** migrados `docker-compose.yml`, `.env.example`, `app/config.py` y `.github/workflows/ci.yml` a `heurix` / `heurix_db` / `heurix_pgdata`, y actualizada la clave `localStorage` del cronómetro a `heurix_active_timer_v1` (con respaldo `pg_dump` previo para migrar `stable/`).
+  3. **Capa 3 — Código, CSS y documentación viva *(completada en `dev`)*:** renombradas las 19 clases CSS `st-*` → `hx-*` en `app/static/`, limpiados los últimos docstrings/comentarios en `app/models.py` y `app/static/js/timer.js`, actualizado `docs/TUTORIAL_APP_WEB.md` a **Heurix `v1.2.0`**, actualizados `README.md`, `docs/CONTEXTO_FUENTES.md`, `docs/GUIA_DESARROLLO_V2.md` y archivados los documentos `v1.0.0` cerrados en `docs/archivo/`. La tabla interna `study_sessions` / `StudySession` se conserva deliberadamente como nombre técnico interno para evitar migraciones destructivas sin valor funcional.
+- **Producción / terceros *(solo si en el futuro se abre a otros usuarios)*:** autenticación, multiusuario, permisos y estrategia automatizada de respaldos.
 
 ---
 
@@ -200,7 +200,7 @@
 | **DT-05** | **Media-Alta** | Monolito `app.js` (2,406 L), lógica de dominio e insights duplicados en JS, `?v=1.1.0` hardcodeado y carrera en `runSessionPreview`. | No (`HU-009` era solo backend) | **`HU-014`** (`v1.2`) | `[x]` |
 | **DT-06** | **Media** | Dependencia de CDNs en runtime (Tailwind Play, Chart.js, Google Fonts — falla offline) + 26 `!important` en `styles.css` y fuga `bg-sky-50`. | No (bloqueaba uso offline y temas de `HU-010`) | **`HU-014`** (`v1.2`) | `[x]` |
 | **DT-07** | **Media** | Sin `ruff` ni `mypy` en CI y huecos de pruebas de regresión (DSR en borrado/edición, `tracking_mode`, timezone, `seed.py`). | Parcial (solo nota en doc de arquitectura) | **`HU-013`** (regresiones ✓) + **`HU-009`** (`ruff`/`mypy`/seed ✓) | `[x]` |
-| **DT-08** | **Baja** | `README.md` desfasado respecto a `v1.1.0` y restos menores de `StudyTracker` (docstrings, `localStorage`, Docker). | Parcial (`HU-011` Capas 2 y 3) | **`HU-013`** (`README.md` ✓) + **`HU-011`** (Capas 2 y 3) | `[~]` |
+| **DT-08** | **Baja** | `README.md` desfasado respecto a `v1.1.0` y restos menores del nombre anterior (docs, docstrings, CSS `st-*`, `localStorage`, Docker). | Parcial (`HU-011` Capas 2 y 3) | **`HU-013`** (`README.md` ✓) + **`HU-011`** (Capas 2 y 3 ✓) | `[x]` |
 
 ---
 
@@ -223,3 +223,4 @@
 | 2026-12-10 | Aprobar **Heurix (`HX`)** como nombre oficial y terminología adaptativa de UI (`docs/DECISION_REBRANDING.md`). | Abarca estudio + trabajo intelectual con fricción cero bilingüe y proyección comercial limpia; se aplica por capas en `HU-011`. |
 | 2026-12-11 | Integrar la auditoría de deuda técnica (`DT-01`–`DT-08`) por severidad: crear `HU-013` (`v1.1.1`), adelantar `HU-009` antes de `HU-007` y crear `HU-014` antes de `HU-008`. | Corregir de inmediato bugs de datos/zona horaria que afectan `stable/`, evitar duplicar por tercera vez la lógica de sesiones en `HU-007` y habilitar soporte offline + frontend modular antes de añadir nuevas vistas. |
 | 2026-12-11 | Posponer `HU-007` (importador CSV legado) y cerrar `v1.2.0` con `HU-008` enfocada en deuda cognitiva e intención de IA en modo Estudio. | No existe CSV histórico por migrar desde `study-tracker`; se priorizó entregar valor inmediato en Estudio sin penalizar XP (*Honestidad Protegida*) ni aumentar la fricción de captura (< 15 s). |
+| 2026-12-12 | Completar `HU-011` (Capas 2 y 3 seguras) y alinear toda la documentación a Heurix `v1.2.0`, archivando documentos `v1.0.0` en `docs/archivo/`. | Eliminar restos visibles, de infraestructura (`heurix_db`/`heurix_pgdata`), `localStorage` y CSS (`hx-*`) y contradicciones documentales, conservando la tabla SQL `study_sessions` para evitar migraciones destructivas innecesarias. |
