@@ -164,12 +164,13 @@
 
 ---
 
-### `[?]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA
+### `[~]` HU-010 · Gamificación ética v2 alineada con Estudio + Trabajo + IA
 **Como** usuario,  
-**quiero** reevaluar la propuesta de gamificación de `docs/GUIA_DESARROLLO_V2.md` (cofres, logros, cosméticos),  
-**para** asegurar que incentive hábitos sostenibles tanto en estudio como en trabajo sin castigar el uso inteligente de agentes de IA ni fomentar sobretrabajo.
+**quiero** una capa de gamificación ética y economía RPG determinista (`v2.0` MVP: 2 divisas visibles sobre billetera SQL extensible a $N$ divisas, temas UI por tokens CSS, títulos, emblemas emoji, logros duales Estudio + Trabajo y *Modo Sobrio*),  
+**para** incentivar hábitos sostenibles tanto en estudio como en trabajo sin castigar el uso inteligente de agentes de IA ni fomentar sobretrabajo.
 
-- **Nota estructural:** Se apoya directamente en `HU-009` (servicios backend limpios para enganchar cofres/logros) y `HU-014` (tokens CSS sin `!important` para soportar temas visuales dinámicos).
+- **Nota estructural:** Se apoya en `HU-009` (servicios backend limpios) y `HU-014` (tokens CSS sin `!important`). El Laboratorio Experimental se separa en una HU independiente futura; *Rested XP* se evaluará en `v2.0.1`; `study_essence`/`work_essence`, cofres/gacha ético, avatares y *Solo Live-Ops* quedan preparados desde el esquema SQL para `v2.1+`.
+- **Referencia:** `docs/CONTEXTO_FUENTES_GAMIFICACION.md`.
 
 ---
 
@@ -208,7 +209,9 @@
 
 > Anota aquí cualquier molestia, bug, pregunta o idea rápida que surja al usar la app o leer el código. No hace falta ordenarla al momento; en cada revisión la promovemos a una HU o la descartamos.
 
-- *(Aún sin elementos nuevos — listo para capturar ideas conforme uses la app en vacaciones).*
+- **Curación narrativa de logros, títulos y emblemas (`HU-010`, post-MVP):** Renombrar los logros, títulos equipables y emblemas de `data/gamification_catalog.json` para que reflejen personajes e hitos destacables de la ciencia, el aprendizaje y el pensamiento en general (no cerrados a un solo campo). En `v2.0` MVP todos los ítems usarán un `code` técnico estable y se sincronizarán desde el JSON, de modo que el renombrado futuro será 100 % *data-driven* sin migraciones SQL ni pérdida de progreso.
+- **Divisas de Esencia (`study_essence` / `work_essence`, `v2.1+`):** Extender la billetera SQL extensible cuando el catálogo de recompensas/coleccionables crezca lo suficiente para sostener sumideros propios por rama.
+- **Rested XP (`v2.0.1`):** Evaluar tras 2–4 semanas de uso real de `v2.0` si un bono positivo ligero tras descanso mejora la experiencia sin complicar el recálculo inter-día.
 
 ---
 
@@ -224,3 +227,4 @@
 | 2026-12-11 | Integrar la auditoría de deuda técnica (`DT-01`–`DT-08`) por severidad: crear `HU-013` (`v1.1.1`), adelantar `HU-009` antes de `HU-007` y crear `HU-014` antes de `HU-008`. | Corregir de inmediato bugs de datos/zona horaria que afectan `stable/`, evitar duplicar por tercera vez la lógica de sesiones en `HU-007` y habilitar soporte offline + frontend modular antes de añadir nuevas vistas. |
 | 2026-12-11 | Posponer `HU-007` (importador CSV legado) y cerrar `v1.2.0` con `HU-008` enfocada en deuda cognitiva e intención de IA en modo Estudio. | No existe CSV histórico por migrar desde `study-tracker`; se priorizó entregar valor inmediato en Estudio sin penalizar XP (*Honestidad Protegida*) ni aumentar la fricción de captura (< 15 s). |
 | 2026-12-12 | Completar `HU-011` (Capas 2 y 3 seguras) y alinear toda la documentación a Heurix `v1.2.0`, archivando documentos `v1.0.0` en `docs/archivo/`. | Eliminar restos visibles, de infraestructura (`heurix_db`/`heurix_pgdata`), `localStorage` y CSS (`hx-*`) y contradicciones documentales, conservando la tabla SQL `study_sessions` para evitar migraciones destructivas innecesarias. |
+| 2026-12-12 | Cerrar diseño del MVP `HU-010` (`v2.0`) en 4 Fases/PRs: 2 divisas visibles (`🪙`/`💎`) sobre BD extensible, pestaña `Perfil` + info en header + *Modo Sobrio*, 6 temas CSS, 12 logros duales, curva continua anti-*farming* (4 h suave) y recálculo híbrido con backfill de `v1.2.0`. | Entregar valor determinista y 100 % ético cuanto antes sin frenarse por arte custom ni curación final de nombres, manteniendo el esquema listo para `v2.1+`. |
