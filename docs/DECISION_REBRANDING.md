@@ -1,6 +1,6 @@
 # Decisión de Rebranding e Identidad: de StudyTracker a Heurix
 
-**Estado:** Decisión aprobada (pendiente de aplicación técnica por capas)  
+**Estado:** Implementada (Capas 1, 2 y 3 completadas en `HU-011`, publicadas en `main`)  
 **Fecha:** 2026-12-10  
 **Historias asociadas:** `HU-003` (definición en papel) y `HU-011` (aplicación por capas)  
 **Nombre anterior:** StudyTracker (`studytracker-app`)  

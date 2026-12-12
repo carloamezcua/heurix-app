@@ -2,7 +2,7 @@
 
 Espejo analítico contenerizado para el **aprendizaje profundo y el trabajo intelectual**: motor dual de tiempo (`Pomodoro → Flow` y `Cronómetro Libre`), captura conductual rápida ($< 15\text{ s}$), seguimiento adaptable por espacio (`Estudio: Materia → Tema` con modelo DSR de memoria y deuda cognitiva, y `Trabajo: Proyecto → Tarea / Hito` con foco profundo/fragmentado y drenaje de energía $\Delta E$), índice de agencia e IA (`Nivel 0–3`), motor de XP ético con **Honestidad Protegida** y visualizaciones basadas en Munzner.
 
-> **Versión actual (`dev`):** **`v2.0.0`** — **Gamificación Ética y Economía RPG (`HU-010` MVP)**: progresión RPG dual (Estudio + Trabajo), economía continua anti-*farming* (`🪙`/`💎` sobre billetera SQL extensible), **6 temas visuales dinámicos** (5 oscuros + *Papel Editorial* claro), emblemas, títulos, 12 logros duales, ritmo sostenible 14d/28d y *Modo Sobrio*; sobre la base `v1.2.0` (Modo Trabajo `HU-005`, Etiquetas `HU-006`, Alembic `HU-004`, Lanzador Linux `HU-012`, Estabilización DSR/TZ `HU-013`, Servicios + CI `HU-009`, Frontend offline `HU-014`, Deuda Cognitiva `HU-008` y Rebranding `HU-011`).
+> **Versión actual (`main` / `stable`):** **`v2.0.0`** — **Gamificación Ética y Economía RPG (`HU-010` MVP)**: progresión RPG dual (Estudio + Trabajo), economía continua anti-*farming* (`🪙`/`💎` sobre billetera SQL extensible), **6 temas visuales dinámicos** (5 oscuros + *Papel Editorial* claro), emblemas, títulos, 12 logros duales, ritmo sostenible 14d/28d y *Modo Sobrio*; sobre la base `v1.2.0` (Modo Trabajo `HU-005`, Etiquetas `HU-006`, Alembic `HU-004`, Lanzador Linux `HU-012`, Estabilización DSR/TZ `HU-013`, Servicios + CI `HU-009`, Frontend offline `HU-014`, Deuda Cognitiva `HU-008` y Rebranding `HU-011`).
 >
 > **Documentación del proyecto:**
 > - **Tutorial completo de uso:** [`docs/TUTORIAL_APP_WEB.md`](docs/TUTORIAL_APP_WEB.md)
@@ -33,16 +33,16 @@ flowchart LR
 
     subgraph DOCKER["Docker Compose (Red Interna)"]
         subgraph APP["Contenedor: app (Python 3.12 + FastAPI)"]
-            UI["Frontend Modular Tokyo Night<br/>(HTML / Tailwind / ES Modules / Chart.js)"]
-            API["API REST<br/>(subjects, topics, sessions, tags, analytics)"]
-            SRV["Servicios y Reloj Local<br/>(recalculation, time_utils)"]
+            UI["Frontend Modular Offline · 6 Temas<br/>(HTML / Tailwind / ES Modules / Chart.js)"]
+            API["API REST<br/>(subjects, topics, sessions, tags, analytics, gamification)"]
+            SRV["Servicios y Reloj Local<br/>(recalculation, gamification_service, time_utils)"]
             SCH["Contratos Pydantic v2<br/>(app/schemas.py)"]
-            DOM["Dominio Puro<br/>(app/domain.py)"]
+            DOM["Dominio Puro<br/>(app/domain.py + app/gamification.py)"]
             ORM["Persistencia ORM + Alembic<br/>(SQLAlchemy 2.0)"]
         end
 
         subgraph DB["Contenedor: db (PostgreSQL 16)"]
-            PG[("heurix_db<br/>6 tablas + JSONB + CHECK")]
+            PG[("heurix_db<br/>13 tablas + JSONB + CHECK")]
         end
 
         VOL[("Volumen Docker<br/>heurix_pgdata")]
@@ -113,7 +113,7 @@ Al primer arranque con `AUTO_SEED=true`, la aplicación crea las tablas y carga 
 ## Comandos útiles de operación y pruebas
 
 ```bash
-# Ejecutar toda la suite de pruebas (65 pruebas: dominio/arquitectura + integración PostgreSQL)
+# Ejecutar toda la suite de pruebas (76 pruebas: dominio, gamificación e integración PostgreSQL)
 docker compose exec app pytest -v
 
 # Recompilar Tailwind CSS offline tras modificar clases HTML/JS
@@ -161,29 +161,32 @@ heurix-app/
 ├── Dockerfile                   # Imagen Python 3.12-slim optimizada por capas
 ├── docker-compose.yml           # Orquestación app + db + volumen + healthchecks
 ├── alembic.ini                  # Configuración de migraciones Alembic
-├── alembic/versions/            # Migraciones versionadas (0001..0004)
+├── alembic/versions/            # Migraciones versionadas (0001..0005)
 ├── pyproject.toml               # Configuración de Ruff (lint/isort) y Mypy
 ├── requirements.txt             # Dependencias Python de runtime con versiones fijadas
 ├── requirements-dev.txt         # Herramientas de calidad estática (ruff, mypy)
 ├── scripts/desktop/             # Lanzador bajo demanda Linux (HX en Dock) e instalador
 ├── docs/
-│   ├── TUTORIAL_APP_WEB.md      # Guía práctica de uso completo (Heurix v1.2.0)
+│   ├── TUTORIAL_APP_WEB.md      # Guía práctica de uso completo (Heurix v2.0.0)
 │   ├── BACKLOG.md               # Backlog priorizado e historial de decisiones
 │   ├── CONTEXTO_FUENTES.md      # Evidencia científica (Estudio)
 │   ├── CONTEXTO_FUENTES_TRABAJO.md # Evidencia científica (Trabajo, Energía e IA)
+│   ├── CONTEXTO_FUENTES_GAMIFICACION.md # Evidencia y diseño (Gamificación Ética v2.0.0)
 │   ├── DECISION_REBRANDING.md   # Identidad oficial Heurix (HX)
-│   ├── GUIA_DESARROLLO_V2.md    # Borrador de expansión (Fase II: v2.0.0)
+│   ├── GUIA_DESARROLLO_V2.md    # Borrador histórico inicial de Fase II (referencia)
 │   └── archivo/                 # Documentos históricos v1.0.0 y propuestas cerradas
 ├── data/
-│   └── seed_example.json        # Conjunto realista de muestra multicontexto
+│   ├── seed_example.json        # Conjunto realista de muestra multicontexto
+│   └── gamification_catalog.json # Catálogo data-driven (6 temas, 10 emblemas, 19 títulos, 12 logros)
 ├── app/
 │   ├── config.py                # APP_NAME, APP_VERSION y pydantic-settings (APP_TIMEZONE)
 │   ├── database.py              # Engine SQLAlchemy, SessionLocal, Base y get_db()
 │   ├── migrations.py            # Arranque seguro de Alembic con stamp para bases v1.0
 │   ├── time_utils.py            # Reloj local y conversión determinista a TIMESTAMPTZ
-│   ├── domain.py                # Reglas puras (DSR, Trabajo, Tags, Doble XP)
-│   ├── models.py                # ORM: Subject, Topic, StudySession, SessionAppliedTopic, Tag, SessionTag
-│   ├── schemas.py               # Contratos Pydantic v2 (entrada, salida y analítica)
+│   ├── domain.py                # Reglas puras (DSR, Trabajo, Tags, Deuda Cognitiva, Doble XP)
+│   ├── gamification.py          # Motor puro de economía ética, niveles duales y 12 logros
+│   ├── models.py                # ORM: 13 tablas (núcleo Estudio/Trabajo + gamificación 0005)
+│   ├── schemas.py               # Contratos Pydantic v2 (entrada, salida, analítica y perfil RPG)
 │   ├── seed.py                  # Cargador inicial idempotente vía app/domain.py
 │   ├── main.py                  # FastAPI, lifespan, /api/health, favicon, routers y estáticos
 │   ├── services/
@@ -191,25 +194,29 @@ heurix-app/
 │   │   ├── recalculation.py     # Recálculo cronológico determinista de DSR, XP y días
 │   │   ├── topic_service.py     # Lógica de temas, DSR en vivo, ciclos sin N+1 y fusión ACID
 │   │   ├── session_service.py   # CRUD, filtros, paginación, preview y exportación CSV
-│   │   └── analytics_service.py # Motor analítico modular para /api/analytics/summary
+│   │   ├── analytics_service.py # Motor analítico modular para /api/analytics/summary
+│   │   └── gamification_service.py # Bootstrap, backfill v1.2, billetera ACID, tienda y logros
 │   ├── routers/
 │   │   ├── subjects.py          # /api/subjects
 │   │   ├── topics.py            # /api/topics (+ recall-status y merge)
 │   │   ├── sessions.py          # /api/sessions (+ preview y export/csv)
 │   │   ├── tags.py              # /api/tags
-│   │   └── analytics.py         # /api/analytics/summary
+│   │   ├── analytics.py         # /api/analytics/summary
+│   │   └── gamification.py      # /api/profile, /api/achievements, /api/shop, /api/inventory, /api/wallet/ledger
 │   └── static/
-│       ├── index.html           # Interfaz modular offline (sin CDNs externos)
+│       ├── index.html           # Interfaz modular offline (4 pestañas, sin CDNs externos)
 │       ├── img/                 # Icono oficial HX y favicon
 │       ├── vendor/              # Chart.js 4.4.7 empaquetado localmente
 │       ├── css/
 │       │   ├── tailwind.generated.css # Utilidades Tailwind compiladas offline
-│       │   └── styles.css       # Tema Tokyo Night por tokens CSS (sin !important)
+│       │   └── styles.css       # 6 temas dinámicos por tokens CSS (sin !important)
 │       └── js/
 │           ├── state.js         # Estado global, catálogos y utilidades DOM
 │           ├── api.js           # Cliente HTTP centralizado (con AbortController)
+│           ├── theme.js         # Gestor de temas con vista previa reversible y anti-FOUC
+│           ├── gamification.js  # Pestaña Perfil RPG, logros, tienda/inventario y Modo Sobrio
 │           ├── timer.js         # Motor dual Pomodoro -> Flow y Cronómetro Libre
-│           ├── charts.js        # Visualizaciones Munzner (Estudio + Trabajo) con Chart.js
+│           ├── charts.js        # Visualizaciones Munzner (Estudio + Trabajo) con tokens dinámicos
 │           ├── dashboard.js     # Filtros globales, KPIs, Dashboard e insights del backend
 │           ├── sessions-view.js # Tabla filtrable de sesiones
 │           ├── catalog-view.js  # Catálogo de Materias/Proyectos y Temas/Hitos
@@ -217,6 +224,7 @@ heurix-app/
 │           └── app.js           # Orquestador ligero de inicialización y eventos
 └── tests/
     ├── test_domain.py           # 46 pruebas unitarias del dominio puro y límites de capas
+    ├── test_gamification.py     # 11 pruebas del motor ético de gamificación y guarda AST
     └── test_api.py              # 19 pruebas de integración aisladas en PostgreSQL
 ```
 

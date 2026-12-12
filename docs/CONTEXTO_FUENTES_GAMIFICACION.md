@@ -1,8 +1,8 @@
 # Contexto de Investigación — Gamificación Ética y Economía RPG (`HU-010`)
 
-**Estado:** Implementado (`HU-010` — `v2.0.0` MVP en `dev`, 5 decisiones de Sección 6 cerradas)  
+**Estado:** Implementado y publicado (`HU-010` — `v2.0.0` MVP en `main`, 5 decisiones de Sección 6 cerradas)  
 **Fecha:** 2026-12-12  
-**Producto:** **Heurix (`HX`)** (`v2.0.0` en `dev` / `v1.2.0` en `main`)  
+**Producto:** **Heurix (`HX`)** (`v2.0.0` en `main` / `stable/`)  
 **Complementa a:** [`docs/CONTEXTO_FUENTES.md`](CONTEXTO_FUENTES.md) *(Estudio)* y [`docs/CONTEXTO_FUENTES_TRABAJO.md`](CONTEXTO_FUENTES_TRABAJO.md) *(Trabajo intelectual, Energía e IA)*  
 **Audita y actualiza:** [`docs/GUIA_DESARROLLO_V2.md`](GUIA_DESARROLLO_V2.md) *(borrador original `v1.0`)*
 

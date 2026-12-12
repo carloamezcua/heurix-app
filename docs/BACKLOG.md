@@ -13,7 +13,7 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v1.2.0`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva) |
+| **Uso diario (Estable)** | `main` (`v2.0.0`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética MVP) |
 | **Prueba / Desarrollo** | `dev` | `heurix-app/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
@@ -152,7 +152,7 @@
 
 ---
 
-## Horizonte `v2.0` / Futuro — Evaluar después
+## Horizonte `v2.0` — Gamificación Ética MVP y Rebranding completo *(Publicado en `main` — `v2.0.0`)*
 
 ### `[?]` HU-007 · Importación CSV compatible desde `study-tracker` *(Pospuesta — sin CSV histórico por migrar)*
 **Como** usuario con historial en el prototipo anterior (`study-tracker`),  
