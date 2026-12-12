@@ -52,13 +52,17 @@ function getThemeTokens() {
     const styles = window.getComputedStyle(document.documentElement);
     return {
         ...TOKYO_FALLBACK,
+        grid: readCssToken(styles, "--grid-line", TOKYO_FALLBACK.grid),
         tick: readCssToken(styles, "--text-muted", TOKYO_FALLBACK.tick),
         label: readCssToken(styles, "--text-secondary", TOKYO_FALLBACK.label),
-        tooltipText: readCssToken(styles, "--text-primary", TOKYO_FALLBACK.tooltipText),
+        tooltipBg: readCssToken(styles, "--tooltip-bg", TOKYO_FALLBACK.tooltipBg),
+        tooltipText: readCssToken(styles, "--tooltip-text", TOKYO_FALLBACK.tooltipText),
         refLine: readCssToken(styles, "--text-primary", TOKYO_FALLBACK.refLine),
         hollowFill: readCssToken(styles, "--bg-surface", TOKYO_FALLBACK.hollowFill),
         hollowStroke: readCssToken(styles, "--text-secondary", TOKYO_FALLBACK.hollowStroke),
+        heatmapRgb: readCssToken(styles, "--heatmap-rgb", TOKYO_FALLBACK.heatmapRgb),
         accent: readCssToken(styles, "--accent", TOKYO_FALLBACK.accent),
+        teal: readCssToken(styles, "--teal", TOKYO_FALLBACK.teal),
         emerald: readCssToken(styles, "--emerald", TOKYO_FALLBACK.emerald),
         amber: readCssToken(styles, "--amber", TOKYO_FALLBACK.amber),
         rose: readCssToken(styles, "--rose", TOKYO_FALLBACK.rose),
