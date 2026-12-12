@@ -138,15 +138,14 @@
 
 ---
 
-### `[ ]` HU-014 · Modularización del frontend, modo offline real y limpieza de CSS
+### `[x]` HU-014 · Modularización del frontend, modo offline real y limpieza de CSS
 **Como** usuario diario de Heurix como app local de escritorio (`HU-012`),  
 **quiero** dividir el monolito `app.js` (2,406 líneas), eliminar la dependencia de CDNs en runtime y limpiar los parches CSS `!important`,  
-**para** poder usar Heurix sin conexión a internet, evitar inconsistencias visuales y preparar una base mantenible antes de añadir nuevas vistas (`HU-008` y `HU-010`).
+**para** poder usar Heurix sin conexión a internet, evitar inconsistencias visuales y preparar una base mantenible antes de añadir nuevas vistas (`HU-007`, `HU-008` y `HU-010`).
 
-- **Deuda que resuelve:** `DT-05` (*Media-Alta*) y `DT-06` (*Media*).
-- **Criterios de aceptación:**
-  - **Modularización JS (`DT-05`):** dividir `app/static/js/app.js` en módulos ES acotados (estado/filtros, dashboard/insights, tabla de sesiones, catálogo, modales), mover cálculos de insights al backend (sin duplicar reglas de `app/domain.py` en JS), añadir cancelación/secuencia en `runSessionPreview`, eliminar `?v=1.1.0` hardcodeados redundantes con `Cache-Control: no-cache` y limpiar ramas muertas de tema claro en `charts.js`.
-  - **Resiliencia offline y CSS limpio (`DT-06`):** servir Chart.js y estilos localmente sin depender en runtime de `cdn.tailwindcss.com`, `cdn.jsdelivr.net` ni Google Fonts; reemplazar los 26 overrides `!important` de `styles.css` por tokens/clases nativas de Tokyo Night (corrigiendo fugas como `bg-sky-50` en la insignia `Trabajo`).
+- **Implementado:**
+  - **Modularización JS e insights en backend (`DT-05`):** dividido `app/static/js/app.js` (2,406 L → 340 L) en módulos ES cohesivos (`state.js`, `dashboard.js`, `sessions-view.js`, `catalog-view.js`, `modals.js`, `app.js`); cálculos de insights movidos al backend (`AnalyticsInsightsSchema` + `_build_insights` en `analytics_service.py`); eliminada `suggestClientWorkBlockType` (ahora sincroniza `work_block_type` desde `POST /api/sessions/preview`); añadido `AbortController` + secuencia en `runSessionPreview`; eliminados `?v=1.1.0` hardcodeados y ramas muertas de tema claro en `charts.js` (ahora lee tokens CSS `:root`).
+  - **Soporte offline real y CSS sin `!important` (`DT-06`):** vendored `Chart.js 4.4.7` en `app/static/vendor/chart.umd.min.js`, compilado `app/static/css/tailwind.generated.css` (20 KB) mediante `scripts/build-css.sh` + `tailwind.config.js`, eliminadas todas las dependencias de CDNs en `index.html` (`cdn.tailwindcss.com`, `cdn.jsdelivr.net`, Google Fonts), removidos los 26 `!important` de `styles.css` y corregida la insignia `Trabajo` con `.hx-badge-work`. Verificado con pruebas de integración y sintaxis JS (`63/63` pruebas, `ruff` y `mypy` en verde).
 
 ---
 
@@ -195,8 +194,8 @@
 | **DT-02** | **Alta** | Desfase de zona horaria (`UTC` vs. hora local en semana ISO y $\Delta t$ tras 18:00 en `UTC-6`). | No (bug activo en `stable/`) | **`HU-013`** (`v1.1.1`) | `[x]` |
 | **DT-03** | **Media-Alta** | `PUT /api/subjects` permite cambiar `tracking_mode` con sesiones y devuelve `applied_sessions_count=0`; filtros `study`/`#tag` inconsistentes en `analytics.py`. | No | **`HU-013`** (`v1.1.1`) | `[x]` |
 | **DT-04** | **Alta** | Routers grandes (`sessions.py` ~1,078 L, `analytics.py` ~648 L, `topics.py` ~451 L), duplicación en `seed.py`, acoplamiento cruzado, N+1 y falta de paginación. | Parcial (`HU-009` solo cubría routers) | **`HU-009`** *(adelantada a inicio de `v1.2`)* | `[x]` |
-| **DT-05** | **Media-Alta** | Monolito `app.js` (2,406 L), lógica de dominio e insights duplicados en JS, `?v=1.1.0` hardcodeado y carrera en `runSessionPreview`. | No (`HU-009` era solo backend) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
-| **DT-06** | **Media** | Dependencia de CDNs en runtime (Tailwind Play, Chart.js, Google Fonts — falla offline) + 26 `!important` en `styles.css` y fuga `bg-sky-50`. | No (bloqueaba uso offline y temas de `HU-010`) | **`HU-014`** (`v1.2`, antes de `HU-008`) | `[ ]` |
+| **DT-05** | **Media-Alta** | Monolito `app.js` (2,406 L), lógica de dominio e insights duplicados en JS, `?v=1.1.0` hardcodeado y carrera en `runSessionPreview`. | No (`HU-009` era solo backend) | **`HU-014`** (`v1.2`) | `[x]` |
+| **DT-06** | **Media** | Dependencia de CDNs en runtime (Tailwind Play, Chart.js, Google Fonts — falla offline) + 26 `!important` en `styles.css` y fuga `bg-sky-50`. | No (bloqueaba uso offline y temas de `HU-010`) | **`HU-014`** (`v1.2`) | `[x]` |
 | **DT-07** | **Media** | Sin `ruff` ni `mypy` en CI y huecos de pruebas de regresión (DSR en borrado/edición, `tracking_mode`, timezone, `seed.py`). | Parcial (solo nota en doc de arquitectura) | **`HU-013`** (regresiones ✓) + **`HU-009`** (`ruff`/`mypy`/seed ✓) | `[x]` |
 | **DT-08** | **Baja** | `README.md` desfasado respecto a `v1.1.0` y restos menores de `StudyTracker` (docstrings, `localStorage`, Docker). | Parcial (`HU-011` Capas 2 y 3) | **`HU-013`** (`README.md` ✓) + **`HU-011`** (Capas 2 y 3) | `[~]` |
 

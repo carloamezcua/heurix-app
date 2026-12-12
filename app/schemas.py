@@ -569,6 +569,51 @@ class WorkActivitySummarySchema(BaseModel):
     avg_energy_delta: float | None = None
 
 
+class FluencyGapHighlightSchema(BaseModel):
+    biggest_gap_activity: ActivityType | None = None
+    biggest_gap_fluency_pct: float | None = None
+    biggest_gap_retention_pct: float | None = None
+    best_retention_activity: ActivityType
+    best_retention_pct: float
+
+
+class AiLatestWeekInsightSchema(BaseModel):
+    label: str
+    brain_first_pct: float
+    global_brain_first_pct: float | None = None
+
+
+class LayersLatestWeekInsightSchema(BaseModel):
+    iso_week: str
+    consolidated_pct: int
+    consolidated_hours: float
+    total_hours: float
+
+
+class WorkFragmentationInsightSchema(BaseModel):
+    zero_int_fluida_pct: float | None = None
+    high_int_heavy_or_stuck_pct: float | None = None
+    total_n: int
+    is_initial_sample: bool
+
+
+class WorkSaturationInsightSchema(BaseModel):
+    under_or_eq_4h_avg_delta: float | None = None
+    under_or_eq_4h_days: int = 0
+    over_4h_avg_delta: float | None = None
+    over_4h_days: int = 0
+
+
+class AnalyticsInsightsSchema(BaseModel):
+    optimal_review_candidates: list[OptimalReviewTopicSchema] = Field(default_factory=list)
+    fluency_gap_highlight: FluencyGapHighlightSchema | None = None
+    circadian_peak: HeatmapCellSchema | None = None
+    ai_latest_week: AiLatestWeekInsightSchema | None = None
+    layers_latest_week: LayersLatestWeekInsightSchema | None = None
+    work_fragmentation_summary: WorkFragmentationInsightSchema | None = None
+    work_saturation_summary: WorkSaturationInsightSchema | None = None
+
+
 class AnalyticsSummaryResponse(BaseModel):
     kpis: AnalyticsKpisSchema
     heatmap_time_energy: list[HeatmapCellSchema]
@@ -581,3 +626,4 @@ class AnalyticsSummaryResponse(BaseModel):
     work_fragmentation_impact: list[WorkFragmentationBucketSchema] = Field(default_factory=list)
     work_daily_saturation: list[WorkDailySaturationPointSchema] = Field(default_factory=list)
     work_activity_breakdown: list[WorkActivitySummarySchema] = Field(default_factory=list)
+    insights: AnalyticsInsightsSchema = Field(default_factory=AnalyticsInsightsSchema)

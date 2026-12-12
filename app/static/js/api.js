@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP centralizado para StudyTracker API.
+ * Cliente HTTP centralizado para Heurix API.
  * Ningún otro módulo JS construye rutas /api/* directamente.
  */
 
@@ -125,10 +125,11 @@ export const api = {
     getSession(sessionId) {
         return request(`/api/sessions/${sessionId}`);
     },
-    previewSession(payload) {
+    previewSession(payload, { signal } = {}) {
         return request("/api/sessions/preview", {
             method: "POST",
             body: JSON.stringify(payload),
+            signal,
         });
     },
     createSession(payload) {

@@ -30,11 +30,15 @@ from app.domain import (
 from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 from app.schemas import (
     AiAgencyBreakdownSchema,
+    AiLatestWeekInsightSchema,
+    AnalyticsInsightsSchema,
     AnalyticsKpisSchema,
     AnalyticsSummaryResponse,
     AvatarProgressSchema,
+    FluencyGapHighlightSchema,
     FluencyVsRetentionItemSchema,
     HeatmapCellSchema,
+    LayersLatestWeekInsightSchema,
     OptimalReviewTopicSchema,
     SequenceAndMediumSummarySchema,
     StrategyRetentionMetricSchema,
@@ -43,6 +47,8 @@ from app.schemas import (
     WorkActivitySummarySchema,
     WorkDailySaturationPointSchema,
     WorkFragmentationBucketSchema,
+    WorkFragmentationInsightSchema,
+    WorkSaturationInsightSchema,
 )
 from app.services.topic_service import compute_topic_live_metrics
 from app.time_utils import now_local
@@ -671,6 +677,146 @@ def _build_work_activity_breakdown(
     return items
 
 
+def _build_insights(
+    *,
+    kpis: AnalyticsKpisSchema,
+    heatmap: list[HeatmapCellSchema],
+    optimal_review_map: list[OptimalReviewTopicSchema],
+    fluency_vs_retention: list[FluencyVsRetentionItemSchema],
+    ai_weekly: list[AiAgencyBreakdownSchema],
+    progress_weekly: list[WeeklyProgressLayerSchema],
+    work_fragmentation: list[WorkFragmentationBucketSchema],
+    work_saturation: list[WorkDailySaturationPointSchema],
+) -> AnalyticsInsightsSchema:
+    """Calcula resúmenes ipsativos en backend para evitar lógica analítica duplicada en JS."""
+    optimal_candidates = [
+        t
+        for t in optimal_review_map
+        if t.in_optimal_window or (t.retrievability_pct is not None and t.retrievability_pct < 65.0)
+    ][:3]
+
+    with_revisits = [
+        item
+        for item in fluency_vs_retention
+        if item.delayed_retention_rate_pct is not None and item.fluency_rate_pct is not None
+    ]
+    fluency_highlight: FluencyGapHighlightSchema | None = None
+    if with_revisits:
+        biggest_gap = max(
+            with_revisits,
+            key=lambda i: (i.fluency_rate_pct or 0.0) - (i.delayed_retention_rate_pct or 0.0),
+        )
+        best_ret = max(
+            with_revisits,
+            key=lambda i: i.delayed_retention_rate_pct or 0.0,
+        )
+        gap_delta = (biggest_gap.fluency_rate_pct or 0.0) - (
+            biggest_gap.delayed_retention_rate_pct or 0.0
+        )
+        fluency_highlight = FluencyGapHighlightSchema(
+            biggest_gap_activity=biggest_gap.activity if gap_delta > 15.0 else None,
+            biggest_gap_fluency_pct=biggest_gap.fluency_rate_pct if gap_delta > 15.0 else None,
+            biggest_gap_retention_pct=(
+                biggest_gap.delayed_retention_rate_pct if gap_delta > 15.0 else None
+            ),
+            best_retention_activity=best_ret.activity,
+            best_retention_pct=best_ret.delayed_retention_rate_pct or 0.0,
+        )
+
+    circadian_peak = (
+        max(
+            heatmap,
+            key=lambda c: c.avg_duration_minutes * min(c.session_count, 5),
+        )
+        if heatmap
+        else None
+    )
+
+    ai_latest: AiLatestWeekInsightSchema | None = None
+    if ai_weekly:
+        latest_ai = ai_weekly[-1]
+        ai_latest = AiLatestWeekInsightSchema(
+            label=latest_ai.label,
+            brain_first_pct=round(latest_ai.level_0_pct + latest_ai.level_1_pct, 1),
+            global_brain_first_pct=kpis.brain_first_rate_pct,
+        )
+
+    layers_latest: LayersLatestWeekInsightSchema | None = None
+    if progress_weekly:
+        latest_wk = progress_weekly[-1]
+        total_w = round(
+            latest_wk.consolidado_generativo_hours
+            + latest_wk.construccion_andamiaje_hours
+            + latest_wk.pasivo_delegado_hours,
+            2,
+        )
+        pct = (
+            round((latest_wk.consolidado_generativo_hours / total_w) * 100)
+            if total_w > 0
+            else 0
+        )
+        layers_latest = LayersLatestWeekInsightSchema(
+            iso_week=latest_wk.iso_week,
+            consolidated_pct=pct,
+            consolidated_hours=latest_wk.consolidado_generativo_hours,
+            total_hours=total_w,
+        )
+
+    frag_summary: WorkFragmentationInsightSchema | None = None
+    if work_fragmentation:
+        total_n = sum(b.session_count for b in work_fragmentation)
+        zero_bucket = next((b for b in work_fragmentation if b.bucket_label == "0 int."), None)
+        high_bucket = next((b for b in work_fragmentation if b.bucket_label == "3+ int."), None)
+        frag_summary = WorkFragmentationInsightSchema(
+            zero_int_fluida_pct=zero_bucket.fluida_pct if zero_bucket is not None else None,
+            high_int_heavy_or_stuck_pct=(
+                round(high_bucket.pesada_pct + high_bucket.me_atore_pct, 1)
+                if high_bucket is not None
+                else None
+            ),
+            total_n=total_n,
+            is_initial_sample=total_n < 15,
+        )
+
+    sat_days = [d for d in work_saturation if d.avg_energy_delta is not None]
+    sat_summary: WorkSaturationInsightSchema | None = None
+    if sat_days:
+        under_eq = [d for d in sat_days if d.total_work_hours <= 4.0]
+        over = [d for d in sat_days if d.total_work_hours > 4.0]
+        sat_summary = WorkSaturationInsightSchema(
+            under_or_eq_4h_avg_delta=(
+                round(
+                    sum(d.avg_energy_delta for d in under_eq if d.avg_energy_delta is not None)
+                    / len(under_eq),
+                    2,
+                )
+                if under_eq
+                else None
+            ),
+            under_or_eq_4h_days=len(under_eq),
+            over_4h_avg_delta=(
+                round(
+                    sum(d.avg_energy_delta for d in over if d.avg_energy_delta is not None)
+                    / len(over),
+                    2,
+                )
+                if over
+                else None
+            ),
+            over_4h_days=len(over),
+        )
+
+    return AnalyticsInsightsSchema(
+        optimal_review_candidates=optimal_candidates,
+        fluency_gap_highlight=fluency_highlight,
+        circadian_peak=circadian_peak,
+        ai_latest_week=ai_latest,
+        layers_latest_week=layers_latest,
+        work_fragmentation_summary=frag_summary,
+        work_saturation_summary=sat_summary,
+    )
+
+
 def get_analytics_summary(
     db: Session,
     filters: AnalyticsFilters,
@@ -693,28 +839,44 @@ def get_analytics_summary(
 
     revisit_outcomes = _build_next_revisit_outcomes(study_sessions)
     ai_by_subject, ai_weekly = _build_ai_agency_breakdowns(sessions)
+    kpis = _build_kpis(
+        db,
+        sessions=sessions,
+        study_sessions=study_sessions,
+        work_sessions=work_sessions,
+        tracking_mode=filters.tracking_mode,
+        now_ref=effective_now,
+    )
+    heatmap = _build_heatmap(sessions)
+    optimal_review_map = _build_optimal_review_map(db, filters, study_sessions, effective_now)
+    fluency_vs_retention = _build_fluency_vs_retention(study_sessions, revisit_outcomes)
+    progress_weekly = _build_weekly_progress_layers(study_sessions)
+    work_fragmentation = _build_work_fragmentation_impact(work_sessions)
+    work_saturation = _build_work_daily_saturation(work_sessions)
+    work_activity_breakdown = _build_work_activity_breakdown(work_sessions)
 
     return AnalyticsSummaryResponse(
-        kpis=_build_kpis(
-            db,
-            sessions=sessions,
-            study_sessions=study_sessions,
-            work_sessions=work_sessions,
-            tracking_mode=filters.tracking_mode,
-            now_ref=effective_now,
-        ),
-        heatmap_time_energy=_build_heatmap(sessions),
-        optimal_review_map=_build_optimal_review_map(db, filters, study_sessions, effective_now),
-        fluency_vs_retention_by_method=_build_fluency_vs_retention(
-            study_sessions, revisit_outcomes
-        ),
+        kpis=kpis,
+        heatmap_time_energy=heatmap,
+        optimal_review_map=optimal_review_map,
+        fluency_vs_retention_by_method=fluency_vs_retention,
         ai_agency_by_subject=ai_by_subject,
         ai_agency_weekly=ai_weekly,
-        progress_accumulation_weekly=_build_weekly_progress_layers(study_sessions),
+        progress_accumulation_weekly=progress_weekly,
         sequence_and_medium_summary=_build_sequence_and_medium_summary(
             study_sessions, revisit_outcomes
         ),
-        work_fragmentation_impact=_build_work_fragmentation_impact(work_sessions),
-        work_daily_saturation=_build_work_daily_saturation(work_sessions),
-        work_activity_breakdown=_build_work_activity_breakdown(work_sessions),
+        work_fragmentation_impact=work_fragmentation,
+        work_daily_saturation=work_saturation,
+        work_activity_breakdown=work_activity_breakdown,
+        insights=_build_insights(
+            kpis=kpis,
+            heatmap=heatmap,
+            optimal_review_map=optimal_review_map,
+            fluency_vs_retention=fluency_vs_retention,
+            ai_weekly=ai_weekly,
+            progress_weekly=progress_weekly,
+            work_fragmentation=work_fragmentation,
+            work_saturation=work_saturation,
+        ),
     )

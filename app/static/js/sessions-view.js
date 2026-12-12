@@ -1,0 +1,121 @@
+/**
+ * Renderizado de la pestaña Sesiones (tabla filtrable de Estudio y Trabajo).
+ */
+
+import {
+    ACTIVITY_LABELS,
+    LAYER_LABELS,
+    MEDIUM_LABELS,
+    SEQUENCE_LABELS,
+    WORK_BLOCK_LABELS,
+    escapeHtml,
+    state,
+} from "./state.js";
+
+export function renderSessionsTable() {
+    const tbody = document.getElementById("sessions-table-body");
+    const countLabel = document.getElementById("sessions-count-label");
+    if (!tbody) return;
+
+    if (countLabel) {
+        countLabel.textContent = `${state.sessions.length} ${state.sessions.length === 1 ? "sesión" : "sesiones"}`;
+    }
+
+    if (state.sessions.length === 0) {
+        tbody.innerHTML =
+            '<tr><td colspan="8" class="py-10 text-center text-xs text-gray-400">No hay sesiones que coincidan con los filtros activos.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = state.sessions
+        .map((s) => {
+            const isWork = s.subject_tracking_mode === "work";
+            const layer = LAYER_LABELS[s.progress_layer] || {
+                text: s.progress_layer,
+                cls: "bg-gray-100 text-gray-700",
+            };
+            const acts = (s.activities || [])
+                .map(
+                    (a) =>
+                        `<span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px]">${ACTIVITY_LABELS[a] || a}</span>`,
+                )
+                .join(" ");
+            const tagPills = (s.tags || [])
+                .map(
+                    (t) =>
+                        `<span class="font-mono-num px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px]">#${escapeHtml(t.slug)}</span>`,
+                )
+                .join(" ");
+            const aiCls = isWork
+                ? s.ai_delegation_level <= 2
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-rose-50 text-rose-700 border-rose-200"
+                : s.ai_delegation_level <= 1
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : s.ai_delegation_level === 2
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-rose-50 text-rose-700 border-rose-200";
+
+            const modeBadge =
+                s.timer_mode === "pomodoro_to_flow"
+                    ? '<span class="ml-1 px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-medium">Flow</span>'
+                    : "";
+
+            const energyText =
+                s.post_energy_level !== null && s.post_energy_level !== undefined
+                    ? `E${s.energy_level}→E${s.post_energy_level} (${s.energy_delta >= 0 ? `+${s.energy_delta}` : s.energy_delta})`
+                    : `E${s.energy_level}`;
+
+            const supportOrBlock = isWork
+                ? WORK_BLOCK_LABELS[s.work_block_type] || "Modo Trabajo"
+                : MEDIUM_LABELS[s.medium] || s.medium || "—";
+
+            const emptyTopicLabel = isWork ? "Sin tarea específica" : "Sin tema específico";
+            const masteryCell = isWork
+                ? '<span class="text-gray-400" title="Maestría XP solo aplica en modo Estudio">—</span>'
+                : `<span class="text-emerald-700 font-semibold">+${s.mastery_xp_earned}</span>`;
+
+            return `
+                <tr class="hover:bg-gray-50/80 transition">
+                    <td class="py-2 px-3 whitespace-nowrap">
+                        <div class="font-mono-num font-medium text-gray-900">${escapeHtml(s.session_date)}</div>
+                        <div class="font-mono-num text-[10px] text-gray-400">${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)} · ${escapeHtml(s.time_slot)}</div>
+                    </td>
+                    <td class="py-2 px-3">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(s.subject_color || "#4f46e5")}"></span>
+                            <span class="font-medium text-gray-900">${escapeHtml(s.subject_name || "")}</span>
+                            ${isWork ? '<span class="hx-badge-work text-[9px] font-medium px-1.5 py-0.5 rounded">Trabajo</span>' : ""}
+                        </div>
+                        <div class="text-[11px] text-gray-500 pl-3.5">${escapeHtml(s.topic_name || emptyTopicLabel)}</div>
+                    </td>
+                    <td class="py-2 px-3 whitespace-nowrap">
+                        <span class="font-mono-num font-semibold text-gray-900">${s.duration_minutes}m</span>${modeBadge}
+                        <div class="text-[10px] text-gray-400 font-mono-num">${energyText} · ${s.interruptions_count} int</div>
+                    </td>
+                    <td class="py-2 px-3">
+                        <div class="flex flex-wrap gap-1">${acts}</div>
+                        ${tagPills ? `<div class="flex flex-wrap gap-1 mt-1">${tagPills}</div>` : ""}
+                    </td>
+                    <td class="py-2 px-3 whitespace-nowrap">
+                        <span class="font-mono-num text-[10px] font-medium px-1.5 py-0.5 rounded border ${aiCls}">IA Nv.${s.ai_delegation_level}</span>
+                        <div class="text-[10px] text-gray-500 mt-0.5">${escapeHtml(supportOrBlock)}</div>
+                    </td>
+                    <td class="py-2 px-3 whitespace-nowrap">
+                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded border ${layer.cls}">${layer.text}</span>
+                        <div class="text-[10px] text-gray-400 mt-0.5">${SEQUENCE_LABELS[s.daily_sequence_type] || s.daily_sequence_type}</div>
+                    </td>
+                    <td class="py-2 px-3 whitespace-nowrap text-right font-mono-num">
+                        <span class="text-indigo-700 font-medium">+${s.avatar_xp_earned}</span>
+                        <span class="text-gray-300">/</span>
+                        ${masteryCell}
+                    </td>
+                    <td class="py-2 px-3 whitespace-nowrap text-right">
+                        <button type="button" class="text-indigo-600 hover:text-indigo-900 font-medium mr-2" data-edit-session="${s.id}">Editar</button>
+                        <button type="button" class="text-rose-600 hover:text-rose-900 font-medium" data-delete-session="${s.id}">Eliminar</button>
+                    </td>
+                </tr>
+            `;
+        })
+        .join("");
+}
