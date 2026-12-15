@@ -489,9 +489,27 @@ def analyze_day_continuity(
     return results
 
 
-def determine_time_slot(start_time: time) -> str:
-    """Clasifica la hora de inicio en una de las 4 franjas circadianas."""
-    hour = start_time.hour
+def determine_time_slot(
+    start_time: time,
+    end_time: time | None = None,
+) -> str:
+    """Clasifica una sesión en una de las 4 franjas circadianas según su punto medio real.
+
+    Cuando se recibe `end_time` (preferentemente `actual_end_time`, o `end_time` neto
+    como respaldo), calcula el punto medio del intervalo `start_time -> end_time`
+    soportando cruce de medianoche (p. ej. 23:58 -> 01:28 -> 00:43 -> Madrugada).
+    Si `end_time` es `None`, clasifica por `start_time` por retrocompatibilidad.
+    """
+    if end_time is None:
+        hour = start_time.hour
+    else:
+        start_min = start_time.hour * 60 + start_time.minute
+        end_min = end_time.hour * 60 + end_time.minute
+        if end_min < start_min:
+            end_min += 1440
+        midpoint_min = ((start_min + end_min) // 2) % 1440
+        hour = midpoint_min // 60
+
     if hour < 6:
         return "Madrugada"
     if hour < 12:
@@ -679,18 +697,48 @@ def classify_progress_layer(
 def suggest_work_block_type(
     interruptions_count: int,
     duration_minutes: int,
+    *,
+    longest_focus_streak: int | None = None,
+    break_minutes: int | None = None,
+    paused_minutes: int | None = None,
 ) -> WorkBlockType:
-    """Sugiere el tipo de bloque de trabajo según continuidad e interrupciones."""
+    """Sugiere el tipo de bloque de trabajo según tramo continuo, pausas e interrupciones.
+
+    - Bloques < 20 min: `Superficial` (0 int.) o `Fragmentado` (>= 1 int.).
+    - Con `pause_events` (`longest_focus_streak` disponible): `Profundo` si
+      `longest_focus_streak >= 25`, `interruptions_count <= 2` y la proporción de pausas
+      involuntarias `paused_minutes / total_minutes < 0.40`.
+    - Sin `pause_events` (manuales): `Profundo` si (`interruptions_count == 0` y
+      `duration_minutes >= 25`) o (`interruptions_count == 1` y `duration_minutes >= 50`).
+    """
     if interruptions_count < 0:
         raise ValueError("interruptions_count debe ser >= 0.")
     if duration_minutes <= 0:
         raise ValueError("duration_minutes debe ser mayor a 0.")
+    if longest_focus_streak is not None and longest_focus_streak < 0:
+        raise ValueError("longest_focus_streak debe ser >= 0.")
+    if break_minutes is not None and break_minutes < 0:
+        raise ValueError("break_minutes debe ser >= 0.")
+    if paused_minutes is not None and paused_minutes < 0:
+        raise ValueError("paused_minutes debe ser >= 0.")
 
-    if interruptions_count >= 3:
-        return WorkBlockType.FRAGMENTADO
     if duration_minutes < 20:
         return WorkBlockType.SUPERFICIAL if interruptions_count == 0 else WorkBlockType.FRAGMENTADO
-    if interruptions_count == 0 and duration_minutes >= 25:
+
+    if longest_focus_streak is not None:
+        paused = paused_minutes or 0
+        total_minutes = duration_minutes + (break_minutes or 0) + paused
+        if (
+            longest_focus_streak >= 25
+            and interruptions_count <= 2
+            and paused * 5 < 2 * total_minutes
+        ):
+            return WorkBlockType.PROFUNDO
+        return WorkBlockType.FRAGMENTADO
+
+    if (interruptions_count == 0 and duration_minutes >= 25) or (
+        interruptions_count == 1 and duration_minutes >= 50
+    ):
         return WorkBlockType.PROFUNDO
     return WorkBlockType.FRAGMENTADO
 

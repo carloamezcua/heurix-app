@@ -104,6 +104,35 @@ def test_determine_time_slot_boundaries(start: time, expected_slot: str) -> None
     assert determine_time_slot(start) == expected_slot
 
 
+@pytest.mark.parametrize(
+    ("start", "end", "expected_slot"),
+    [
+        # Cruce de medianoche: 23:58 -> 01:28 (punto medio 00:43 -> Madrugada)
+        (time(23, 58), time(1, 28), "Madrugada"),
+        # Cruce de medianoche pero punto medio aún en Noche: 23:00 -> 00:30 (23:45)
+        (time(23, 0), time(0, 30), "Noche"),
+        # Frontera 00:00 exacta y minuto anterior
+        (time(23, 30), time(0, 30), "Madrugada"),
+        (time(23, 29), time(0, 29), "Noche"),
+        # Frontera 06:00 exacta y minuto anterior
+        (time(5, 30), time(6, 30), "Mañana"),
+        (time(5, 29), time(6, 29), "Madrugada"),
+        # Frontera 12:00 exacta y minuto anterior
+        (time(11, 30), time(12, 30), "Tarde"),
+        (time(11, 29), time(12, 29), "Mañana"),
+        # Frontera 18:00 exacta y minuto anterior
+        (time(17, 30), time(18, 30), "Noche"),
+        (time(17, 29), time(18, 29), "Tarde"),
+    ],
+)
+def test_determine_time_slot_midpoint_and_midnight_crossing(
+    start: time,
+    end: time,
+    expected_slot: str,
+) -> None:
+    assert determine_time_slot(start, end) == expected_slot
+
+
 # ---------------------------------------------------------------------------
 # Modelo DSR: Accesibilidad, Micro-chequeo, Ventana Óptima y Estabilidad
 # ---------------------------------------------------------------------------
@@ -565,17 +594,117 @@ def test_should_prompt_recall_check_never_for_work_mode() -> None:
 
 
 def test_suggest_work_block_type_and_work_progress_layer() -> None:
+    # Sesiones manuales (sin pause_events / longest_focus_streak=None)
     assert suggest_work_block_type(interruptions_count=0, duration_minutes=45) == (
         WorkBlockType.PROFUNDO
     )
-    assert suggest_work_block_type(interruptions_count=0, duration_minutes=15) == (
-        WorkBlockType.SUPERFICIAL
+    assert suggest_work_block_type(interruptions_count=0, duration_minutes=25) == (
+        WorkBlockType.PROFUNDO
+    )
+    assert suggest_work_block_type(interruptions_count=1, duration_minutes=50) == (
+        WorkBlockType.PROFUNDO
     )
     assert suggest_work_block_type(interruptions_count=1, duration_minutes=45) == (
         WorkBlockType.FRAGMENTADO
     )
+    assert suggest_work_block_type(interruptions_count=2, duration_minutes=60) == (
+        WorkBlockType.FRAGMENTADO
+    )
     assert suggest_work_block_type(interruptions_count=3, duration_minutes=60) == (
         WorkBlockType.FRAGMENTADO
+    )
+    assert suggest_work_block_type(interruptions_count=0, duration_minutes=15) == (
+        WorkBlockType.SUPERFICIAL
+    )
+    assert suggest_work_block_type(interruptions_count=1, duration_minutes=15) == (
+        WorkBlockType.FRAGMENTADO
+    )
+
+    # Con pause_events (`longest_focus_streak` disponible, HU-018)
+    # 80m con 1 corte al min 10 (tramo máx. 70m, 2m pausa) -> Profundo
+    streak_80m = calculate_longest_focus_streak(
+        80,
+        [{"type": "pause", "at_net_min": 10, "duration_sec": 120}],
+    )
+    assert streak_80m == 70
+    assert (
+        suggest_work_block_type(
+            interruptions_count=1,
+            duration_minutes=80,
+            longest_focus_streak=streak_80m,
+            break_minutes=0,
+            paused_minutes=2,
+        )
+        == WorkBlockType.PROFUNDO
+    )
+    # 2 interrupciones pero tramo continuo >= 25m y pausas < 40% -> Profundo
+    assert (
+        suggest_work_block_type(
+            interruptions_count=2,
+            duration_minutes=60,
+            longest_focus_streak=25,
+            break_minutes=5,
+            paused_minutes=10,
+        )
+        == WorkBlockType.PROFUNDO
+    )
+    # Pausas involuntarias == 40% (20 / (30 + 0 + 20) = 0.40) -> Fragmentado
+    assert (
+        suggest_work_block_type(
+            interruptions_count=1,
+            duration_minutes=30,
+            longest_focus_streak=25,
+            break_minutes=0,
+            paused_minutes=20,
+        )
+        == WorkBlockType.FRAGMENTADO
+    )
+    # Con 5m de descanso intencional, 20 / 55 = 36.4% < 40% -> Profundo
+    assert (
+        suggest_work_block_type(
+            interruptions_count=1,
+            duration_minutes=30,
+            longest_focus_streak=25,
+            break_minutes=5,
+            paused_minutes=20,
+        )
+        == WorkBlockType.PROFUNDO
+    )
+    # Tramo continuo < 25m o >= 3 interrupciones -> Fragmentado
+    assert (
+        suggest_work_block_type(
+            interruptions_count=1,
+            duration_minutes=40,
+            longest_focus_streak=24,
+            paused_minutes=2,
+        )
+        == WorkBlockType.FRAGMENTADO
+    )
+    assert (
+        suggest_work_block_type(
+            interruptions_count=3,
+            duration_minutes=80,
+            longest_focus_streak=60,
+            paused_minutes=3,
+        )
+        == WorkBlockType.FRAGMENTADO
+    )
+    # Bloques < 20 min incluso con timeline -> Superficial (0 int.) o Fragmentado (>= 1 int.)
+    assert (
+        suggest_work_block_type(
+            interruptions_count=0,
+            duration_minutes=18,
+            longest_focus_streak=18,
+        )
+        == WorkBlockType.SUPERFICIAL
+    )
+    assert (
+        suggest_work_block_type(
+            interruptions_count=1,
+            duration_minutes=18,
+            longest_focus_streak=12,
+        )
+        == WorkBlockType.FRAGMENTADO
     )
 
     assert classify_work_progress_layer(WorkBlockType.PROFUNDO) == ProgressLayer.TRABAJO_PROFUNDO
@@ -588,6 +717,12 @@ def test_suggest_work_block_type_and_work_progress_layer() -> None:
 
     with pytest.raises(ValueError, match="interruptions_count"):
         suggest_work_block_type(interruptions_count=-1, duration_minutes=30)
+    with pytest.raises(ValueError, match="longest_focus_streak"):
+        suggest_work_block_type(interruptions_count=0, duration_minutes=30, longest_focus_streak=-1)
+    with pytest.raises(ValueError, match="break_minutes"):
+        suggest_work_block_type(interruptions_count=0, duration_minutes=30, break_minutes=-1)
+    with pytest.raises(ValueError, match="paused_minutes"):
+        suggest_work_block_type(interruptions_count=0, duration_minutes=30, paused_minutes=-1)
 
 
 def test_work_session_xp_protected_honesty_zero_mastery_and_daily_cap() -> None:

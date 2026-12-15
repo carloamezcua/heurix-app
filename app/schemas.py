@@ -388,6 +388,8 @@ class SessionPreviewRequest(BaseModel):
     end_time: time
     actual_end_time: time | None = None
     timer_mode: TimerMode
+    break_minutes: int | None = Field(default=None, ge=0)
+    paused_minutes: int | None = Field(default=None, ge=0)
     pause_events: list[PauseEventSchema] | None = None
     interruptions_count: int = Field(default=0, ge=0)
     work_block_type: WorkBlockType | None = None

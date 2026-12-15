@@ -2061,3 +2061,182 @@ def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
     assert s2_after_del["inter_session_cycle"] is False
     assert s2_after_del["sustained_cycles_count"] == 0
     assert s2_after_del["avatar_xp_earned"] == 25
+
+
+# ---------------------------------------------------------------------------
+# Precisión de clasificación diaria: Bloque Profundo y franja por punto medio (HU-018)
+# ---------------------------------------------------------------------------
+
+
+def test_hu018_work_block_precision_and_midpoint_time_slot(client: TestClient) -> None:
+    work_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Heurix Core",
+            "context": "Proyecto Personal",
+            "tracking_mode": "work",
+            "weekly_goal_hours": 10,
+        },
+    ).json()
+
+    # 1. Bloque 80m con 1 pausa de 2m al min 10 (tramo máx. 70m, pausa 2.4%) -> Profundo en preview y POST
+    preview_deep = client.post(
+        "/api/sessions/preview",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-10",
+            "start_time": "09:00",
+            "end_time": "10:20",
+            "actual_end_time": "10:22",
+            "timer_mode": "free_stopwatch",
+            "break_minutes": 0,
+            "paused_minutes": 2,
+            "pause_events": [{"type": "pause", "at_net_min": 10, "duration_sec": 120}],
+            "interruptions_count": 1,
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+        },
+    )
+    assert preview_deep.status_code == 200
+    assert preview_deep.json()["work_block_type"] == "profundo"
+    assert preview_deep.json()["progress_layer"] == "trabajo_profundo"
+    assert preview_deep.json()["time_slot"] == "Mañana"
+
+    created_deep = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-10",
+            "start_time": "09:00",
+            "end_time": "10:20",
+            "actual_end_time": "10:22",
+            "timer_mode": "free_stopwatch",
+            "break_minutes": 0,
+            "paused_minutes": 2,
+            "pause_events": [{"type": "pause", "at_net_min": 10, "duration_sec": 120}],
+            "interruptions_count": 1,
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert created_deep.status_code == 201
+    assert created_deep.json()["work_block_type"] == "profundo"
+    assert created_deep.json()["progress_layer"] == "trabajo_profundo"
+    assert created_deep.json()["longest_focus_streak_minutes"] == 70
+
+    # 2. Pausas involuntarias >= 40% (30m neto + 20m pausa = 40.0%) -> Fragmentado pese a tramo 25m
+    preview_frag = client.post(
+        "/api/sessions/preview",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-10",
+            "start_time": "11:00",
+            "end_time": "11:30",
+            "actual_end_time": "11:50",
+            "timer_mode": "free_stopwatch",
+            "break_minutes": 0,
+            "paused_minutes": 20,
+            "pause_events": [{"type": "pause", "at_net_min": 5, "duration_sec": 1200}],
+            "interruptions_count": 1,
+            "activities": ["depuracion_bugfix"],
+            "ai_delegation_level": 1,
+        },
+    )
+    assert preview_frag.status_code == 200
+    assert preview_frag.json()["work_block_type"] == "fragmentado"
+
+    created_frag = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-10",
+            "start_time": "11:00",
+            "end_time": "11:30",
+            "actual_end_time": "11:50",
+            "timer_mode": "free_stopwatch",
+            "break_minutes": 0,
+            "paused_minutes": 20,
+            "pause_events": [{"type": "pause", "at_net_min": 5, "duration_sec": 1200}],
+            "interruptions_count": 1,
+            "energy_level": 3,
+            "activities": ["depuracion_bugfix"],
+            "ai_delegation_level": 1,
+            "perceived_effort": "pesada",
+        },
+    )
+    assert created_frag.status_code == 201
+    assert created_frag.json()["work_block_type"] == "fragmentado"
+
+    # 3. Sesión manual (sin pause_events) de 50m con 1 interrupción -> Profundo
+    manual_deep = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-10",
+            "start_time": "14:00",
+            "end_time": "14:50",
+            "timer_mode": "free_stopwatch",
+            "interruptions_count": 1,
+            "energy_level": 4,
+            "activities": ["diseno_planeacion"],
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert manual_deep.status_code == 201
+    assert manual_deep.json()["work_block_type"] == "profundo"
+
+    # 4. Cruce de medianoche (23:58 -> 01:28, punto medio 00:43 -> Madrugada) conservando session_date
+    midnight_res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-11",
+            "start_time": "23:58",
+            "end_time": "01:28",
+            "timer_mode": "free_stopwatch",
+            "interruptions_count": 0,
+            "energy_level": 3,
+            "activities": ["programacion"],
+            "ai_delegation_level": 0,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert midnight_res.status_code == 201
+    midnight_data = midnight_res.json()
+    assert midnight_data["session_date"] == "2026-12-11"
+    assert midnight_data["duration_minutes"] == 90
+    assert midnight_data["time_slot"] == "Madrugada"
+
+    # 5. Punto medio basado en actual_end_time (11:30 -> 12:10 neto, cierre real 12:40 -> 12:05 Tarde)
+    shifted_res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": "2026-12-12",
+            "start_time": "11:30",
+            "end_time": "12:10",
+            "actual_end_time": "12:40",
+            "timer_mode": "free_stopwatch",
+            "break_minutes": 30,
+            "paused_minutes": 0,
+            "interruptions_count": 0,
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 0,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert shifted_res.status_code == 201
+    shifted_id = shifted_res.json()["id"]
+    assert shifted_res.json()["time_slot"] == "Tarde"
+
+    # Al editar horario cruzando frontera 18:00 (17:30 -> 18:30 -> punto medio 18:00 -> Noche)
+    edited_res = client.put(
+        f"/api/sessions/{shifted_id}",
+        json={"start_time": "17:30", "end_time": "18:30", "actual_end_time": "18:30"},
+    )
+    assert edited_res.status_code == 200
+    assert edited_res.json()["time_slot"] == "Noche"

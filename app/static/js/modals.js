@@ -293,7 +293,7 @@ function syncSessionChipStyles() {
     if (blockHint) {
         blockHint.textContent = state.sessionForm.workBlockTouched
             ? "Elegido manualmente"
-            : "Sugerido según interrupciones";
+            : "Sugerido según tramo y pausas";
     }
 
     document.querySelectorAll("#sess-medium-group [data-medium]").forEach((btn) => {
@@ -509,9 +509,7 @@ function collectSessionFormPayload() {
         work_block_type:
             isWork && state.sessionForm.workBlockTouched
                 ? state.sessionForm.work_block_type
-                : isWork
-                    ? state.sessionForm.work_block_type
-                    : null,
+                : null,
         delayed_recall_check: isWork ? null : rawRecall || null,
         activities: [...state.sessionForm.activities],
         medium: isWork ? null : state.sessionForm.medium,
@@ -568,6 +566,8 @@ async function runSessionPreview() {
                 end_time: payload.end_time,
                 actual_end_time: payload.actual_end_time || null,
                 timer_mode: payload.timer_mode,
+                break_minutes: payload.break_minutes,
+                paused_minutes: payload.paused_minutes,
                 pause_events: Array.isArray(state.sessionForm.pause_events)
                     ? state.sessionForm.pause_events
                     : null,
@@ -1038,6 +1038,8 @@ export function bindModalEvents({ getTimer, onDataMutated }) {
         "sess-start",
         "sess-end",
         "sess-timer-mode",
+        "sess-break-minutes",
+        "sess-paused-minutes",
         "sess-recall",
         "sess-interruptions",
     ].forEach((id) => {

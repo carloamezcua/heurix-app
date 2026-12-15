@@ -179,7 +179,13 @@ def _recompute_non_topic_session_xp(
         work_block = (
             WorkBlockType(sess.work_block_type)
             if sess.work_block_type is not None
-            else suggest_work_block_type(sess.interruptions_count, sess.duration_minutes)
+            else suggest_work_block_type(
+                interruptions_count=sess.interruptions_count,
+                duration_minutes=sess.duration_minutes,
+                longest_focus_streak=ctx.continuity.longest_focus_streak_minutes,
+                break_minutes=sess.break_minutes,
+                paused_minutes=sess.paused_minutes,
+            )
         )
         xp = calculate_work_session_xp(
             duration_minutes=sess.duration_minutes,

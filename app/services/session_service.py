@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import csv
 from dataclasses import dataclass
 from datetime import date, datetime, time
 import io
+from typing import Any
 
 from sqlalchemy import Select, delete, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -16,6 +17,7 @@ from app.domain import (
     AiDesignMode,
     DailySequenceType,
     DelayedRecallCheck,
+    PauseEvent,
     PerceivedEffort,
     ProcessingModality,
     ProgressLayer,
@@ -30,6 +32,7 @@ from app.domain import (
     analyze_day_continuity,
     calculate_duration_minutes,
     calculate_focus_efficiency_pct,
+    calculate_longest_focus_streak,
     calculate_session_xp,
     calculate_work_session_xp,
     classify_daily_sequence,
@@ -165,22 +168,30 @@ def _compute_single_session_fields(
     tracking_mode: TrackingMode,
     start_time: time,
     end_time: time,
+    actual_end_time: time | None = None,
     interruptions_count: int,
     work_block_type: WorkBlockType | None,
     activities: list[SessionActivity],
     ai_delegation_level: int,
+    pause_events: Sequence[PauseEvent | Mapping[str, Any]] | None = None,
+    break_minutes: int | None = None,
+    paused_minutes: int | None = None,
 ) -> tuple[int, str, WorkBlockType | None, ProgressLayer]:
-    """Calcula duración, franja, tipo de bloque de trabajo y capa de progreso."""
+    """Calcula duración, franja por punto medio real, tipo de bloque y capa de progreso."""
     try:
         duration_minutes = calculate_duration_minutes(start_time, end_time)
     except ValueError as exc:
         raise UnprocessableError(str(exc)) from exc
 
-    time_slot = determine_time_slot(start_time)
+    time_slot = determine_time_slot(start_time, actual_end_time or end_time)
     if tracking_mode == TrackingMode.WORK:
+        longest_streak = calculate_longest_focus_streak(duration_minutes, pause_events)
         resolved_block = work_block_type or suggest_work_block_type(
             interruptions_count=interruptions_count,
             duration_minutes=duration_minutes,
+            longest_focus_streak=longest_streak,
+            break_minutes=break_minutes,
+            paused_minutes=paused_minutes,
         )
         progress_layer = classify_work_progress_layer(resolved_block)
         return duration_minutes, time_slot, resolved_block, progress_layer
@@ -705,6 +716,8 @@ def _compute_preview_metrics(
     end_time: time,
     actual_end_time: time | None = None,
     timer_mode: TimerMode,
+    break_minutes: int | None = None,
+    paused_minutes: int | None = None,
     pause_events: list[PauseEventSchema] | None = None,
     interruptions_count: int = 0,
     work_block_type: WorkBlockType | None = None,
@@ -717,14 +730,23 @@ def _compute_preview_metrics(
     applied_topics_count: int,
     exclude_session_id: int | None = None,
 ) -> _DerivedPreviewMetrics:
+    parsed_pause_events = (
+        parse_pause_events([ev.model_dump(mode="json") for ev in pause_events])
+        if pause_events is not None
+        else None
+    )
     duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
         tracking_mode=tracking_mode,
         start_time=start_time,
         end_time=end_time,
+        actual_end_time=actual_end_time,
         interruptions_count=interruptions_count,
         work_block_type=work_block_type,
         activities=activities,
         ai_delegation_level=ai_delegation_level,
+        pause_events=parsed_pause_events,
+        break_minutes=break_minutes,
+        paused_minutes=paused_minutes,
     )
     session_dt = combine_session_datetime(session_date, start_time)
 
@@ -742,11 +764,6 @@ def _compute_preview_metrics(
     day_sessions = list(db.scalars(day_stmt).all())
 
     candidate_id = max((s.id for s in day_sessions), default=0) + 1
-    parsed_pause_events = (
-        parse_pause_events([ev.model_dump(mode="json") for ev in pause_events])
-        if pause_events is not None
-        else None
-    )
     timing_inputs = [session_to_timing_input(s) for s in day_sessions]
     timing_inputs.append(
         SessionTimingInput(
@@ -908,6 +925,8 @@ def preview_session(db: Session, payload: SessionPreviewRequest) -> SessionPrevi
         end_time=payload.end_time,
         actual_end_time=payload.actual_end_time,
         timer_mode=payload.timer_mode,
+        break_minutes=payload.break_minutes,
+        paused_minutes=payload.paused_minutes,
         pause_events=payload.pause_events,
         interruptions_count=payload.interruptions_count,
         work_block_type=payload.work_block_type,
@@ -972,14 +991,23 @@ def create_session_record(
         payload.processing_modality,
     )
 
+    raw_pause_events = (
+        [ev.model_dump(mode="json") for ev in payload.pause_events]
+        if payload.pause_events is not None
+        else None
+    )
     duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
         tracking_mode=tracking_mode,
         start_time=payload.start_time,
         end_time=payload.end_time,
+        actual_end_time=payload.actual_end_time,
         interruptions_count=payload.interruptions_count,
         work_block_type=payload.work_block_type,
         activities=validated_activities,
         ai_delegation_level=payload.ai_delegation_level,
+        pause_events=raw_pause_events,
+        break_minutes=payload.break_minutes,
+        paused_minutes=payload.paused_minutes,
     )
 
     session = StudySession(
@@ -995,11 +1023,7 @@ def create_session_record(
         breaks_taken=payload.breaks_taken,
         break_minutes=payload.break_minutes,
         paused_minutes=payload.paused_minutes,
-        pause_events=(
-            [ev.model_dump(mode="json") for ev in payload.pause_events]
-            if payload.pause_events is not None
-            else None
-        ),
+        pause_events=raw_pause_events,
         interruptions_count=payload.interruptions_count,
         energy_level=payload.energy_level,
         post_energy_level=payload.post_energy_level,
@@ -1222,22 +1246,26 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         applied_topics = None
         new_applied_ids = set(old_applied_ids)
 
-    duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
-        tracking_mode=tracking_mode,
-        start_time=new_start_time,
-        end_time=new_end_time,
-        interruptions_count=new_interruptions,
-        work_block_type=new_work_block,
-        activities=validated_activities,
-        ai_delegation_level=new_ai_level,
-    )
-
     new_break_minutes = (
         payload.break_minutes if "break_minutes" in fields_set else session.break_minutes
     )
     new_paused_minutes = (
         payload.paused_minutes if "paused_minutes" in fields_set else session.paused_minutes
     )
+    if "pause_events" in fields_set:
+        new_pause_events: list[dict[str, Any]] | None = (
+            [ev.model_dump(mode="json") for ev in payload.pause_events]
+            if payload.pause_events is not None
+            else None
+        )
+    else:
+        new_pause_events = session.pause_events
+
+    try:
+        candidate_duration = calculate_duration_minutes(new_start_time, new_end_time)
+    except ValueError as exc:
+        raise UnprocessableError(str(exc)) from exc
+
     timing_changed = (
         new_start_time != session.start_time
         or new_end_time != session.end_time
@@ -1249,10 +1277,24 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
     elif session.actual_end_time is not None and timing_changed:
         new_actual_end_time = _shift_time_by_minutes(
             new_start_time,
-            duration_minutes + (new_break_minutes or 0) + (new_paused_minutes or 0),
+            candidate_duration + (new_break_minutes or 0) + (new_paused_minutes or 0),
         )
     else:
         new_actual_end_time = session.actual_end_time
+
+    duration_minutes, time_slot, resolved_block, progress_layer = _compute_single_session_fields(
+        tracking_mode=tracking_mode,
+        start_time=new_start_time,
+        end_time=new_end_time,
+        actual_end_time=new_actual_end_time,
+        interruptions_count=new_interruptions,
+        work_block_type=new_work_block,
+        activities=validated_activities,
+        ai_delegation_level=new_ai_level,
+        pause_events=new_pause_events,
+        break_minutes=new_break_minutes,
+        paused_minutes=new_paused_minutes,
+    )
 
     session.subject_id = new_subject_id
     session.topic_id = new_topic_id
@@ -1267,12 +1309,7 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         session.breaks_taken = payload.breaks_taken
     session.break_minutes = new_break_minutes
     session.paused_minutes = new_paused_minutes
-    if "pause_events" in fields_set:
-        session.pause_events = (
-            [ev.model_dump(mode="json") for ev in payload.pause_events]
-            if payload.pause_events is not None
-            else None
-        )
+    session.pause_events = new_pause_events
     session.interruptions_count = new_interruptions
     if "energy_level" in fields_set and payload.energy_level is not None:
         session.energy_level = payload.energy_level
