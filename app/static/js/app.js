@@ -267,6 +267,9 @@ function bindGlobalEvents() {
     document.getElementById("btn-export-csv")?.addEventListener("click", () => {
         window.location.href = api.getSessionsCsvUrl(activeSessionFilters());
     });
+    document.getElementById("btn-export-backup-json")?.addEventListener("click", () => {
+        window.location.href = api.getFullBackupJsonUrl();
+    });
 
     // Botones principales de creación
     document.getElementById("btn-open-session-flow")?.addEventListener("click", () => openSessionModal());

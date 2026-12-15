@@ -11,6 +11,8 @@ const BREAK_SECONDS = 5 * 60;
 const PAUSE_INTERRUPTION_THRESHOLD_SECONDS = 30;
 const APP_BRAND_NAME = "Heurix";
 const TIMER_STORAGE_KEY = "heurix_active_timer_v1";
+const TIMER_SOUND_STORAGE_KEY = "heurix_timer_sound_enabled_v1";
+const TIMER_NOTIFY_STORAGE_KEY = "heurix_timer_notify_enabled_v1";
 const DEFAULT_DOC_TITLE = "Heurix — Espejo Analítico para Estudio y Trabajo Intelectual";
 const MAX_RESTORE_GAP_SECONDS = 8 * 3600;
 
@@ -65,6 +67,13 @@ export class DualStudyTimer {
         this.activeEvent = null;
         this.preSessionContext = null;
 
+        this.audioCtx = null;
+        this.soundEnabled = this._loadBoolPref(TIMER_SOUND_STORAGE_KEY, true);
+        this.notificationsEnabled =
+            this._isNotificationApiAvailable() &&
+            this._loadBoolPref(TIMER_NOTIFY_STORAGE_KEY, false) &&
+            window.Notification.permission === "granted";
+
         this.el = {
             widget: document.getElementById("timer-widget"),
             modePomodoro: document.getElementById("timer-mode-pomodoro"),
@@ -72,6 +81,8 @@ export class DualStudyTimer {
             display: document.getElementById("timer-display"),
             focusPill: document.getElementById("timer-focus-pill"),
             flowBadge: document.getElementById("timer-flow-badge"),
+            soundBtn: document.getElementById("timer-sound-btn"),
+            notifyBtn: document.getElementById("timer-notify-btn"),
             toggleBtn: document.getElementById("timer-toggle-btn"),
             breakBtn: document.getElementById("timer-break-btn"),
             interruptBtn: document.getElementById("timer-interrupt-btn"),
@@ -91,6 +102,8 @@ export class DualStudyTimer {
     _bindEvents() {
         this.el.modePomodoro?.addEventListener("click", () => this.setMode("pomodoro"));
         this.el.modeFree?.addEventListener("click", () => this.setMode("free_stopwatch"));
+        this.el.soundBtn?.addEventListener("click", () => this.toggleSound());
+        this.el.notifyBtn?.addEventListener("click", () => this.toggleNotifications());
         this.el.toggleBtn?.addEventListener("click", () => this.toggleRun());
         this.el.breakBtn?.addEventListener("click", () => this.startBreak());
         this.el.interruptBtn?.addEventListener("click", () => this.recordInterruption());
@@ -104,6 +117,158 @@ export class DualStudyTimer {
                 this._saveState();
             }
         });
+    }
+
+    _loadBoolPref(storageKey, defaultValue) {
+        try {
+            const raw = window.localStorage.getItem(storageKey);
+            if (raw === null) return defaultValue;
+            return raw === "true";
+        } catch {
+            return defaultValue;
+        }
+    }
+
+    _saveBoolPref(storageKey, value) {
+        try {
+            window.localStorage.setItem(storageKey, value ? "true" : "false");
+        } catch {
+            // Ignorar si localStorage no está disponible
+        }
+    }
+
+    _isNotificationApiAvailable() {
+        return typeof window !== "undefined" && typeof window.Notification === "function";
+    }
+
+    _ensureAudioContext() {
+        if (typeof window === "undefined") return null;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (typeof AudioCtx !== "function") return null;
+        try {
+            if (!this.audioCtx || this.audioCtx.state === "closed") {
+                this.audioCtx = new AudioCtx();
+            }
+            if (this.audioCtx.state === "suspended" && typeof this.audioCtx.resume === "function") {
+                this.audioCtx.resume().catch(() => {});
+            }
+            return this.audioCtx;
+        } catch {
+            return null;
+        }
+    }
+
+    _playSoftChime(kind = "pomodoro") {
+        if (!this.soundEnabled) return;
+        const ctx = this._ensureAudioContext();
+        if (!ctx) return;
+
+        try {
+            const now = ctx.currentTime;
+            const notes =
+                kind === "break"
+                    ? [
+                          { freq: 587.33, offset: 0, duration: 0.32 },
+                          { freq: 783.99, offset: 0.18, duration: 0.45 },
+                      ]
+                    : kind === "preview"
+                        ? [{ freq: 659.25, offset: 0, duration: 0.22 }]
+                        : [
+                              { freq: 523.25, offset: 0, duration: 0.34 },
+                              { freq: 659.25, offset: 0.18, duration: 0.48 },
+                          ];
+
+            for (const note of notes) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(note.freq, now + note.offset);
+
+                gain.gain.setValueAtTime(0.0001, now + note.offset);
+                gain.gain.linearRampToValueAtTime(0.08, now + note.offset + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + note.offset + note.duration);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + note.offset);
+                osc.stop(now + note.offset + note.duration + 0.02);
+            }
+        } catch {
+            // Degradación limpia si Web Audio está restringido o no disponible
+        }
+    }
+
+    _sendBrowserNotification(title, body) {
+        if (!this.notificationsEnabled || !this._isNotificationApiAvailable()) return;
+        if (window.Notification.permission !== "granted") return;
+        try {
+            new window.Notification(title, {
+                body,
+                icon: "/static/img/heurix-icon.png",
+                silent: true,
+            });
+        } catch {
+            // Degradación limpia si Notification falla en el entorno actual
+        }
+    }
+
+    _notifyMilestone(kind, title, body) {
+        this._playSoftChime(kind);
+        this._sendBrowserNotification(title, body);
+    }
+
+    toggleSound() {
+        this.soundEnabled = !this.soundEnabled;
+        this._saveBoolPref(TIMER_SOUND_STORAGE_KEY, this.soundEnabled);
+        this._render();
+        if (this.soundEnabled) {
+            this._playSoftChime("preview");
+            this.onToast("Aviso sonoro offline activado.", "info");
+        } else {
+            this.onToast("Aviso sonoro silenciado.", "info");
+        }
+    }
+
+    async toggleNotifications() {
+        if (!this._isNotificationApiAvailable()) {
+            this.notificationsEnabled = false;
+            this._saveBoolPref(TIMER_NOTIFY_STORAGE_KEY, false);
+            this._render();
+            this.onToast("Este navegador no soporta notificaciones de escritorio.", "info");
+            return;
+        }
+
+        if (this.notificationsEnabled) {
+            this.notificationsEnabled = false;
+            this._saveBoolPref(TIMER_NOTIFY_STORAGE_KEY, false);
+            this._render();
+            this.onToast("Notificaciones del navegador desactivadas.", "info");
+            return;
+        }
+
+        try {
+            let permission = window.Notification.permission;
+            if (permission === "default" && typeof window.Notification.requestPermission === "function") {
+                permission = await window.Notification.requestPermission();
+            }
+            if (permission === "granted") {
+                this.notificationsEnabled = true;
+                this._saveBoolPref(TIMER_NOTIFY_STORAGE_KEY, true);
+                this.onToast("Notificaciones del navegador activadas.", "success");
+            } else if (permission === "denied") {
+                this.notificationsEnabled = false;
+                this._saveBoolPref(TIMER_NOTIFY_STORAGE_KEY, false);
+                this.onToast("Permiso de notificaciones bloqueado en el navegador.", "info");
+            } else {
+                this.notificationsEnabled = false;
+                this._saveBoolPref(TIMER_NOTIFY_STORAGE_KEY, false);
+                this.onToast("Notificaciones no habilitadas.", "info");
+            }
+        } catch {
+            this.notificationsEnabled = false;
+            this._saveBoolPref(TIMER_NOTIFY_STORAGE_KEY, false);
+        }
+        this._render();
     }
 
     _saveState() {
@@ -265,6 +430,9 @@ export class DualStudyTimer {
         }
         this.status = "running";
         this.lastTickMs = Date.now();
+        if (this.soundEnabled) {
+            this._ensureAudioContext();
+        }
         this._startInterval();
         this._saveState();
         this._render();
@@ -380,6 +548,9 @@ export class DualStudyTimer {
         this._openActiveEvent("break");
         this.status = "break";
         this.lastTickMs = Date.now();
+        if (this.soundEnabled) {
+            this._ensureAudioContext();
+        }
         this.el.flowBanner?.classList.add("hidden");
         this._startInterval();
         this._saveState();
@@ -518,6 +689,11 @@ export class DualStudyTimer {
             this.pomodoroPromptShown = true;
             this.el.flowBanner?.classList.remove("hidden");
             this._saveState();
+            this._notifyMilestone(
+                "pomodoro",
+                "Heurix · Bloque Pomodoro completado (25:00)",
+                "Toma un descanso de 5 min o continúa en Flow.",
+            );
         }
 
         if (this.status === "paused") {
@@ -528,6 +704,11 @@ export class DualStudyTimer {
             this.breakNotified = true;
             this._saveState();
             this.onToast("Descanso de 5 min completado. Pulsa Reanudar cuando estés listo.", "success");
+            this._notifyMilestone(
+                "break",
+                "Heurix · Descanso de 5 min completado",
+                "Pulsa Reanudar cuando estés listo para volver al foco.",
+            );
         }
 
         if (Date.now() - this.lastPersistMs >= 5000) {
@@ -595,6 +776,29 @@ export class DualStudyTimer {
             this.el.focusPill.textContent = label;
             this.el.focusPill.classList.toggle("hidden", !label);
             this.el.focusPill.title = label;
+        }
+
+        // Controles de aviso sonoro offline y notificación opcional (HU-020)
+        if (this.el.soundBtn) {
+            this.el.soundBtn.textContent = this.soundEnabled ? "🔔" : "🔕";
+            this.el.soundBtn.setAttribute("aria-pressed", String(this.soundEnabled));
+            this.el.soundBtn.title = this.soundEnabled
+                ? "Aviso sonoro offline activado (clic para silenciar)"
+                : "Aviso sonoro silenciado (clic para activar)";
+        }
+        if (this.el.notifyBtn) {
+            const supported = this._isNotificationApiAvailable();
+            this.el.notifyBtn.classList.toggle("hidden", !supported);
+            if (supported) {
+                const active = this.notificationsEnabled && window.Notification.permission === "granted";
+                this.el.notifyBtn.setAttribute("aria-pressed", String(active));
+                this.el.notifyBtn.className = active
+                    ? "hidden sm:inline-flex items-center px-1.5 py-1 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 transition"
+                    : "hidden sm:inline-flex items-center px-1.5 py-1 rounded-md text-[11px] font-medium text-gray-500 hover:text-gray-900 hover:bg-white border border-transparent hover:border-gray-200 transition";
+                this.el.notifyBtn.title = active
+                    ? "Notificaciones del navegador activadas (clic para desactivar)"
+                    : "Activar notificaciones del navegador al completar 25:00 o 5:00";
+            }
         }
 
         // Botón toggle

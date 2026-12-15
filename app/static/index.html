@@ -39,7 +39,7 @@
                     <div class="leading-tight">
                         <div class="flex items-center gap-1.5">
                             <span class="text-sm font-semibold tracking-tight text-gray-900">Heurix</span>
-                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v2.0.2</span>
+                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v2.0.3</span>
                         </div>
                         <p class="hidden xl:block text-[10px] text-gray-500">Aprendizaje profundo y trabajo intelectual</p>
                     </div>
@@ -116,6 +116,12 @@
                     Flow
                 </span>
 
+                <button type="button" id="timer-sound-btn" class="px-1.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-white border border-transparent hover:border-gray-200 transition" title="Aviso sonoro offline activado (clic para silenciar)" aria-label="Alternar aviso sonoro" aria-pressed="true">
+                    🔔
+                </button>
+                <button type="button" id="timer-notify-btn" class="hidden sm:inline-flex items-center px-1.5 py-1 rounded-md text-[11px] font-medium text-gray-500 hover:text-gray-900 hover:bg-white border border-transparent hover:border-gray-200 transition" title="Activar notificaciones del navegador al completar 25:00 o 5:00" aria-label="Alternar notificaciones del navegador" aria-pressed="false">
+                    Notif
+                </button>
                 <button type="button" id="timer-toggle-btn" class="px-2 py-1 rounded-md text-xs font-medium bg-gray-900 text-white hover:bg-gray-800 transition">
                     Iniciar
                 </button>
@@ -543,6 +549,9 @@
                     <span id="sessions-count-label" class="font-mono-num text-xs text-gray-500">0 sesiones</span>
                     <button type="button" id="btn-export-csv" class="px-3 h-8 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
                         Exportar CSV
+                    </button>
+                    <button type="button" id="btn-export-backup-json" class="px-3 h-8 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition" title="Descargar respaldo JSON completo (espacios, temas, sesiones, etiquetas y perfil RPG)">
+                        Respaldo JSON
                     </button>
                 </div>
             </div>

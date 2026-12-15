@@ -18,7 +18,7 @@ from app.schemas import (
     SessionsSummaryResponse,
     SessionUpdate,
 )
-from app.services import session_service
+from app.services import backup_service, session_service
 from app.services.session_service import SessionFilters
 
 router = APIRouter(prefix="/api/sessions", tags=["Sesiones"])
@@ -149,6 +149,17 @@ def export_sessions_csv(
         content=csv_bytes,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="heurix_sessions.csv"'},
+    )
+
+
+@router.get("/export/backup")
+def export_full_backup(db: Session = Depends(get_db)) -> Response:
+    """Descarga un snapshot JSON completo con metadatos, historial, etiquetas y perfil RPG."""
+    backup_bytes, filename = backup_service.export_full_backup_json(db)
+    return Response(
+        content=backup_bytes,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

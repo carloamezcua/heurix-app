@@ -19,6 +19,7 @@ htmlcov/
 *.db
 *.sqlite3
 *.log
+backups/
 
 # Sistema operativo y editores
 .DS_Store

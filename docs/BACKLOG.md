@@ -13,7 +13,7 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v2.0.2`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética + Pausas + Ciclos 3:1) |
+| **Uso diario (Estable)** | `main` (`v2.0.3`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética + Pausas + Ciclos 3:1 + Pulido Diario) |
 | **Prueba / Desarrollo** | `dev` | `heurix-app/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
@@ -224,61 +224,40 @@
 
 ---
 
-## Horizonte `v2.0.3` — Pulido de herramienta diaria *(Siguiente en cola — construir a la par del uso)*
+## Horizonte `v2.0.3` — Pulido de herramienta diaria *(Publicado en `main` — `v2.0.3`)*
 
 > Incrementos cortos e independientes pensados para eliminar roces reales detectados al usar `stable/` todos los días mientras se acumulan datos para `HU-016` y `v2.1`.
 
-### `[ ]` HU-018 · Precisión de clasificación diaria (`Bloque Profundo` por tramo continuo + `time_slot` por punto medio)
+### `[x]` HU-018 · Precisión de clasificación diaria (`Bloque Profundo` por tramo continuo + `time_slot` por punto medio)
 **Como** usuario diario de Heurix,  
 **quiero** que la sugerencia automática de `Bloque Profundo` reconozca bloques largos con cortes menores (usando `longest_focus_streak` de `HU-017`) y que la franja circadiana (`time_slot`) clasifique por el punto medio de la sesión,  
 **para** confiar en los indicadores del Dashboard sin tener que corregir manualmente sesiones largas o sesiones que cruzan fronteras horarias (p. ej. `23:58 → 01:28`).
 
-- **Decisiones cerradas (cero migración SQL):**
-  1. **Bloque Profundo justo (`suggest_work_block_type` en `app/domain.py`):**
-     - Con `pause_events` (`longest_focus_streak` disponible): sugerir **`Profundo`** si `longest_focus_streak >= 25 min`, `interruptions_count <= 2` y la proporción de pausas involuntarias (`paused_minutes / (duration_minutes + (break_minutes or 0) + (paused_minutes or 0))`) es `< 40%`.
-     - Sin `pause_events` (sesiones manuales): sugerir **`Profundo`** si (`interruptions_count == 0` y `duration_minutes >= 25`) **o** (`interruptions_count == 1` y `duration_minutes >= 50`).
-     - Bloques `< 20 min`: `Superficial` (`0 int.`) o `Fragmentado` (`>= 1 int.`).
-     - UI (`index.html`): renombrar chip `Profundo (sin cortes)` → **`Profundo`** (conservando override manual principalmente para tareas `Superficiales`).
-  2. **Franja circadiana por punto medio (`determine_time_slot` en `app/domain.py`):**
-     - Calcular el punto medio del intervalo **real** (`start_time → actual_end_time`, usando `end_time` si `actual_end_time` es `NULL`), soportando cruce de medianoche (`23:58 → 01:28` → punto medio `00:43` → `Madrugada`).
-     - Aplicado a sesiones nuevas y editadas; conservar `session_date` en la fecha de inicio y mantener el corte inter-sesión de `HU-017` por `session_date`.
-- **Criterios de aceptación:**
-  - Pruebas unitarias en `test_domain.py` y de integración en `test_api.py` cubriendo `80m` con 1 corte al min 10 (`Profundo`), pausas involuntarias `>= 40%` (`Fragmentado`), manuales `50m + 1 int.` (`Profundo`) y punto medio cruzando medianoche / fronteras (`06:00`, `12:00`, `18:00`, `00:00`).
+- **Implementado (cero migración SQL):**
+  1. **Bloque Profundo justo (`suggest_work_block_type` en `app/domain.py`):** con `pause_events` (`longest_focus_streak` disponible) sugiere `Profundo` si `longest_focus_streak >= 25 min`, `interruptions_count <= 2` y `paused_minutes / total_minutes < 40%`; sin `pause_events` (manuales), si (`0 int.` y `>= 25 min`) o (`1 int.` y `>= 50 min`); `< 20 min` queda en `Superficial` (`0 int.`) o `Fragmentado` (`>= 1 int.`). `SessionPreviewRequest`, `session_service.py`, `recalculation.py` y `modals.js` sincronizan `break_minutes`/`paused_minutes` y `index.html` renombra el chip a **`Profundo`**.
+  2. **Franja circadiana por punto medio (`determine_time_slot` en `app/domain.py`):** calcula el punto medio del intervalo real (`start_time → actual_end_time`, con respaldo `end_time`) soportando cruce de medianoche (`23:58 → 01:28` → `00:43` → `Madrugada`), aplicado en creación, preview y edición sin alterar `session_date` ni los ciclos inter-sesión (`HU-017`).
 
 ---
 
-### `[ ]` HU-019 · Filtro de periodo en Dashboard (`7 d | 30 d | 90 d | Todo`) y puente *siguiente paso* entre sesiones
+### `[x]` HU-019 · Filtro de periodo en Dashboard (`7 d | 30 d | 90 d | Todo`) y puente *siguiente paso* entre sesiones
 **Como** usuario que acumula semanas de estudio y trabajo en proyectos,  
 **quiero** filtrar el Dashboard por ventana de tiempo y dejar una nota breve opcional de *"dónde me quedé / siguiente paso"* que reaparezca al retomar ese tema o tarea,  
 **para** evaluar mi rendimiento reciente sin que el historial antiguo lo tape y arrancar cada nuevo bloque en menos de 5 segundos.
 
-- **Decisiones cerradas (cero migración SQL):**
-  1. **Selector de periodo en Dashboard (`index.html`, `state.js`, `api.js`, `dashboard.js`):**
-     - Añadir control `7 d | 30 d | 90 d | Todo` en la barra de filtros globales del Dashboard conectado a los parámetros `date_from` y `date_to` ya existentes en `GET /api/analytics/summary` (calculados respecto a `today_local` / fecha local).
-  2. **Puente *ready-to-resume* transversal reutilizando `study_sessions.notes` (`modals.js`, `sessions`):**
-     - Hacer visible `sess-notes` como campo breve de 1 línea en el cierre de sesión (Estudio y Trabajo, sin requerir abrir detalles ocultos ni marcar `Me atoré`).
-     - Al abrir el modal **Pre-sesión** y seleccionar un espacio/tema, mostrar una tarjeta discreta con la **última nota no vacía** de ese tema (o de la materia/proyecto si no hay tema), indicando fecha relativa para retomar en `< 5 s`.
-- **Criterios de aceptación:**
-  - Cambiar periodo en Dashboard actualiza KPIs, gráficas e insights respetando también los filtros de modo (`Todo | Estudio | Trabajo`) y `#tag`.
-  - Pre-sesión muestra la última nota relevante (sin bloquear el inicio si no existe ninguna) y respeta cambios de materia/tema en línea.
+- **Implementado (cero migración SQL):**
+  1. **Selector de periodo en Dashboard (`index.html`, `state.js`, `dashboard.js`, `app.js`):** añadido grupo `7 d | 30 d | 90 d | Todo` en la barra de filtros globales sincronizado con `date_from`/`date_to` locales sobre `GET /api/analytics/summary` y conviviendo con los filtros de modo (`Todo | Estudio | Trabajo`), contexto, espacio, `#tag` y fechas manuales.
+  2. **Puente *siguiente paso* reutilizando `study_sessions.notes` (`schemas.py`, `session_service.py`, `routers/sessions.py`, `api.js`, `modals.js`, `index.html`):** campo `sess-notes` visible directamente en 1 línea al cerrar sesiones (Estudio y Trabajo), nuevo endpoint `GET /api/sessions/latest-note` y tarjeta discreta en el modal **Pre-sesión** con la última nota no vacía del tema (o espacio si no hay tema) y fecha relativa (`hoy`, `ayer`, `hace N d`), con degradación limpia cuando no existe ninguna.
 
 ---
 
-### `[ ]` HU-020 · Aviso discreto offline del cronómetro y respaldo rápido de datos (`stable/`)
+### `[x]` HU-020 · Aviso discreto offline del cronómetro y respaldo rápido de datos (`stable/`)
 **Como** usuario que trabaja en el IDE o en cuaderno con la pestaña de Heurix en segundo plano y acumula datos reales a diario,  
 **quiero** un aviso sonoro suave opcional (100 % offline) al completar un bloque o descanso y una forma sencilla de respaldar mi base local sin depender de mi memoria,  
 **para** no pasarme de descanso sin darme cuenta y proteger meses de historial frente a cualquier fallo.
 
-- **Decisiones cerradas (cero migración SQL):**
-  1. **Aviso pasivo offline (`timer.js`, `index.html`):**
-     - Tono suave sintetizado con **Web Audio API** (cero archivos externos/CDNs) al cumplir `25:00` en Pomodoro y al completar `5:00` en `Descanso`, con botón de silencio `🔔/🔕` persistido en `localStorage`.
-     - Notificación opcional del navegador (`Notification API`) solo si el usuario la habilita explícitamente (degradación limpia si no hay permiso).
-  2. **Respaldo rápido en 2 capas (`scripts/backup-heurix.sh` + UI/API):**
-     - Script `scripts/backup-heurix.sh` que ejecuta `pg_dump` comprimido (`.sql.gz`) con fecha en `backups/` (excluido en `.gitignore`) y conserva automáticamente los últimos 10 respaldos.
-     - Endpoint `GET /api/sessions/export/backup` (o `/api/backup/export`) + botón discreto **"Respaldo JSON"** en la app (junto a `Exportar CSV` en `Sesiones` o en `Perfil`) que descarga en 1 clic un snapshot JSON completo (`subjects`, `topics`, `sessions`, `tags`, `profile`, `wallet`, `inventory`, `achievements`) con metadatos de versión y fecha.
-- **Criterios de aceptación:**
-  - Sonido silenciable y persistido en `localStorage`, probado sin errores cuando `AudioContext` o `Notification` no están disponibles.
-  - `bash -n scripts/backup-heurix.sh` en verde, `.gitignore` protege `backups/`, y prueba de integración en `test_api.py` verificando el snapshot JSON completo.
+- **Implementado (cero migración SQL):**
+  1. **Aviso pasivo offline (`timer.js`, `index.html`):** tono suave sintetizado 100 % offline con Web Audio API al completar `25:00` en Pomodoro y `5:00` en `Descanso`, con botón `🔔/🔕` persistido en `localStorage`, degradación segura sin `AudioContext` y soporte opt-in para `Notification API` solo si el usuario lo activa explícitamente.
+  2. **Respaldo en 2 capas (`scripts/backup-heurix.sh`, `.gitignore`, `app/services/backup_service.py`, `routers/sessions.py`, `api.js`, `app.js`, `index.html`):** script `scripts/backup-heurix.sh` (`pg_dump` comprimido `.sql.gz` en `backups/` con rotación automática de los últimos 10 y `backups/` en `.gitignore`) + endpoint `GET /api/sessions/export/backup` y botón **"Respaldo JSON"** junto a `Exportar CSV` descargando el snapshot completo (`metadata`, `subjects`, `topics`, `sessions`, `tags`, `profile`, `wallet`, `inventory`, `achievements`). Versión actualizada a `APP_VERSION = "2.0.3"`.
 
 ---
 

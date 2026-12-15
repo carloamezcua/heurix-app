@@ -162,6 +162,9 @@ export const api = {
     getSessionsCsvUrl(filters = {}) {
         return `/api/sessions/export/csv${buildQueryString(filters)}`;
     },
+    getFullBackupJsonUrl() {
+        return "/api/sessions/export/backup";
+    },
 
     // Etiquetas
     listTags() {

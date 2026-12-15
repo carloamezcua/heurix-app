@@ -2465,3 +2465,102 @@ def test_hu019_period_filter_and_latest_session_note(client: TestClient) -> None
     assert note_work_proj["session_id"] == s_work_proj["id"]
     assert note_work_proj["session_date"] == d0
     assert note_work_proj["notes"] == "Verificar pruebas de integración de HU-019"
+
+
+# ---------------------------------------------------------------------------
+# Respaldo JSON completo con metadatos (HU-020)
+# ---------------------------------------------------------------------------
+
+
+def test_hu020_full_json_backup_export(client: TestClient) -> None:
+    study_subj = client.post(
+        "/api/subjects",
+        json={"name": "Sistemas Operativos", "context": "Escuela", "weekly_goal_hours": 6},
+    ).json()
+    topic_a = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Planificación CPU"},
+    ).json()
+    topic_b = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Memoria Virtual"},
+    ).json()
+
+    created_sess = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic_b["id"],
+            "session_date": date.today().isoformat(),
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "actual_end_time": "09:55",
+            "timer_mode": "pomodoro_to_flow",
+            "breaks_taken": 1,
+            "break_minutes": 5,
+            "paused_minutes": 0,
+            "pause_events": [{"type": "break", "at_net_min": 25, "duration_sec": 300}],
+            "energy_level": 4,
+            "post_energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "processing_modality": "extraccion_esforzada",
+            "perceived_effort": "retadora",
+            "applied_topic_ids": [topic_a["id"]],
+            "tags": ["sistemas", "examen"],
+            "notes": "Repasar paginación multinivel mañana",
+        },
+    )
+    assert created_sess.status_code == 201
+    sess_id = created_sess.json()["id"]
+
+    res = client.get("/api/sessions/export/backup")
+    assert res.status_code == 200
+    assert "application/json" in res.headers["content-type"]
+    assert "attachment;" in res.headers["content-disposition"]
+    assert "heurix_backup_" in res.headers["content-disposition"]
+    assert res.headers["content-disposition"].endswith('.json"')
+
+    snapshot = res.json()
+    expected_keys = {
+        "metadata",
+        "subjects",
+        "topics",
+        "sessions",
+        "tags",
+        "profile",
+        "wallet",
+        "inventory",
+        "achievements",
+    }
+    assert expected_keys.issubset(snapshot.keys())
+
+    meta = snapshot["metadata"]
+    assert meta["app_name"] == "Heurix"
+    assert meta["app_version"] == APP_VERSION
+    assert meta["exported_at"]
+    assert meta["exported_date"]
+    assert meta["counts"]["subjects"] == 1
+    assert meta["counts"]["topics"] == 2
+    assert meta["counts"]["sessions"] == 1
+    assert meta["counts"]["tags"] == 2
+
+    assert snapshot["subjects"][0]["name"] == "Sistemas Operativos"
+    assert {t["name"] for t in snapshot["topics"]} == {"Planificación CPU", "Memoria Virtual"}
+    assert {t["slug"] for t in snapshot["tags"]} == {"sistemas", "examen"}
+
+    exported_sess = snapshot["sessions"][0]
+    assert exported_sess["id"] == sess_id
+    assert exported_sess["notes"] == "Repasar paginación multinivel mañana"
+    assert exported_sess["applied_topic_ids"] == [topic_a["id"]]
+    assert exported_sess["tags"] == ["examen", "sistemas"]
+    assert exported_sess["pause_events"] == [{"type": "break", "at_net_min": 25, "duration_sec": 300}]
+
+    assert snapshot["profile"] is not None
+    assert snapshot["profile"]["display_name"] == "Explorador"
+    assert {"balances", "ledger"}.issubset(snapshot["wallet"].keys())
+    assert any(b["currency_code"] == "coins" and b["balance"] > 0 for b in snapshot["wallet"]["balances"])
+    assert len(snapshot["wallet"]["ledger"]) >= 1
+    assert len(snapshot["inventory"]) >= 3
+    assert isinstance(snapshot["achievements"], list)
