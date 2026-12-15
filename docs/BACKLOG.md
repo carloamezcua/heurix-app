@@ -1,7 +1,7 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
 **Rama de trabajo:** `dev` (`heurix-app/dev/`)  
-**Última actualización:** 2026-12-14  
+**Última actualización:** 2026-12-15  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
 > **Convención de estados:**  
@@ -224,7 +224,67 @@
 
 ---
 
-### `[?]` HU-016 · Analítica de eficiencia de foco, concentración extrema y recuperación por pausas *(Fase 2 — tras 2–3 semanas de datos de `HU-015` y `HU-017`)*
+## Horizonte `v2.0.3` — Pulido de herramienta diaria *(Siguiente en cola — construir a la par del uso)*
+
+> Incrementos cortos e independientes pensados para eliminar roces reales detectados al usar `stable/` todos los días mientras se acumulan datos para `HU-016` y `v2.1`.
+
+### `[ ]` HU-018 · Precisión de clasificación diaria (`Bloque Profundo` por tramo continuo + `time_slot` por punto medio)
+**Como** usuario diario de Heurix,  
+**quiero** que la sugerencia automática de `Bloque Profundo` reconozca bloques largos con cortes menores (usando `longest_focus_streak` de `HU-017`) y que la franja circadiana (`time_slot`) clasifique por el punto medio de la sesión,  
+**para** confiar en los indicadores del Dashboard sin tener que corregir manualmente sesiones largas o sesiones que cruzan fronteras horarias (p. ej. `23:58 → 01:28`).
+
+- **Decisiones cerradas (cero migración SQL):**
+  1. **Bloque Profundo justo (`suggest_work_block_type` en `app/domain.py`):**
+     - Con `pause_events` (`longest_focus_streak` disponible): sugerir **`Profundo`** si `longest_focus_streak >= 25 min`, `interruptions_count <= 2` y la proporción de pausas involuntarias (`paused_minutes / (duration_minutes + (break_minutes or 0) + (paused_minutes or 0))`) es `< 40%`.
+     - Sin `pause_events` (sesiones manuales): sugerir **`Profundo`** si (`interruptions_count == 0` y `duration_minutes >= 25`) **o** (`interruptions_count == 1` y `duration_minutes >= 50`).
+     - Bloques `< 20 min`: `Superficial` (`0 int.`) o `Fragmentado` (`>= 1 int.`).
+     - UI (`index.html`): renombrar chip `Profundo (sin cortes)` → **`Profundo`** (conservando override manual principalmente para tareas `Superficiales`).
+  2. **Franja circadiana por punto medio (`determine_time_slot` en `app/domain.py`):**
+     - Calcular el punto medio del intervalo **real** (`start_time → actual_end_time`, usando `end_time` si `actual_end_time` es `NULL`), soportando cruce de medianoche (`23:58 → 01:28` → punto medio `00:43` → `Madrugada`).
+     - Aplicado a sesiones nuevas y editadas; conservar `session_date` en la fecha de inicio y mantener el corte inter-sesión de `HU-017` por `session_date`.
+- **Criterios de aceptación:**
+  - Pruebas unitarias en `test_domain.py` y de integración en `test_api.py` cubriendo `80m` con 1 corte al min 10 (`Profundo`), pausas involuntarias `>= 40%` (`Fragmentado`), manuales `50m + 1 int.` (`Profundo`) y punto medio cruzando medianoche / fronteras (`06:00`, `12:00`, `18:00`, `00:00`).
+
+---
+
+### `[ ]` HU-019 · Filtro de periodo en Dashboard (`7 d | 30 d | 90 d | Todo`) y puente *siguiente paso* entre sesiones
+**Como** usuario que acumula semanas de estudio y trabajo en proyectos,  
+**quiero** filtrar el Dashboard por ventana de tiempo y dejar una nota breve opcional de *"dónde me quedé / siguiente paso"* que reaparezca al retomar ese tema o tarea,  
+**para** evaluar mi rendimiento reciente sin que el historial antiguo lo tape y arrancar cada nuevo bloque en menos de 5 segundos.
+
+- **Decisiones cerradas (cero migración SQL):**
+  1. **Selector de periodo en Dashboard (`index.html`, `state.js`, `api.js`, `dashboard.js`):**
+     - Añadir control `7 d | 30 d | 90 d | Todo` en la barra de filtros globales del Dashboard conectado a los parámetros `date_from` y `date_to` ya existentes en `GET /api/analytics/summary` (calculados respecto a `today_local` / fecha local).
+  2. **Puente *ready-to-resume* transversal reutilizando `study_sessions.notes` (`modals.js`, `sessions`):**
+     - Hacer visible `sess-notes` como campo breve de 1 línea en el cierre de sesión (Estudio y Trabajo, sin requerir abrir detalles ocultos ni marcar `Me atoré`).
+     - Al abrir el modal **Pre-sesión** y seleccionar un espacio/tema, mostrar una tarjeta discreta con la **última nota no vacía** de ese tema (o de la materia/proyecto si no hay tema), indicando fecha relativa para retomar en `< 5 s`.
+- **Criterios de aceptación:**
+  - Cambiar periodo en Dashboard actualiza KPIs, gráficas e insights respetando también los filtros de modo (`Todo | Estudio | Trabajo`) y `#tag`.
+  - Pre-sesión muestra la última nota relevante (sin bloquear el inicio si no existe ninguna) y respeta cambios de materia/tema en línea.
+
+---
+
+### `[ ]` HU-020 · Aviso discreto offline del cronómetro y respaldo rápido de datos (`stable/`)
+**Como** usuario que trabaja en el IDE o en cuaderno con la pestaña de Heurix en segundo plano y acumula datos reales a diario,  
+**quiero** un aviso sonoro suave opcional (100 % offline) al completar un bloque o descanso y una forma sencilla de respaldar mi base local sin depender de mi memoria,  
+**para** no pasarme de descanso sin darme cuenta y proteger meses de historial frente a cualquier fallo.
+
+- **Decisiones cerradas (cero migración SQL):**
+  1. **Aviso pasivo offline (`timer.js`, `index.html`):**
+     - Tono suave sintetizado con **Web Audio API** (cero archivos externos/CDNs) al cumplir `25:00` en Pomodoro y al completar `5:00` en `Descanso`, con botón de silencio `🔔/🔕` persistido en `localStorage`.
+     - Notificación opcional del navegador (`Notification API`) solo si el usuario la habilita explícitamente (degradación limpia si no hay permiso).
+  2. **Respaldo rápido en 2 capas (`scripts/backup-heurix.sh` + UI/API):**
+     - Script `scripts/backup-heurix.sh` que ejecuta `pg_dump` comprimido (`.sql.gz`) con fecha en `backups/` (excluido en `.gitignore`) y conserva automáticamente los últimos 10 respaldos.
+     - Endpoint `GET /api/sessions/export/backup` (o `/api/backup/export`) + botón discreto **"Respaldo JSON"** en la app (junto a `Exportar CSV` en `Sesiones` o en `Perfil`) que descarga en 1 clic un snapshot JSON completo (`subjects`, `topics`, `sessions`, `tags`, `profile`, `wallet`, `inventory`, `achievements`) con metadatos de versión y fecha.
+- **Criterios de aceptación:**
+  - Sonido silenciable y persistido en `localStorage`, probado sin errores cuando `AudioContext` o `Notification` no están disponibles.
+  - `bash -n scripts/backup-heurix.sh` en verde, `.gitignore` protege `backups/`, y prueba de integración en `test_api.py` verificando el snapshot JSON completo.
+
+---
+
+## Horizonte `v2.0.4` — Analítica con datos reales *(Activar tras ~20–30 sesiones con `HU-015` y `HU-017`)*
+
+### `[?]` HU-016 · Analítica de eficiencia de foco, concentración extrema y recuperación por pausas *(Fase 2)*
 **Como** usuario con varias semanas de sesiones registradas con `HU-015` y `HU-017`,  
 **quiero** visualizar en el dashboard cómo afectan mis descansos intencionales vs. interrupciones a mi energía ($\Delta E$), en qué minuto del bloque suelo distraerme y cómo evolucionan mis ciclos sostenidos,  
 **para** descubrir mi franja de concentración extrema, mi patrón personal de descanso óptimo y el costo real de la fragmentación.
@@ -235,6 +295,52 @@
   2. ¿Cuál es mi **franja de concentración extrema** (en qué minuto del bloque —`0–10m`, `10–20m`, `20–30m`, `30–45m`, `45m+`— suele aparecer mi primera interrupción vs. cuándo elijo descansar, y cómo evoluciona mi tramo continuo máximo)?
   3. ¿Los **descansos intencionales** y **ciclos sostenidos (`3:1`)** mejoran mi $\Delta E$ y me permiten sostener más tiempo neto diario que trabajar de corrido o con **pausas por interrupción**?
   4. ¿Cómo varía la **recuperación entre sesiones** del mismo día (`energía_inicio(B) - energía_fin(A)`) según la duración del hueco real entre bloques?
+
+---
+
+## Horizonte `v2.1` — Capa Visual Protagonista: El Grafo / Cerebro Heurix *(Evolución progresiva — Capa 1)*
+
+### `[?]` HU-021 · Cerebro Heurix: Grafo interactivo de Conocimiento y Red de Sesiones *(estilo Obsidian + Forest, 100 % offline)*
+**Como** usuario que acumula temas, transferencias, etiquetas y ciclos reales en Heurix,  
+**quiero** visualizar mi aprendizaje y trabajo como un grafo vivo e interactivo que muestre cómo se conectan mis temas y cómo crece mi red de sesiones cada semana,  
+**para** obtener a la vez una herramienta analítica clara y una recompensa visual tangible sin recargar la app con mecánicas pesadas.
+
+- **Por qué es el protagonista de `v2.1`:** Aprovecha conexiones que **ya existen** en PostgreSQL (`parent_topic_id`, `session_applied_topics`, `#tags`, ciclos `3:1`, estado DSR) sin agregar fricción de captura, y unifica utilidad + recompensa visual en una sola metáfora propia de Heurix.
+- **Dos vistas sobre el mismo lienzo (evita la "bola de pelo"):**
+  1. **Vista "Cerebro" (Conocimiento global):** nodos = Espacios (`subjects`) + Temas/Hitos (`topics`); tamaño = tiempo/maestría; brillo/halo = accesibilidad DSR (Estudio) o actividad reciente (Trabajo); aristas conmutables = jerarquía, Transferencia Aplicada y `#tags`. Clic en nodo abre detalle y botón para iniciar sesión.
+  2. **Vista "Red de la Semana / Mes" (magia tipo *Forest*):** cada sesión reciente (7 d / 30 d) enciende una neurona/chispa nueva; los Ciclos Sostenidos (`3:1`) aparecen encadenados y las transferencias lanzan puentes; nunca hay "nodos muertos" (*Honestidad Protegida*).
+- **Integración económica ligera:** mover temas UI básicos hacia preferencia libre/muy accesible (ergonomía) y usar `🪙`/`💎` existentes para desbloquear **estilos visuales del Grafo** (*Constelación*, *Red Neuronal*, *Circuito*, *Tinta sobre Papel*). 100 % offline (Canvas 2D / motor local) y versión sobria en `Modo Sobrio`.
+
+---
+
+## Horizonte `v2.2` — Identidad, Avatar y Curación Narrativa *(Evolución progresiva — Capa 2)*
+
+### `[?]` HU-022 · Avatar / Compañero personalizable y curación narrativa de logros, títulos y emblemas
+**Como** usuario que ya domina el núcleo de `v2.0` y el Grafo de `v2.1`,  
+**quiero** expresar mi identidad con un Avatar/Compañero sobrio personalizable y contar con logros, títulos y emblemas inspirados en personajes e hitos reales de la ciencia y el pensamiento,  
+**para** añadir expresión personal sin competir con el flujo diario ni sobrecargar la interfaz inicial.
+
+- **Alcance propuesto:**
+  1. **Curación narrativa 100 % *data-driven*:** renombrar logros, títulos y emblemas en `data/gamification_catalog.json` conservando `code` estable (cero migraciones SQL ni pérdida de progreso).
+  2. **Avatar sobrio por slots limpios:** activar progresivamente las categorías ya previstas en el esquema `0005` (`hat`, `outfit`, `accessory`, `desk_pet`, `frame`), ocultable en `Modo Sobrio`.
+
+---
+
+## Horizonte `v2.3+` — Coleccionismo profundo y Laboratorio Experimental *(Evolución progresiva — Capa 3)*
+
+### `[?]` HU-023 · Compendio coleccionable y cofres éticos offline
+**Como** usuario con un catálogo amplio de piezas de Grafo (`HU-021`) y Avatar (`HU-022`),  
+**quiero** un Compendio coleccionable y cofres éticos opcionales 100 % offline (*pity* corto $\le 10$, protección histórica de duplicados y variantes *Shiny*),  
+**para** dar sumidero divertido a largo plazo a las recompensas acumuladas sin recurrir a patrones manipulativos.
+
+- **Regla anti-fatiga económica:** mantener únicamente `🪙` y `💎` mientras sea posible; activar divisas de Esencia (`study_essence` / `work_essence`) solo si el tamaño del catálogo realmente las justifica.
+
+---
+
+### `[?]` HU-024 · Laboratorio Experimental personal (`experimental_modules`)
+**Como** usuario curioso por optimizar sus propios hábitos de foco y estudio,  
+**quiero** activar auto-experimentos personales ligeros (p. ej. *silencio vs. música instrumental*, *bloques 25/5 vs. 45/10*) sobre la columna `experimental_modules` que ya existe en `study_sessions`,  
+**para** comparar resultados reales de mis propias hipótesis en el Dashboard.
 
 ---
 
@@ -257,12 +363,10 @@
 
 ## Inbox — Ideas sueltas por clasificar
 
-> Anota aquí cualquier molestia, bug, pregunta o idea rápida que surja al usar la app o leer el código. No hace falta ordenarla al momento; en cada revisión la promovemos a una HU o la descartamos.
+> Anota aquí cualquier molestia, bug, pregunta o idea rápida que surja al usar `stable/` a diario o al leer el código. No hace falta ordenarla al momento; en cada revisión la promovemos a una HU o la descartamos.
 
-- **Dirección de gamificación `v2.1` (Avatar, accesorios y coleccionables > compra de temas):** Tras revisar la experiencia `v2.0` frente a las fuentes (*Sailer et al., 2017*; *Peters & Calvo, 2022*; *Mayrhofer et al., 2026*; *Thavamuni et al., 2025*), mover los temas básicos de UI hacia preferencia libre/muy accesible (ergonomía visual) y centrar la economía y recompensas de `v2.1` en **Avatar personalizable** (atuendos, sombreros, accesorios, acompañantes de escritorio, marcos), **Compendio coleccionable** y **cofres éticos offline** (*pity* corto $\le 10$, protección histórica de duplicados y variantes *Shiny*). El esquema `0005` ya soporta estas categorías y columnas sin migraciones destructivas.
-- **Curación narrativa de logros, títulos y emblemas (`HU-010`, post-MVP):** Renombrar los logros, títulos equipables y emblemas de `data/gamification_catalog.json` para que reflejen personajes e hitos destacables de la ciencia, el aprendizaje y el pensamiento en general (no cerrados a un solo campo). En `v2.0` MVP todos los ítems usarán un `code` técnico estable y se sincronizarán desde el JSON, de modo que el renombrado futuro será 100 % *data-driven* sin migraciones SQL ni pérdida de progreso.
-- **Divisas de Esencia (`study_essence` / `work_essence`, `v2.1+`):** Extender la billetera SQL extensible cuando el catálogo de recompensas/coleccionables crezca lo suficiente para sostener sumideros propios por rama.
-- **Rested XP (`v2.0.1`):** Evaluar tras 2–4 semanas de uso real de `v2.0` si un bono positivo ligero tras descanso mejora la experiencia sin complicar el recálculo inter-día.
+- **Rested XP (evaluación post-uso):** Evaluar tras 2–4 semanas de uso real si un bono positivo ligero tras descanso inter-día aporta valor o sobra frente a los Ciclos Sostenidos (`HU-017`) y el Ritmo Sostenible.
+- **Divisas de Esencia (`study_essence` / `work_essence`):** Solo activar si en `v2.3+` el catálogo de coleccionables crece lo suficiente para necesitar sumideros propios por rama; por regla anti-fatiga, priorizar mantener solo `🪙` y `💎`.
 
 ---
 
@@ -281,3 +385,4 @@
 | 2026-12-12 | Cerrar diseño del MVP `HU-010` (`v2.0`) en 4 Fases/PRs: 2 divisas visibles (`🪙`/`💎`) sobre BD extensible, pestaña `Perfil` + info en header + *Modo Sobrio*, 6 temas CSS, 12 logros duales, curva continua anti-*farming* (4 h suave) y recálculo híbrido con backfill de `v1.2.0`. | Entregar valor determinista y 100 % ético cuanto antes sin frenarse por arte custom ni curación final de nombres, manteniendo el esquema listo para `v2.1+`. |
 | 2026-12-12 | Priorizar `HU-015` (`v2.0.1`: medición de `Descanso` vs. `Pausa` en timer + `post_energy_level` en Estudio) antes de expandir gamificación `v2.1`, difiriendo sus gráficas a `HU-016`. | Corregir fricción real detectada en el flujo diario y empezar a recolectar señal limpia de pausas y $\Delta E$ desde ya, dejando las gráficas para cuando exista muestra suficiente (~20–30 sesiones). |
 | 2026-12-14 | Definir `HU-017` (`v2.0.2`: `pause_events` intra-sesión, Ciclos Sostenidos con regla proporcional `3:1`, equidad de Flow en Libre y resumen de sesiones/pulso diario) y ampliar `HU-016` con Franja de Concentración Extrema. | Permitir medir cuándo aparecen distracciones dentro del bloque sin fricción extra y premiar el retorno disciplinado tras descanso (`3 min` a `min(15 min, ⌊Foco A / 3⌋)`) también en modo Libre sin aceptar descansos desproporcionados en bloques cortos. |
+| 2026-12-15 | Ordenar la hoja de ruta por evolución progresiva a la par del uso diario: `v2.0.3` (pulido diario `HU-018`–`HU-020`) → `v2.0.4` (`HU-016` analítica) → `v2.1` (`HU-021` Grafo/Cerebro Heurix) → `v2.2` (`HU-022` Avatar y curación narrativa) → `v2.3+` (`HU-023` Compendio/Cofres y `HU-024` Laboratorio), manteniendo economía simple (`🪙`/`💎`). | Evitar "sopa de mecánicas" desde el día 1, construir en incrementos pequeños guiados por uso real en `stable/` y que cada capa nueva potencie a la anterior sin sobrecargar el flujo diario `< 15 s`. |
