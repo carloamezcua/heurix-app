@@ -6,26 +6,32 @@ import math
 import pytest
 
 from app.domain import (
+    DAILY_CONTINUITY_BONUS_CAP,
     ActivityType,
     AiDesignMode,
     CognitiveDebtRisk,
     DailySequenceType,
     DelayedRecallCheck,
     MasteryTier,
+    PauseEvent,
+    PauseEventType,
     PerceivedEffort,
     ProcessingModality,
     ProgressLayer,
+    SessionTimingInput,
     StudyMedium,
     SubjectContext,
     TimerMode,
     TrackingMode,
     WorkActivityType,
     WorkBlockType,
+    analyze_day_continuity,
     apply_transfer_boost,
     calculate_anti_cramming_factor,
     calculate_duration_minutes,
     calculate_focus_efficiency_pct,
     calculate_level_progress,
+    calculate_longest_focus_streak,
     calculate_retrievability,
     calculate_session_xp,
     calculate_work_session_xp,
@@ -36,6 +42,8 @@ from app.domain import (
     determine_time_slot,
     evaluate_cognitive_debt,
     is_in_optimal_window,
+    is_valid_sustained_break_seconds,
+    max_sustained_break_minutes,
     normalize_tag_slug,
     should_prompt_recall_check,
     suggest_work_block_type,
@@ -695,3 +703,310 @@ def test_evaluate_cognitive_debt_scores_risks_and_intention_gap() -> None:
     assert auto_gen.score == 100
     assert auto_gen.risk == CognitiveDebtRisk.ALTA
     assert auto_gen.intention_processing_gap is False
+
+
+# ---------------------------------------------------------------------------
+# Línea de tiempo intra-sesión, Ciclos Sostenidos 3:1 y equidad (HU-017)
+# ---------------------------------------------------------------------------
+
+
+def test_calculate_longest_focus_streak() -> None:
+    # Sesiones históricas / manuales sin timeline -> None
+    assert calculate_longest_focus_streak(50, None) is None
+
+    # Sesión cronometrada sin eventos -> duración completa
+    assert calculate_longest_focus_streak(50, []) == 50
+
+    # Micro-pausa < 30 s (clic accidental) no corta la racha
+    assert (
+        calculate_longest_focus_streak(
+            50,
+            [{"type": "pause", "at_net_min": 20, "duration_sec": 12}],
+        )
+        == 50
+    )
+
+    # Pausa >= 30 s, break >= 30 s e interrupción explícita sí marcan cortes
+    assert (
+        calculate_longest_focus_streak(
+            60,
+            [
+                {"type": "interruption", "at_net_min": 12, "duration_sec": 0},
+                {"type": "pause", "at_net_min": 48, "duration_sec": 90},
+            ],
+        )
+        == 36
+    )
+    assert (
+        calculate_longest_focus_streak(
+            50,
+            [{"type": "break", "at_net_min": 25, "duration_sec": 300}],
+        )
+        == 25
+    )
+
+    # Eventos con at_net_min > duration (tras acortar hora fin) se acotan sin romper
+    assert (
+        calculate_longest_focus_streak(
+            30,
+            [{"type": "break", "at_net_min": 40, "duration_sec": 300}],
+        )
+        == 30
+    )
+
+    with pytest.raises(ValueError, match="duration_minutes"):
+        calculate_longest_focus_streak(0, [])
+    with pytest.raises(ValueError, match="at_net_min"):
+        calculate_longest_focus_streak(30, [{"type": "pause", "at_net_min": -1, "duration_sec": 60}])
+    with pytest.raises(ValueError, match="duration_sec"):
+        calculate_longest_focus_streak(30, [{"type": "break", "at_net_min": 10, "duration_sec": -5}])
+
+
+def test_sustained_cycle_proportional_3_to_1_boundaries() -> None:
+    assert max_sustained_break_minutes(19) == 0
+    assert max_sustained_break_minutes(20) == 6
+    assert max_sustained_break_minutes(25) == 8
+    assert max_sustained_break_minutes(30) == 10
+    assert max_sustained_break_minutes(45) == 15
+    assert max_sustained_break_minutes(90) == 15
+
+    # 20 min -> 3..6 min (180..360 s)
+    assert is_valid_sustained_break_seconds(20, 180, 20) is True
+    assert is_valid_sustained_break_seconds(20, 360, 20) is True
+    assert is_valid_sustained_break_seconds(20, 179, 20) is False
+    assert is_valid_sustained_break_seconds(20, 361, 20) is False
+
+    # 25 min -> 3..8 min (180..480 s)
+    assert is_valid_sustained_break_seconds(25, 300, 25) is True
+    assert is_valid_sustained_break_seconds(25, 480, 20) is True
+    assert is_valid_sustained_break_seconds(25, 540, 25) is False
+
+    # 45 min y 60 min -> tope máximo 15 min (900 s)
+    assert is_valid_sustained_break_seconds(45, 900, 20) is True
+    assert is_valid_sustained_break_seconds(45, 960, 20) is False
+    assert is_valid_sustained_break_seconds(60, 900, 25) is True
+    assert is_valid_sustained_break_seconds(60, 960, 25) is False
+
+    # Tramos < 20 min nunca forman ciclo
+    assert is_valid_sustained_break_seconds(19, 300, 25) is False
+    assert is_valid_sustained_break_seconds(25, 300, 19) is False
+
+
+def test_analyze_day_continuity_intra_inter_pause_and_trailing_break() -> None:
+    # 1. Intra-sesión en Cronómetro Libre: 25m -> break 5m -> 25m = 1 ciclo
+    intra_ok = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=1,
+                start_time=time(9, 0),
+                end_time=time(9, 50),
+                actual_end_time=time(9, 55),
+                duration_minutes=50,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(PauseEvent(PauseEventType.BREAK, at_net_min=25, duration_sec=300),),
+            )
+        ]
+    )[1]
+    assert intra_ok.longest_focus_streak_minutes == 25
+    assert intra_ok.intra_session_cycles == 1
+    assert intra_ok.inter_session_cycle is False
+    assert intra_ok.sustained_cycles_count == 1
+    assert intra_ok.has_flow_immersion is False
+    assert intra_ok.continuity_bonuses_awarded == 1
+
+    # 2. Pausa por distracción (`pause`) NUNCA cuenta como descanso intencional para ciclo
+    intra_pause = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=2,
+                start_time=time(9, 0),
+                end_time=time(9, 50),
+                actual_end_time=time(9, 55),
+                duration_minutes=50,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(PauseEvent(PauseEventType.PAUSE, at_net_min=25, duration_sec=300),),
+            )
+        ]
+    )[2]
+    assert intra_pause.longest_focus_streak_minutes == 25
+    assert intra_pause.sustained_cycles_count == 0
+
+    # 3. Dos breaks seguidos en el mismo minuto neto se fusionan (5m + 5m = 10m > 8m para 25m)
+    merged_break_too_long = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=3,
+                start_time=time(9, 0),
+                end_time=time(9, 50),
+                actual_end_time=time(10, 0),
+                duration_minutes=50,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(
+                    PauseEvent(PauseEventType.BREAK, at_net_min=25, duration_sec=300),
+                    PauseEvent(PauseEventType.BREAK, at_net_min=25, duration_sec=300),
+                ),
+            )
+        ]
+    )[3]
+    assert merged_break_too_long.sustained_cycles_count == 0
+    assert merged_break_too_long.continuity_bonuses_awarded == 0
+
+    # 4. Inter-sesión usando `actual_end_time` (pausa de 5m en S1 desplazó cierre a 09:30 -> S2 a 09:35 = 5m real)
+    inter_day = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=10,
+                start_time=time(9, 0),
+                end_time=time(9, 25),
+                actual_end_time=time(9, 30),
+                duration_minutes=25,
+                timer_mode=TimerMode.POMODORO,
+                pause_events=(PauseEvent(PauseEventType.PAUSE, at_net_min=10, duration_sec=300),),
+            ),
+            SessionTimingInput(
+                session_id=11,
+                start_time=time(9, 35),
+                end_time=time(10, 0),
+                actual_end_time=time(10, 0),
+                duration_minutes=25,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(),
+                tracking_mode=TrackingMode.WORK,
+                work_block_type=WorkBlockType.PROFUNDO,
+            ),
+        ]
+    )
+    assert inter_day[10].sustained_cycles_count == 0
+    assert inter_day[10].continuity_bonuses_awarded == 0
+    assert inter_day[11].inter_session_cycle is True
+    assert inter_day[11].sustained_cycles_count == 1
+    assert inter_day[11].continuity_bonuses_awarded == 1
+
+    # 5. Descanso al final de S1 (`at_net_min == 25`, 5m) + inicio inmediato de S2 (`+1m` = 6m total en 3..8m)
+    trailing_ok = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=20,
+                start_time=time(10, 0),
+                end_time=time(10, 25),
+                actual_end_time=time(10, 30),
+                duration_minutes=25,
+                timer_mode=TimerMode.POMODORO,
+                pause_events=(PauseEvent(PauseEventType.BREAK, at_net_min=25, duration_sec=300),),
+            ),
+            SessionTimingInput(
+                session_id=21,
+                start_time=time(10, 31),
+                end_time=time(10, 56),
+                actual_end_time=time(10, 56),
+                duration_minutes=25,
+                timer_mode=TimerMode.POMODORO,
+                pause_events=(),
+            ),
+        ]
+    )
+    assert trailing_ok[21].inter_session_cycle is True
+    assert trailing_ok[21].sustained_cycles_count == 1
+
+
+def test_continuity_equity_no_double_count_and_daily_cap() -> None:
+    # Equidad exacta en Estudio: 50m Flow Pomodoro == 50m Libre == 25m+5m+25m (intra o inter) = 65 XP Avatar
+    xp_pom_flow = calculate_session_xp(
+        duration_minutes=50,
+        timer_mode=TimerMode.POMODORO_TO_FLOW,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+    )
+    xp_free_flow = calculate_session_xp(
+        duration_minutes=50,
+        timer_mode=TimerMode.FREE_STOPWATCH,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+    )
+    xp_cycle_s1 = calculate_session_xp(
+        duration_minutes=25,
+        timer_mode=TimerMode.POMODORO,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+        continuity_bonuses_count=0,
+    )
+    xp_cycle_s2 = calculate_session_xp(
+        duration_minutes=25,
+        timer_mode=TimerMode.FREE_STOPWATCH,
+        activities=[ActivityType.EJECUCION_CONSTRUCCION],
+        medium=StudyMedium.SCREEN_ONLY,
+        ai_delegation_level=0,
+        prior_daily_minutes=25,
+        continuity_bonuses_count=1,
+    )
+    assert xp_pom_flow.avatar_xp_earned == 65
+    assert xp_free_flow.avatar_xp_earned == 65
+    assert xp_cycle_s1.avatar_xp_earned == 25  # Sesión aislada conserva 100% base (Honestidad Protegida)
+    assert xp_cycle_s1.avatar_xp_earned + xp_cycle_s2.avatar_xp_earned == 65
+
+    # Sin doble conteo Flow + Ciclo sobre el mismo bloque: 45m -> 10m break -> 45m = 2 bonos (no 3)
+    single_90_with_break = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=1,
+                start_time=time(9, 0),
+                end_time=time(10, 30),
+                actual_end_time=time(10, 40),
+                duration_minutes=90,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(PauseEvent(PauseEventType.BREAK, at_net_min=45, duration_sec=600),),
+            )
+        ]
+    )[1]
+    two_45_sessions = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=1,
+                start_time=time(9, 0),
+                end_time=time(9, 45),
+                actual_end_time=time(9, 45),
+                duration_minutes=45,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(),
+            ),
+            SessionTimingInput(
+                session_id=2,
+                start_time=time(9, 55),
+                end_time=time(10, 40),
+                actual_end_time=time(10, 40),
+                duration_minutes=45,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(),
+            ),
+        ]
+    )
+    assert single_90_with_break.raw_continuity_bonuses == 2
+    assert single_90_with_break.sustained_cycles_count == 1
+    assert (
+        two_45_sessions[1].continuity_bonuses_awarded
+        + two_45_sessions[2].continuity_bonuses_awarded
+        == 2
+    )
+    assert two_45_sessions[2].inter_session_cycle is True
+
+    # Tope saludable diario: 5 bloques Flow de 40 min -> solo los primeros 4 reciben bono (+60 XP máx)
+    five_blocks = analyze_day_continuity(
+        [
+            SessionTimingInput(
+                session_id=idx + 1,
+                start_time=time(8 + idx, 0),
+                end_time=time(8 + idx, 40),
+                actual_end_time=time(8 + idx, 40),
+                duration_minutes=40,
+                timer_mode=TimerMode.FREE_STOPWATCH,
+                pause_events=(),
+            )
+            for idx in range(5)
+        ]
+    )
+    awarded_list = [five_blocks[idx + 1].continuity_bonuses_awarded for idx in range(5)]
+    assert awarded_list == [1, 1, 1, 1, 0]
+    assert sum(awarded_list) == DAILY_CONTINUITY_BONUS_CAP

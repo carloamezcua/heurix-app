@@ -14,6 +14,7 @@ from app.schemas import (
     SessionPreviewRequest,
     SessionPreviewResponse,
     SessionResponse,
+    SessionsSummaryResponse,
     SessionUpdate,
 )
 from app.services import session_service
@@ -56,6 +57,38 @@ def list_sessions(
         offset=offset,
     )
     return session_service.list_sessions(db, filters)
+
+
+@router.get("/summary", response_model=SessionsSummaryResponse)
+def get_sessions_summary(
+    subject_id: int | None = Query(default=None, ge=1),
+    topic_id: int | None = Query(default=None, ge=1),
+    context: SubjectContext | None = Query(default=None),
+    tracking_mode: TrackingMode | None = Query(default=None),
+    tag: str | None = Query(default=None),
+    ai_delegation_level: int | None = Query(default=None, ge=0, le=3),
+    medium: StudyMedium | None = Query(default=None),
+    progress_layer: ProgressLayer | None = Query(default=None),
+    date_from: date | None = Query(default=None),
+    date_to: date | None = Query(default=None),
+    search: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> SessionsSummaryResponse:
+    """Devuelve resumen filtrable de sesiones, ciclos sostenidos y promedios de foco."""
+    filters = SessionFilters(
+        subject_id=subject_id,
+        topic_id=topic_id,
+        context=context,
+        tracking_mode=tracking_mode,
+        tag=tag,
+        ai_delegation_level=ai_delegation_level,
+        medium=medium,
+        progress_layer=progress_layer,
+        date_from=date_from,
+        date_to=date_to,
+        search=search,
+    )
+    return session_service.get_sessions_summary(db, filters)
 
 
 @router.post("/preview", response_model=SessionPreviewResponse)

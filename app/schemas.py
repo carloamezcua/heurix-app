@@ -9,12 +9,14 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domain import (
+    DAILY_CONTINUITY_BONUS_CAP,
     ActivityType,
     AiDesignMode,
     CognitiveDebtRisk,
     DailySequenceType,
     DelayedRecallCheck,
     MasteryTier,
+    PauseEventType,
     PerceivedEffort,
     ProcessingModality,
     ProgressLayer,
@@ -259,6 +261,12 @@ class TagSummaryResponse(TagBrief):
 # ---------------------------------------------------------------------------
 
 
+class PauseEventSchema(BaseModel):
+    type: PauseEventType
+    at_net_min: int = Field(..., ge=0)
+    duration_sec: int = Field(default=0, ge=0)
+
+
 class SessionCreate(BaseModel):
     subject_id: int = Field(..., ge=1)
     topic_id: int | None = Field(default=None, ge=1)
@@ -270,6 +278,7 @@ class SessionCreate(BaseModel):
     breaks_taken: int = Field(default=0, ge=0)
     break_minutes: int | None = Field(default=None, ge=0)
     paused_minutes: int | None = Field(default=None, ge=0)
+    pause_events: list[PauseEventSchema] | None = None
     interruptions_count: int = Field(default=0, ge=0)
     energy_level: int = Field(..., ge=1, le=5)
     post_energy_level: int | None = Field(default=None, ge=1, le=5)
@@ -323,6 +332,7 @@ class SessionUpdate(BaseModel):
     breaks_taken: int | None = Field(default=None, ge=0)
     break_minutes: int | None = Field(default=None, ge=0)
     paused_minutes: int | None = Field(default=None, ge=0)
+    pause_events: list[PauseEventSchema] | None = None
     interruptions_count: int | None = Field(default=None, ge=0)
     energy_level: int | None = Field(default=None, ge=1, le=5)
     post_energy_level: int | None = Field(default=None, ge=1, le=5)
@@ -376,7 +386,9 @@ class SessionPreviewRequest(BaseModel):
     session_date: date
     start_time: time
     end_time: time
+    actual_end_time: time | None = None
     timer_mode: TimerMode
+    pause_events: list[PauseEventSchema] | None = None
     interruptions_count: int = Field(default=0, ge=0)
     work_block_type: WorkBlockType | None = None
     delayed_recall_check: DelayedRecallCheck | None = None
@@ -419,6 +431,10 @@ class SessionPreviewResponse(BaseModel):
     progress_layer: ProgressLayer
     days_since_last_touch: float | None
     was_in_optimal_window: bool
+    longest_focus_streak_minutes: int | None = None
+    sustained_cycles_count: int = 0
+    has_flow_immersion: bool = False
+    continuity_bonuses_awarded: int = 0
     avatar_xp_earned: int
     mastery_xp_earned: int
 
@@ -451,7 +467,12 @@ class SessionResponse(BaseModel):
     breaks_taken: int
     break_minutes: int | None = None
     paused_minutes: int | None = None
+    pause_events: list[PauseEventSchema] | None = None
     focus_efficiency_pct: float | None = None
+    longest_focus_streak_minutes: int | None = None
+    sustained_cycles_count: int = 0
+    inter_session_cycle: bool = False
+    has_flow_immersion: bool = False
     interruptions_count: int
     energy_level: int
     post_energy_level: int | None = None
@@ -480,6 +501,17 @@ class SessionResponse(BaseModel):
     tags: list[TagBrief] = Field(default_factory=list)
     gamification_delta: SessionGamificationDeltaSchema | None = None
     created_at: datetime
+
+
+class SessionsSummaryResponse(BaseModel):
+    total_sessions: int = 0
+    total_net_minutes: int = 0
+    sustained_cycles_total: int = 0
+    avg_duration_minutes: float | None = None
+    avg_longest_focus_streak_minutes: float | None = None
+    longest_focus_streak_sample_count: int = 0
+    avg_focus_efficiency_pct: float | None = None
+    focus_efficiency_sample_count: int = 0
 
 
 # ---------------------------------------------------------------------------
@@ -677,8 +709,19 @@ class AnalyticsInsightsSchema(BaseModel):
     cognitive_debt_highlight: CognitiveDebtHighlightSchema | None = None
 
 
+class TodayPulseSchema(BaseModel):
+    date: date
+    sessions_count: int = 0
+    sustained_cycles_count: int = 0
+    net_minutes: int = 0
+    longest_focus_streak_minutes: int | None = None
+    continuity_bonuses_used: int = 0
+    continuity_bonuses_cap: int = DAILY_CONTINUITY_BONUS_CAP
+
+
 class AnalyticsSummaryResponse(BaseModel):
     kpis: AnalyticsKpisSchema
+    today_pulse: TodayPulseSchema
     heatmap_time_energy: list[HeatmapCellSchema]
     optimal_review_map: list[OptimalReviewTopicSchema]
     fluency_vs_retention_by_method: list[FluencyVsRetentionItemSchema]

@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain import (
+    DAILY_CONTINUITY_BONUS_CAP,
     TRANSFER_MASTERY_XP_BONUS,
     ActivityType,
     AiDesignMode,
@@ -48,6 +49,7 @@ from app.schemas import (
     OptimalReviewTopicSchema,
     SequenceAndMediumSummarySchema,
     StrategyRetentionMetricSchema,
+    TodayPulseSchema,
     WeeklyConsistencySchema,
     WeeklyProgressLayerSchema,
     WorkActivitySummarySchema,
@@ -57,6 +59,7 @@ from app.schemas import (
     WorkSaturationInsightSchema,
 )
 from app.services.gamification_service import get_weekly_days_goal
+from app.services.recalculation import compute_continuity_by_session_id
 from app.services.topic_service import compute_topic_live_metrics
 from app.time_utils import now_local
 
@@ -957,6 +960,37 @@ def _build_insights(
     )
 
 
+def _build_today_pulse(db: Session, now_ref: datetime) -> TodayPulseSchema:
+    """Calcula el pulso compacto global de 'Hoy' (sesiones, ciclos 3:1 y tiempo neto)."""
+    today = now_ref.date()
+    today_sessions = list(
+        db.scalars(
+            select(StudySession)
+            .options(selectinload(StudySession.subject))
+            .where(StudySession.session_date == today)
+            .order_by(StudySession.start_time.asc(), StudySession.id.asc())
+        ).all()
+    )
+    if not today_sessions:
+        return TodayPulseSchema(date=today, continuity_bonuses_cap=DAILY_CONTINUITY_BONUS_CAP)
+
+    continuity = compute_continuity_by_session_id(today_sessions)
+    streaks = [
+        m.longest_focus_streak_minutes
+        for m in continuity.values()
+        if m.longest_focus_streak_minutes is not None
+    ]
+    return TodayPulseSchema(
+        date=today,
+        sessions_count=len(today_sessions),
+        sustained_cycles_count=sum(m.sustained_cycles_count for m in continuity.values()),
+        net_minutes=sum(s.duration_minutes for s in today_sessions),
+        longest_focus_streak_minutes=max(streaks) if streaks else None,
+        continuity_bonuses_used=sum(m.continuity_bonuses_awarded for m in continuity.values()),
+        continuity_bonuses_cap=DAILY_CONTINUITY_BONUS_CAP,
+    )
+
+
 def get_analytics_summary(
     db: Session,
     filters: AnalyticsFilters,
@@ -987,6 +1021,7 @@ def get_analytics_summary(
         tracking_mode=filters.tracking_mode,
         now_ref=effective_now,
     )
+    today_pulse = _build_today_pulse(db, effective_now)
     heatmap = _build_heatmap(sessions)
     optimal_review_map = _build_optimal_review_map(db, filters, study_sessions, effective_now)
     fluency_vs_retention = _build_fluency_vs_retention(study_sessions, revisit_outcomes)
@@ -998,6 +1033,7 @@ def get_analytics_summary(
 
     return AnalyticsSummaryResponse(
         kpis=kpis,
+        today_pulse=today_pulse,
         heatmap_time_energy=heatmap,
         optimal_review_map=optimal_review_map,
         fluency_vs_retention_by_method=fluency_vs_retention,

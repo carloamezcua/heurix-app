@@ -104,6 +104,7 @@ export const state = {
     subjects: [],
     topics: [],
     sessions: [],
+    sessionsSummary: null,
     tags: [],
     analytics: null,
     profile: null,
@@ -142,6 +143,7 @@ export const state = {
         workBlockTouched: false,
         post_energy_level: null,
         actual_end_time: null,
+        pause_events: null,
         initialTiming: null,
         activities: ["recuperacion_activa"],
         medium: "paper_and_screen",
@@ -194,6 +196,15 @@ export function todayLocalISO() {
 export function timeNowMinus(minutesAgo) {
     const dt = new Date(Date.now() - minutesAgo * 60 * 1000);
     return `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+}
+
+export function formatMinutesCompact(totalMinutes) {
+    const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
+    const hours = Math.floor(mins / 60);
+    const rem = mins % 60;
+    if (hours === 0) return `${rem}m`;
+    if (rem === 0) return `${hours}h`;
+    return `${hours}h ${rem}m`;
 }
 
 export function getSubjectById(subjectId) {

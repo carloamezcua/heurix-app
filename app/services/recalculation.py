@@ -13,6 +13,7 @@ Garantiza consistencia total al crear sesiones pasadas, editar cualquier campo
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time
 
@@ -28,17 +29,21 @@ from app.domain import (
     MasteryTier,
     PerceivedEffort,
     ProgressLayer,
+    SessionContinuityMetrics,
+    SessionTimingInput,
     StudyMedium,
     TimerMode,
     TrackingMode,
     WorkActivityType,
     WorkBlockType,
+    analyze_day_continuity,
     apply_transfer_boost,
     calculate_session_xp,
     calculate_work_session_xp,
     classify_daily_sequence,
     determine_mastery_tier,
     is_in_optimal_window,
+    parse_pause_events,
     suggest_work_block_type,
     update_topic_memory_state,
 )
@@ -46,6 +51,43 @@ from app.models import SessionAppliedTopic, StudySession, Topic
 from app.time_utils import combine_session_datetime
 
 DEFAULT_INITIAL_STABILITY_DAYS: float = 2.0
+
+
+def session_to_timing_input(sess: StudySession) -> SessionTimingInput:
+    """Convierte una sesión ORM en entrada pura e inmutable para `analyze_day_continuity`."""
+    tracking_mode = (
+        TrackingMode(sess.subject.tracking_mode)
+        if sess.subject is not None
+        else TrackingMode.STUDY
+    )
+    work_block = (
+        WorkBlockType(sess.work_block_type) if sess.work_block_type is not None else None
+    )
+    return SessionTimingInput(
+        session_id=sess.id,
+        start_time=sess.start_time,
+        end_time=sess.end_time,
+        actual_end_time=sess.actual_end_time,
+        duration_minutes=sess.duration_minutes,
+        timer_mode=TimerMode(sess.timer_mode),
+        pause_events=parse_pause_events(sess.pause_events),
+        tracking_mode=tracking_mode,
+        work_block_type=work_block,
+    )
+
+
+def compute_continuity_by_session_id(
+    sessions: Sequence[StudySession],
+) -> dict[int, SessionContinuityMetrics]:
+    """Agrupa sesiones por fecha y calcula continuidad intra/inter-sesión determinista."""
+    by_day: dict[date, list[SessionTimingInput]] = defaultdict(list)
+    for sess in sessions:
+        by_day[sess.session_date].append(session_to_timing_input(sess))
+
+    continuity: dict[int, SessionContinuityMetrics] = {}
+    for day in sorted(by_day):
+        continuity.update(analyze_day_continuity(by_day[day]))
+    return continuity
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +98,8 @@ class DaySessionContext:
     same_topic_daily_block_index: int
     prior_daily_minutes: int
     interleaved_bonus_already_awarded_today: bool
+    prior_daily_continuity_bonuses: int
+    continuity: SessionContinuityMetrics
 
 
 def _load_sessions_for_dates(db: Session, dates: set[date]) -> list[StudySession]:
@@ -88,25 +132,31 @@ def _compute_day_contexts_from_sessions(
     contexts: dict[int, DaySessionContext] = {}
     for day in sorted(by_day):
         ordered = sorted(by_day[day], key=lambda s: (s.start_time, s.id))
+        day_continuity = analyze_day_continuity([session_to_timing_input(s) for s in ordered])
         prior_entries: list[tuple[int, int | None]] = []
         prior_topic_counts: dict[int, int] = defaultdict(int)
         prior_minutes = 0
+        prior_continuity_bonuses = 0
         interleaved_awarded = False
 
         for sess in ordered:
             seq = classify_daily_sequence(prior_entries, sess.subject_id, sess.topic_id)
             block_idx = (prior_topic_counts[sess.topic_id] + 1) if sess.topic_id is not None else 1
+            sess_continuity = day_continuity[sess.id]
             contexts[sess.id] = DaySessionContext(
                 daily_sequence_type=seq,
                 same_topic_daily_block_index=block_idx,
                 prior_daily_minutes=prior_minutes,
                 interleaved_bonus_already_awarded_today=interleaved_awarded,
+                prior_daily_continuity_bonuses=prior_continuity_bonuses,
+                continuity=sess_continuity,
             )
 
             prior_entries.append((sess.subject_id, sess.topic_id))
             if sess.topic_id is not None:
                 prior_topic_counts[sess.topic_id] += 1
             prior_minutes += sess.duration_minutes
+            prior_continuity_bonuses += sess_continuity.continuity_bonuses_awarded
             if seq == DailySequenceType.INTERLEAVED_RELATED:
                 interleaved_awarded = True
 
@@ -142,6 +192,8 @@ def _recompute_non_topic_session_xp(
             perceived_effort=PerceivedEffort(sess.perceived_effort),
             interruptions_count=sess.interruptions_count,
             post_energy_level=sess.post_energy_level,
+            continuity_bonuses_count=ctx.continuity.raw_continuity_bonuses,
+            prior_daily_continuity_bonuses=ctx.prior_daily_continuity_bonuses,
         )
         sess.days_since_last_touch = None
         sess.was_in_optimal_window = False
@@ -168,6 +220,9 @@ def _recompute_non_topic_session_xp(
         prior_daily_minutes=ctx.prior_daily_minutes,
         interleaved_bonus_already_awarded_today=ctx.interleaved_bonus_already_awarded_today,
         perceived_effort=PerceivedEffort(sess.perceived_effort),
+        continuity_bonuses_count=ctx.continuity.raw_continuity_bonuses,
+        prior_daily_continuity_bonuses=ctx.prior_daily_continuity_bonuses,
+        has_flow_immersion=ctx.continuity.has_flow_immersion,
     )
     sess.days_since_last_touch = None
     sess.was_in_optimal_window = False
@@ -393,6 +448,9 @@ def recalculate_affected_state(
                 prior_daily_minutes=ctx.prior_daily_minutes,
                 interleaved_bonus_already_awarded_today=ctx.interleaved_bonus_already_awarded_today,
                 perceived_effort=PerceivedEffort(sess.perceived_effort),
+                continuity_bonuses_count=ctx.continuity.raw_continuity_bonuses,
+                prior_daily_continuity_bonuses=ctx.prior_daily_continuity_bonuses,
+                has_flow_immersion=ctx.continuity.has_flow_immersion,
             )
 
             sess.days_since_last_touch = delta_days

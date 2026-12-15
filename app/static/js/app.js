@@ -21,7 +21,7 @@ import {
     openSubjectModal,
     openTopicModal,
 } from "./modals.js";
-import { renderSessionsTable } from "./sessions-view.js";
+import { renderSessionsSummary, renderSessionsTable } from "./sessions-view.js";
 import {
     activeAnalyticsFilters,
     activeSessionFilters,
@@ -44,23 +44,35 @@ function handleQuickReviewTopic(topicMeta) {
 
 async function loadAllData() {
     try {
-        const [subjects, topics, tags, analytics, sessions, profile, achievements, shop, walletLedger] =
-            await Promise.all([
-                api.listSubjects(),
-                api.listTopics(),
-                api.listTags(),
-                api.getAnalyticsSummary(activeAnalyticsFilters()),
-                api.listSessions(activeSessionFilters()),
-                api.getProfile(),
-                api.listAchievements(),
-                api.listShop(),
-                api.listWalletLedger(),
-            ]);
+        const [
+            subjects,
+            topics,
+            tags,
+            analytics,
+            sessions,
+            sessionsSummary,
+            profile,
+            achievements,
+            shop,
+            walletLedger,
+        ] = await Promise.all([
+            api.listSubjects(),
+            api.listTopics(),
+            api.listTags(),
+            api.getAnalyticsSummary(activeAnalyticsFilters()),
+            api.listSessions(activeSessionFilters()),
+            api.getSessionsSummary(activeSessionFilters()),
+            api.getProfile(),
+            api.listAchievements(),
+            api.listShop(),
+            api.listWalletLedger(),
+        ]);
         state.subjects = subjects;
         state.topics = topics;
         state.tags = tags;
         state.analytics = analytics;
         state.sessions = sessions;
+        state.sessionsSummary = sessionsSummary;
         state.profile = profile;
         state.achievements = achievements;
         state.shop = shop;
@@ -74,6 +86,7 @@ async function loadAllData() {
         populateGlobalTagFilter();
         renderHeaderAndKpis();
         renderDashboard(handleQuickReviewTopic);
+        renderSessionsSummary();
         renderSessionsTable();
         renderCatalog();
         renderProfileView();
@@ -84,14 +97,17 @@ async function loadAllData() {
 
 async function refreshFilteredViews() {
     try {
-        const [analytics, sessions] = await Promise.all([
+        const [analytics, sessions, sessionsSummary] = await Promise.all([
             api.getAnalyticsSummary(activeAnalyticsFilters()),
             api.listSessions(activeSessionFilters()),
+            api.getSessionsSummary(activeSessionFilters()),
         ]);
         state.analytics = analytics;
         state.sessions = sessions;
+        state.sessionsSummary = sessionsSummary;
         renderHeaderAndKpis();
         renderDashboard(handleQuickReviewTopic);
+        renderSessionsSummary();
         renderSessionsTable();
     } catch (err) {
         showToast(err.message || "Error al aplicar filtros.", "error");
@@ -346,6 +362,7 @@ async function init() {
                 breaks_taken: summary.breaksTaken,
                 break_minutes: summary.breakMinutes,
                 paused_minutes: summary.pausedMinutes,
+                pause_events: summary.pauseEvents,
                 interruptions_count: summary.interruptionsCount,
             });
         },

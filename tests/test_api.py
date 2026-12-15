@@ -1463,6 +1463,9 @@ def test_frontend_offline_assets_modular_js_and_clean_css(client: TestClient) ->
     assert 'id="timer-break-btn"' in html
     assert 'id="sess-break-minutes"' in html
     assert 'id="sess-paused-minutes"' in html
+    assert 'id="today-pulse-bar"' in html
+    assert 'id="sessions-summary-strip"' in html
+    assert 'id="prev-continuity"' in html
 
     # Activos locales offline servidos correctamente
     tw = client.get("/static/css/tailwind.generated.css")
@@ -1796,3 +1799,265 @@ def test_pauses_actual_end_time_study_post_energy_and_csv(client: TestClient) ->
     assert timer_row["min_pausa"] == "5"
     assert timer_row["ratio_foco_pct"] == "76.9"
     assert timer_row["energia_final"] == "5"
+
+
+# ---------------------------------------------------------------------------
+# Línea de tiempo pause_events, Ciclos 3:1, equidad y resúmenes (HU-017)
+# ---------------------------------------------------------------------------
+
+
+def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
+    client: TestClient,
+) -> None:
+    import csv
+    import io
+
+    from app.time_utils import today_local
+
+    study_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Teoría de la Computación",
+            "context": "Escuela",
+            "tracking_mode": "study",
+            "color": "#7aa2f7",
+            "weekly_goal_hours": 6,
+        },
+    ).json()
+    study_topic = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Autómatas Finitos"},
+    ).json()
+    work_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Heurix v2.0.2",
+            "context": "Trabajo",
+            "tracking_mode": "work",
+            "color": "#73daca",
+            "weekly_goal_hours": 8,
+        },
+    ).json()
+
+    today_iso = today_local().isoformat()
+
+    # 1. Sesión manual en fecha pasada (sin pause_events) -> NULL en API y CSV
+    manual_res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": study_topic["id"],
+            "session_date": "2026-11-20",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["ejecucion_construccion"],
+            "medium": "screen_only",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert manual_res.status_code == 201
+    s_manual = manual_res.json()
+    assert s_manual["pause_events"] is None
+    assert s_manual["longest_focus_streak_minutes"] is None
+    assert s_manual["sustained_cycles_count"] == 0
+    assert s_manual["has_flow_immersion"] is True
+    # Equidad en Cronómetro Libre (50m en Estudio -> 50 base + 15 Flow = 65 XP Avatar)
+    assert s_manual["avatar_xp_earned"] == 65
+
+    # 2. Hoy - Sesión 1 (Estudio, Cronómetro Libre, 25m con pausa de 5m -> cierre real 09:30)
+    s1_res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": study_topic["id"],
+            "session_date": today_iso,
+            "start_time": "09:00",
+            "end_time": "09:25",
+            "actual_end_time": "09:30",
+            "timer_mode": "free_stopwatch",
+            "breaks_taken": 0,
+            "break_minutes": 0,
+            "paused_minutes": 5,
+            "pause_events": [{"type": "pause", "at_net_min": 10, "duration_sec": 300}],
+            "interruptions_count": 1,
+            "energy_level": 4,
+            "activities": ["ejecucion_construccion"],
+            "medium": "screen_only",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+        },
+    )
+    assert s1_res.status_code == 201
+    s1 = s1_res.json()
+    assert s1["longest_focus_streak_minutes"] == 15
+    assert s1["sustained_cycles_count"] == 0
+    assert s1["avatar_xp_earned"] == 25  # Sesión aislada conserva base intacta
+    assert s1["gamification_delta"]["coins_delta"] == 10  # 25 min * 0.4
+
+    # 3. Preview de Sesión 2 hoy (Trabajo, 09:35..10:00 -> hueco real 5m tras 09:30) predice ciclo inter-sesión
+    prev_s2 = client.post(
+        "/api/sessions/preview",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": today_iso,
+            "start_time": "09:35",
+            "end_time": "10:00",
+            "actual_end_time": "10:00",
+            "timer_mode": "free_stopwatch",
+            "pause_events": [],
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+        },
+    )
+    assert prev_s2.status_code == 200
+    prev_body = prev_s2.json()
+    assert prev_body["sustained_cycles_count"] == 1
+    assert prev_body["longest_focus_streak_minutes"] == 25
+    assert prev_body["continuity_bonuses_awarded"] == 1
+    assert prev_body["avatar_xp_earned"] == 40  # 25 base + 15 ciclo 3:1
+
+    # 4. Crear Sesión 2 hoy (Trabajo, Libre, 25m sin pausas) -> confirma ciclo inter-sesión y monedas estrictas por foco neto
+    s2_res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": today_iso,
+            "start_time": "09:35",
+            "end_time": "10:00",
+            "actual_end_time": "10:00",
+            "timer_mode": "free_stopwatch",
+            "breaks_taken": 0,
+            "break_minutes": 0,
+            "paused_minutes": 0,
+            "pause_events": [],
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert s2_res.status_code == 201
+    s2 = s2_res.json()
+    assert s2["inter_session_cycle"] is True
+    assert s2["sustained_cycles_count"] == 1
+    assert s2["longest_focus_streak_minutes"] == 25
+    assert s2["avatar_xp_earned"] == 40
+    # 50 min netos hoy -> 20 monedas totales (delta +10, sin inflación por ciclo)
+    assert s2["gamification_delta"]["coins_delta"] == 10
+
+    # 5. Hoy - Sesión 3 (Trabajo, 14:00..14:50 con break intra-sesión 5m al min 25) -> 1 ciclo intra-sesión
+    s3_res = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": today_iso,
+            "start_time": "14:00",
+            "end_time": "14:50",
+            "actual_end_time": "14:55",
+            "timer_mode": "free_stopwatch",
+            "breaks_taken": 1,
+            "break_minutes": 5,
+            "paused_minutes": 0,
+            "pause_events": [{"type": "break", "at_net_min": 25, "duration_sec": 300}],
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 0,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert s3_res.status_code == 201
+    s3 = s3_res.json()
+    assert s3["inter_session_cycle"] is False
+    assert s3["sustained_cycles_count"] == 1
+    assert s3["longest_focus_streak_minutes"] == 25
+    assert s3["avatar_xp_earned"] == 65  # 50 base + 15 ciclo intra-sesión
+
+    # PUT omitiendo `pause_events` conserva la línea de tiempo intacta
+    s3_note_edit = client.put(f"/api/sessions/{s3['id']}", json={"notes": "Nota actualizada"})
+    assert s3_note_edit.status_code == 200
+    assert s3_note_edit.json()["pause_events"] == [
+        {"type": "break", "at_net_min": 25, "duration_sec": 300}
+    ]
+
+    # Validación de pause_events negativos -> 422
+    assert (
+        client.put(
+            f"/api/sessions/{s3['id']}",
+            json={"pause_events": [{"type": "break", "at_net_min": -1, "duration_sec": 300}]},
+        ).status_code
+        == 422
+    )
+
+    # 6. Pulso compacto de "Hoy" en /api/analytics/summary (global de hoy incluso con filtro histórico)
+    analytics = client.get(
+        "/api/analytics/summary",
+        params={"date_from": "2026-11-01", "date_to": "2026-11-30"},
+    ).json()
+    pulse = analytics["today_pulse"]
+    assert pulse["date"] == today_iso
+    assert pulse["sessions_count"] == 3
+    assert pulse["sustained_cycles_count"] == 2
+    assert pulse["net_minutes"] == 100  # 25 + 25 + 50
+    assert pulse["longest_focus_streak_minutes"] == 25
+    assert pulse["continuity_bonuses_used"] == 2
+    assert pulse["continuity_bonuses_cap"] == 4
+
+    # 7. Tira resumen filtrable GET /api/sessions/summary
+    summary_all = client.get("/api/sessions/summary").json()
+    assert summary_all["total_sessions"] == 4
+    assert summary_all["total_net_minutes"] == 150
+    assert summary_all["sustained_cycles_total"] == 2
+    assert summary_all["avg_duration_minutes"] == 37.5
+    # Solo 3 sesiones tienen pause_events (15, 25, 25 -> prom 21.7)
+    assert summary_all["longest_focus_streak_sample_count"] == 3
+    assert summary_all["avg_longest_focus_streak_minutes"] == 21.7
+    # Solo 3 sesiones tienen medición de pausas (83.3%, 100.0%, 90.9% -> prom 91.4%)
+    assert summary_all["focus_efficiency_sample_count"] == 3
+    assert summary_all["avg_focus_efficiency_pct"] == 91.4
+
+    # Filtrado solo a sesiones históricas manuales -> promedios de timeline/pausas son None
+    summary_manual = client.get(
+        "/api/sessions/summary",
+        params={"date_from": "2026-11-01", "date_to": "2026-11-30"},
+    ).json()
+    assert summary_manual["total_sessions"] == 1
+    assert summary_manual["sustained_cycles_total"] == 0
+    assert summary_manual["avg_longest_focus_streak_minutes"] is None
+    assert summary_manual["avg_focus_efficiency_pct"] is None
+
+    # 8. Exportación CSV incluye nuevas columnas sin fabricar datos en la sesión manual
+    csv_raw = client.get("/api/sessions/export/csv").content.decode("utf-8-sig")
+    rows = list(csv.DictReader(io.StringIO(csv_raw)))
+    by_id = {int(row["id"]): row for row in rows}
+    assert {"tramo_continuo_max_min", "ciclos_sostenidos"}.issubset(rows[0].keys())
+    assert by_id[s_manual["id"]]["tramo_continuo_max_min"] == ""
+    assert by_id[s_manual["id"]]["ciclos_sostenidos"] == "0"
+    assert by_id[s2["id"]]["tramo_continuo_max_min"] == "25"
+    assert by_id[s2["id"]]["ciclos_sostenidos"] == "1"
+
+    # 9. Recálculo determinista: al editar S2 a 09:45 (hueco 15m > 8m), pierde el ciclo y sus +15 XP
+    s2_moved = client.put(
+        f"/api/sessions/{s2['id']}",
+        json={"start_time": "09:45", "end_time": "10:10", "actual_end_time": "10:10"},
+    ).json()
+    assert s2_moved["inter_session_cycle"] is False
+    assert s2_moved["sustained_cycles_count"] == 0
+    assert s2_moved["avatar_xp_earned"] == 25
+
+    # Restaurar S2 a 09:35 -> recupera el ciclo y +15 XP
+    s2_restored = client.put(
+        f"/api/sessions/{s2['id']}",
+        json={"start_time": "09:35", "end_time": "10:00", "actual_end_time": "10:00"},
+    ).json()
+    assert s2_restored["inter_session_cycle"] is True
+    assert s2_restored["avatar_xp_earned"] == 40
+
+    # Eliminar S1 -> S2 recalcula determinísticamente, pierde ciclo inter-sesión y queda en 25 XP
+    assert client.delete(f"/api/sessions/{s1['id']}").status_code == 204
+    s2_after_del = client.get(f"/api/sessions/{s2['id']}").json()
+    assert s2_after_del["inter_session_cycle"] is False
+    assert s2_after_del["sustained_cycles_count"] == 0
+    assert s2_after_del["avatar_xp_earned"] == 25

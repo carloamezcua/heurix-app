@@ -530,6 +530,9 @@ function collectSessionFormPayload() {
     if (!timingChangedOnEdit && state.sessionForm.actual_end_time) {
         payload.actual_end_time = state.sessionForm.actual_end_time;
     }
+    if (!isEdit && Array.isArray(state.sessionForm.pause_events)) {
+        payload.pause_events = state.sessionForm.pause_events;
+    }
 
     return payload;
 }
@@ -563,7 +566,11 @@ async function runSessionPreview() {
                 session_date: payload.session_date,
                 start_time: payload.start_time,
                 end_time: payload.end_time,
+                actual_end_time: payload.actual_end_time || null,
                 timer_mode: payload.timer_mode,
+                pause_events: Array.isArray(state.sessionForm.pause_events)
+                    ? state.sessionForm.pause_events
+                    : null,
                 interruptions_count: payload.interruptions_count,
                 work_block_type:
                     state.sessionForm.tracking_mode === "work" && !state.sessionForm.workBlockTouched
@@ -601,6 +608,30 @@ async function runSessionPreview() {
         layerEl.className = `px-2 py-0.5 rounded-full text-[11px] font-medium border ${layerInfo.cls}`;
         document.getElementById("prev-sequence").textContent =
             SEQUENCE_LABELS[res.daily_sequence_type] || res.daily_sequence_type;
+        const contEl = document.getElementById("prev-continuity");
+        if (contEl) {
+            const contParts = [];
+            if (res.sustained_cycles_count > 0) {
+                contParts.push(
+                    `↻ ${res.sustained_cycles_count} ${res.sustained_cycles_count === 1 ? "ciclo 3:1" : "ciclos 3:1"}`,
+                );
+            } else if (res.has_flow_immersion) {
+                contParts.push("Flow ≥40m");
+            }
+            if (
+                res.longest_focus_streak_minutes !== null &&
+                res.longest_focus_streak_minutes !== undefined &&
+                res.longest_focus_streak_minutes < res.duration_minutes
+            ) {
+                contParts.push(`tramo máx. ${res.longest_focus_streak_minutes}m`);
+            }
+            if (contParts.length > 0) {
+                contEl.textContent = contParts.join(" · ");
+                contEl.classList.remove("hidden");
+            } else {
+                contEl.classList.add("hidden");
+            }
+        }
         document.getElementById("prev-avatar-xp").textContent = `+${res.avatar_xp_earned}`;
         document.getElementById("prev-mastery-xp").textContent = `+${res.mastery_xp_earned}`;
     } catch (err) {
@@ -662,6 +693,9 @@ export function openSessionModal(prefill = {}) {
         post_energy_level:
             prefill.post_energy_level !== undefined ? prefill.post_energy_level : null,
         actual_end_time: prefill.actual_end_time || null,
+        pause_events: Array.isArray(prefill.pause_events)
+            ? prefill.pause_events.map((ev) => ({ ...ev }))
+            : null,
         initialTiming: {
             start_time: startVal,
             end_time: endVal,

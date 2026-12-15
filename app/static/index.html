@@ -39,7 +39,7 @@
                     <div class="leading-tight">
                         <div class="flex items-center gap-1.5">
                             <span class="text-sm font-semibold tracking-tight text-gray-900">Heurix</span>
-                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v1.2.0</span>
+                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v2.0.2</span>
                         </div>
                         <p class="hidden xl:block text-[10px] text-gray-500">Aprendizaje profundo y trabajo intelectual</p>
                     </div>
@@ -222,6 +222,23 @@
                     <span id="kpi-fifth-sub" class="text-[11px] text-gray-400">aprendizaje real</span>
                 </div>
             </article>
+        </section>
+
+        <!-- PULSO COMPACTO DE HOY (HU-017) -->
+        <section id="today-pulse-bar" class="hx-card px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs" aria-label="Pulso compacto de hoy">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-gray-900">
+                    <span id="today-pulse-dot" class="w-2 h-2 rounded-full bg-gray-200"></span>
+                    <span>Hoy</span>
+                </span>
+                <span class="text-gray-400">·</span>
+                <span id="today-pulse-sessions" class="font-mono-num text-gray-700">0 sesiones</span>
+                <span class="text-gray-400">·</span>
+                <span id="today-pulse-cycles" class="font-mono-num text-gray-500">0 ciclos 3:1</span>
+                <span class="text-gray-400">·</span>
+                <span id="today-pulse-net" class="font-mono-num font-semibold text-gray-900">0m netos</span>
+            </div>
+            <div id="today-pulse-meta" class="flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-gray-500"></div>
         </section>
 
         <!-- BARRA DE PESTAÑAS + FILTROS GLOBALES -->
@@ -521,6 +538,45 @@
                         Exportar CSV
                     </button>
                 </div>
+            </div>
+
+            <!-- Tira resumen filtrable de Sesiones (HU-017) -->
+            <div id="sessions-summary-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2" aria-label="Resumen de sesiones filtradas">
+                <article class="hx-card px-3 py-2">
+                    <div class="flex items-center justify-between text-[11px] text-gray-500">
+                        <span>Sesiones</span>
+                        <span id="sess-sum-hours" class="font-mono-num text-[10px] text-gray-400">0m netos</span>
+                    </div>
+                    <div id="sess-sum-count" class="mt-0.5 font-mono-num text-base font-semibold text-gray-900">0</div>
+                </article>
+                <article class="hx-card px-3 py-2">
+                    <div class="flex items-center justify-between text-[11px] text-gray-500">
+                        <span>Ciclos Sostenidos</span>
+                        <span class="font-mono-num text-[10px] text-gray-400">regla 3:1</span>
+                    </div>
+                    <div id="sess-sum-cycles" class="mt-0.5 font-mono-num text-base font-semibold text-gray-900">0</div>
+                </article>
+                <article class="hx-card px-3 py-2">
+                    <div class="flex items-center justify-between text-[11px] text-gray-500">
+                        <span>Duración promedio</span>
+                        <span class="font-mono-num text-[10px] text-gray-400">foco neto</span>
+                    </div>
+                    <div id="sess-sum-avg-dur" class="mt-0.5 font-mono-num text-base font-semibold text-gray-900">—</div>
+                </article>
+                <article class="hx-card px-3 py-2">
+                    <div class="flex items-center justify-between text-[11px] text-gray-500">
+                        <span>Tramo continuo máx.</span>
+                        <span id="sess-sum-streak-n" class="font-mono-num text-[10px] text-gray-400">sin timeline</span>
+                    </div>
+                    <div id="sess-sum-avg-streak" class="mt-0.5 font-mono-num text-base font-semibold text-gray-900">—</div>
+                </article>
+                <article class="hx-card px-3 py-2 col-span-2 sm:col-span-1">
+                    <div class="flex items-center justify-between text-[11px] text-gray-500">
+                        <span>Ratio de foco</span>
+                        <span id="sess-sum-eff-n" class="font-mono-num text-[10px] text-gray-400">sin pausas</span>
+                    </div>
+                    <div id="sess-sum-avg-eff" class="mt-0.5 font-mono-num text-base font-semibold text-gray-900">—</div>
+                </article>
             </div>
 
             <div class="hx-card overflow-x-auto">
@@ -1071,6 +1127,7 @@
                         <span id="prev-duration" class="font-mono-num font-semibold text-gray-800">—</span>
                         <span id="prev-layer" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-200 text-gray-700">—</span>
                         <span id="prev-sequence" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-600 border border-gray-200">—</span>
+                        <span id="prev-continuity" class="hidden px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
                     </div>
                     <div class="flex items-center gap-2 font-mono-num">
                         <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">

@@ -19,6 +19,7 @@ import {
     MEDIUM_LABELS,
     SEQUENCE_LABELS,
     escapeHtml,
+    formatMinutesCompact,
     getSubjectTrackingMode,
     state,
 } from "./state.js";
@@ -108,9 +109,49 @@ export function renderHeaderGamification() {
     if (gemsEl) gemsEl.textContent = String(profile.gems_balance ?? 0);
 }
 
+function renderTodayPulse(pulse) {
+    if (!pulse) return;
+    const dotEl = document.getElementById("today-pulse-dot");
+    const sessEl = document.getElementById("today-pulse-sessions");
+    const cyclesEl = document.getElementById("today-pulse-cycles");
+    const netEl = document.getElementById("today-pulse-net");
+    const metaEl = document.getElementById("today-pulse-meta");
+
+    const hasActivity = pulse.sessions_count > 0;
+    if (dotEl) {
+        dotEl.className = `w-2 h-2 rounded-full ${hasActivity ? "bg-emerald-500" : "bg-gray-200"}`;
+    }
+    if (sessEl) {
+        sessEl.textContent = `${pulse.sessions_count} ${pulse.sessions_count === 1 ? "sesión" : "sesiones"}`;
+    }
+    if (cyclesEl) {
+        const c = pulse.sustained_cycles_count || 0;
+        cyclesEl.textContent = `${c} ${c === 1 ? "ciclo 3:1" : "ciclos 3:1"}`;
+        cyclesEl.className = `font-mono-num ${c > 0 ? "text-emerald-700 font-semibold" : "text-gray-500"}`;
+    }
+    if (netEl) {
+        netEl.textContent = `${formatMinutesCompact(pulse.net_minutes)} netos`;
+    }
+    if (metaEl) {
+        const parts = [];
+        if (
+            pulse.longest_focus_streak_minutes !== null &&
+            pulse.longest_focus_streak_minutes !== undefined
+        ) {
+            parts.push(`<span>tramo máx. <strong class="text-gray-900">${pulse.longest_focus_streak_minutes}m</strong></span>`);
+        }
+        if (hasActivity) {
+            parts.push(
+                `<span title="Bonos de continuidad (+15 Avatar XP por Flow ≥40m o Ciclo 3:1, tope diario saludable de ${pulse.continuity_bonuses_cap})">continuidad ${pulse.continuity_bonuses_used}/${pulse.continuity_bonuses_cap}</span>`,
+            );
+        }
+        metaEl.innerHTML = parts.join('<span class="text-gray-400">·</span>');
+    }
+}
+
 export function renderHeaderAndKpis() {
     if (!state.analytics) return;
-    const { kpis } = state.analytics;
+    const { kpis, today_pulse: todayPulse } = state.analytics;
     const av = kpis.avatar_progress;
     const wc = kpis.weekly_consistency;
     const isWorkView = state.filters.tracking_mode === "work";
@@ -196,6 +237,7 @@ export function renderHeaderAndKpis() {
         document.getElementById("kpi-fifth-sub").textContent = "aprendizaje real";
     }
     document.getElementById("kpi-total-sessions").textContent = `${kpis.total_sessions} sesiones`;
+    renderTodayPulse(todayPulse);
 }
 
 function renderChartInsights(analytics) {

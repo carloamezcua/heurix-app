@@ -9,8 +9,58 @@ import {
     SEQUENCE_LABELS,
     WORK_BLOCK_LABELS,
     escapeHtml,
+    formatMinutesCompact,
     state,
 } from "./state.js";
+
+export function renderSessionsSummary() {
+    const summary = state.sessionsSummary;
+    const countEl = document.getElementById("sess-sum-count");
+    const hoursEl = document.getElementById("sess-sum-hours");
+    const cyclesEl = document.getElementById("sess-sum-cycles");
+    const avgDurEl = document.getElementById("sess-sum-avg-dur");
+    const avgStreakEl = document.getElementById("sess-sum-avg-streak");
+    const streakNEl = document.getElementById("sess-sum-streak-n");
+    const avgEffEl = document.getElementById("sess-sum-avg-eff");
+    const effNEl = document.getElementById("sess-sum-eff-n");
+    if (!countEl) return;
+
+    const totalSessions = summary?.total_sessions ?? 0;
+    const totalNetMin = summary?.total_net_minutes ?? 0;
+    const cyclesTotal = summary?.sustained_cycles_total ?? 0;
+    const avgDur = summary?.avg_duration_minutes ?? null;
+    const avgStreak = summary?.avg_longest_focus_streak_minutes ?? null;
+    const streakN = summary?.longest_focus_streak_sample_count ?? 0;
+    const avgEff = summary?.avg_focus_efficiency_pct ?? null;
+    const effN = summary?.focus_efficiency_sample_count ?? 0;
+
+    countEl.textContent = String(totalSessions);
+    if (hoursEl) hoursEl.textContent = `${formatMinutesCompact(totalNetMin)} netos`;
+    if (cyclesEl) {
+        cyclesEl.textContent = String(cyclesTotal);
+        cyclesEl.className = `mt-0.5 font-mono-num text-base font-semibold ${
+            cyclesTotal > 0 ? "text-emerald-700" : "text-gray-900"
+        }`;
+    }
+    if (avgDurEl) {
+        avgDurEl.textContent = avgDur !== null ? `${avgDur.toFixed(1)}m` : "—";
+    }
+    if (avgStreakEl) {
+        avgStreakEl.textContent = avgStreak !== null ? `${avgStreak.toFixed(1)}m` : "—";
+    }
+    if (streakNEl) {
+        streakNEl.textContent = streakN > 0 ? `n=${streakN}` : "sin timeline";
+    }
+    if (avgEffEl) {
+        avgEffEl.textContent = avgEff !== null ? `${avgEff.toFixed(1)}%` : "—";
+        avgEffEl.className = `mt-0.5 font-mono-num text-base font-semibold ${
+            avgEff !== null && avgEff >= 85 ? "text-emerald-700" : "text-gray-900"
+        }`;
+    }
+    if (effNEl) {
+        effNEl.textContent = effN > 0 ? `n=${effN}` : "sin pausas";
+    }
+}
 
 export function renderSessionsTable() {
     const tbody = document.getElementById("sessions-table-body");
@@ -57,8 +107,12 @@ export function renderSessionsTable() {
                         : "bg-rose-50 text-rose-700 border-rose-200";
 
             const modeBadge =
-                s.timer_mode === "pomodoro_to_flow"
+                s.timer_mode === "pomodoro_to_flow" || s.has_flow_immersion
                     ? '<span class="ml-1 px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-medium">Flow</span>'
+                    : "";
+            const cycleBadge =
+                s.sustained_cycles_count > 0
+                    ? `<span class="ml-1 px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-mono-num font-medium" title="Ciclo Sostenido 3:1 (${s.inter_session_cycle ? "incluye retorno inter-sesión" : "intra-sesión"})">↻ ${s.sustained_cycles_count}</span>`
                     : "";
 
             const energyText =
@@ -100,6 +154,13 @@ export function renderSessionsTable() {
             ) {
                 pauseParts.push(`⏸ ${s.paused_minutes}m`);
             }
+            if (
+                s.longest_focus_streak_minutes !== null &&
+                s.longest_focus_streak_minutes !== undefined &&
+                (pauseParts.length > 0 || s.longest_focus_streak_minutes < s.duration_minutes)
+            ) {
+                pauseParts.push(`tramo ${s.longest_focus_streak_minutes}m`);
+            }
             const pauseLine =
                 pauseParts.length > 0
                     ? `<div class="text-[10px] text-gray-500 font-mono-num mt-0.5">${pauseParts.join(" · ")}${s.focus_efficiency_pct !== null && s.focus_efficiency_pct !== undefined ? ` · ${Math.round(s.focus_efficiency_pct)}% foco` : ""}</div>`
@@ -125,7 +186,7 @@ export function renderSessionsTable() {
                         <div class="text-[11px] text-gray-500 pl-3.5">${escapeHtml(s.topic_name || emptyTopicLabel)}</div>
                     </td>
                     <td class="py-2 px-3 whitespace-nowrap">
-                        <span class="font-mono-num font-semibold text-gray-900">${s.duration_minutes}m</span>${modeBadge}
+                        <span class="font-mono-num font-semibold text-gray-900">${s.duration_minutes}m</span>${modeBadge}${cycleBadge}
                         <div class="text-[10px] text-gray-400 font-mono-num">${energyText} · ${s.interruptions_count} int</div>
                         ${pauseLine}
                     </td>

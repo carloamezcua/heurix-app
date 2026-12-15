@@ -10,16 +10,24 @@ de Python y todas sus funciones son puras y deterministas.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, time
 from enum import Enum
 import math
 import re
+from typing import Any
 import unicodedata
 
 BLOCK_MINUTES: float = 25.0
 DAILY_AVATAR_XP_MAX_MINUTES: int = 250
+FLOW_MIN_MINUTES: int = 40
+MIN_CYCLE_FOCUS_MINUTES: int = 20
+MIN_CYCLE_BREAK_MINUTES: int = 3
+MAX_CYCLE_BREAK_MINUTES: int = 15
+PAUSE_STREAK_CUT_THRESHOLD_SECONDS: int = 30
+CONTINUITY_AVATAR_XP_BONUS: int = 15
+DAILY_CONTINUITY_BONUS_CAP: int = 4
 TRANSFER_MASTERY_XP_BONUS: int = 40
 AVATAR_TRANSFER_XP_PER_TOPIC: int = 25
 MIN_STABILITY_DAYS: float = 1.0
@@ -47,6 +55,12 @@ class TimerMode(str, Enum):
     POMODORO = "pomodoro"
     POMODORO_TO_FLOW = "pomodoro_to_flow"
     FREE_STOPWATCH = "free_stopwatch"
+
+
+class PauseEventType(str, Enum):
+    BREAK = "break"
+    PAUSE = "pause"
+    INTERRUPTION = "interruption"
 
 
 class DelayedRecallCheck(str, Enum):
@@ -147,6 +161,37 @@ class TopicMemoryState:
 
 
 @dataclass(frozen=True, slots=True)
+class PauseEvent:
+    type: PauseEventType
+    at_net_min: int
+    duration_sec: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class SessionTimingInput:
+    session_id: int
+    start_time: time
+    end_time: time
+    actual_end_time: time | None
+    duration_minutes: int
+    timer_mode: TimerMode
+    pause_events: tuple[PauseEvent, ...] | None = None
+    tracking_mode: TrackingMode = TrackingMode.STUDY
+    work_block_type: WorkBlockType | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SessionContinuityMetrics:
+    longest_focus_streak_minutes: int | None
+    intra_session_cycles: int
+    inter_session_cycle: bool
+    sustained_cycles_count: int
+    has_flow_immersion: bool
+    raw_continuity_bonuses: int
+    continuity_bonuses_awarded: int
+
+
+@dataclass(frozen=True, slots=True)
 class SessionXpResult:
     avatar_xp_earned: int
     mastery_xp_earned: int
@@ -196,6 +241,252 @@ def calculate_focus_efficiency_pct(
 
     total_minutes = duration_minutes + (break_minutes or 0) + (paused_minutes or 0)
     return round((duration_minutes / total_minutes) * 100.0, 1)
+
+
+# ---------------------------------------------------------------------------
+# Línea de tiempo intra-sesión, Tramo continuo máximo y Ciclos Sostenidos 3:1
+# ---------------------------------------------------------------------------
+
+
+def parse_pause_events(
+    raw_events: Sequence[PauseEvent | Mapping[str, Any]] | None,
+) -> tuple[PauseEvent, ...] | None:
+    """Normaliza y ordena eventos `pause_events`, preservando `None` en sesiones sin medición."""
+    if raw_events is None:
+        return None
+
+    parsed: list[PauseEvent] = []
+    for item in raw_events:
+        if isinstance(item, PauseEvent):
+            ev = item
+        else:
+            ev_type = PauseEventType(item["type"])
+            at_net_min = int(item["at_net_min"])
+            duration_sec = int(item.get("duration_sec", 0))
+            ev = PauseEvent(type=ev_type, at_net_min=at_net_min, duration_sec=duration_sec)
+        if ev.at_net_min < 0:
+            raise ValueError("at_net_min debe ser >= 0.")
+        if ev.duration_sec < 0:
+            raise ValueError("duration_sec debe ser >= 0.")
+        parsed.append(ev)
+
+    parsed.sort(key=lambda e: e.at_net_min)
+    return tuple(parsed)
+
+
+def calculate_longest_focus_streak(
+    duration_minutes: int,
+    pause_events: Sequence[PauseEvent | Mapping[str, Any]] | None,
+) -> int | None:
+    """Calcula el tramo continuo máximo de foco (min) a partir de `pause_events`.
+
+    Devuelve `None` si `pause_events` es `None` (sesiones históricas o manuales sin
+    línea de tiempo) para evitar fabricar métricas artificiales. Un evento `pause` o
+    `break` corta la racha cuando dura >= 30 s (umbral HU-015); una `interruption`
+    explícita siempre marca un corte en `at_net_min`.
+    """
+    if duration_minutes <= 0:
+        raise ValueError("duration_minutes debe ser mayor a 0.")
+
+    events = parse_pause_events(pause_events)
+    if events is None:
+        return None
+    if not events:
+        return duration_minutes
+
+    cuts: list[int] = []
+    for ev in events:
+        clamped_min = max(0, min(duration_minutes, ev.at_net_min))
+        if ev.type == PauseEventType.INTERRUPTION or ev.duration_sec >= PAUSE_STREAK_CUT_THRESHOLD_SECONDS:
+            cuts.append(clamped_min)
+
+    if not cuts:
+        return duration_minutes
+
+    cuts.sort()
+    longest = 0
+    prev = 0
+    for cut in cuts:
+        longest = max(longest, cut - prev)
+        prev = cut
+    longest = max(longest, duration_minutes - prev)
+    return longest
+
+
+def max_sustained_break_minutes(focus_a_minutes: int) -> int:
+    """Devuelve el tope proporcional `min(15, ⌊Foco A / 3⌋)` para un Ciclo Sostenido 3:1."""
+    if focus_a_minutes < MIN_CYCLE_FOCUS_MINUTES:
+        return 0
+    return min(MAX_CYCLE_BREAK_MINUTES, focus_a_minutes // 3)
+
+
+def is_valid_sustained_break_seconds(
+    focus_a_minutes: int,
+    break_duration_sec: int,
+    focus_b_minutes: int,
+) -> bool:
+    """Evalúa la regla proporcional 3:1 (`Foco A -> Descanso -> Foco B`).
+
+    - Foco A >= 20 min netos y Foco B >= 20 min netos.
+    - Descanso intencional entre 3 min (180 s) y min(15 min, ⌊Foco A / 3⌋).
+    """
+    if focus_a_minutes < MIN_CYCLE_FOCUS_MINUTES or focus_b_minutes < MIN_CYCLE_FOCUS_MINUTES:
+        return False
+    if break_duration_sec < MIN_CYCLE_BREAK_MINUTES * 60:
+        return False
+    max_break_min = max_sustained_break_minutes(focus_a_minutes)
+    return break_duration_sec <= max_break_min * 60
+
+
+def _extract_session_focus_structure(
+    duration_minutes: int,
+    events: tuple[PauseEvent, ...] | None,
+) -> tuple[list[int], list[bool], int, int]:
+    """Divide una sesión en bloques de foco separados únicamente por `break` intencionales.
+
+    Regla ética (Honestidad Protegida): las pausas por distracción (`pause`) o micro-cortes
+    (`interruption`) jamás generan un Ciclo Sostenido y tampoco dividen bloques para
+    penalizar el bono de continuidad.
+
+    Devuelve `(blocks, intra_cycle_flags, leading_break_sec, trailing_break_sec)`.
+    """
+    if events is None:
+        return [duration_minutes], [False], 0, 0
+
+    # Agrupar `break` significativos (>= 30 s) por minuto neto para evitar fragmentar un descanso largo
+    merged_breaks: list[tuple[int, int]] = []
+    for ev in events:
+        if ev.type != PauseEventType.BREAK or ev.duration_sec < PAUSE_STREAK_CUT_THRESHOLD_SECONDS:
+            continue
+        clamped_min = max(0, min(duration_minutes, ev.at_net_min))
+        if merged_breaks and merged_breaks[-1][0] == clamped_min:
+            prev_min, prev_sec = merged_breaks[-1]
+            merged_breaks[-1] = (prev_min, prev_sec + ev.duration_sec)
+        else:
+            merged_breaks.append((clamped_min, ev.duration_sec))
+
+    leading_break_sec = 0
+    if merged_breaks and merged_breaks[0][0] == 0:
+        _, leading_break_sec = merged_breaks.pop(0)
+
+    trailing_break_sec = 0
+    if merged_breaks and merged_breaks[-1][0] == duration_minutes:
+        _, trailing_break_sec = merged_breaks.pop()
+
+    if not merged_breaks:
+        return [duration_minutes], [False], leading_break_sec, trailing_break_sec
+
+    cuts = [0, *(minute for minute, _ in merged_breaks), duration_minutes]
+    blocks = [cuts[idx + 1] - cuts[idx] for idx in range(len(cuts) - 1)]
+    intra_cycle_flags = [False] * len(blocks)
+    for idx, (_, break_sec) in enumerate(merged_breaks):
+        if is_valid_sustained_break_seconds(blocks[idx], break_sec, blocks[idx + 1]):
+            intra_cycle_flags[idx + 1] = True
+
+    return blocks, intra_cycle_flags, leading_break_sec, trailing_break_sec
+
+
+def _block_qualifies_flow(
+    block_minutes: int,
+    timer_mode: TimerMode,
+    tracking_mode: TrackingMode,
+    work_block_type: WorkBlockType | None,
+    *,
+    has_timeline: bool,
+) -> bool:
+    """Determina si un bloque de foco califica para Inmersión Continua (Flow >= 40 min)."""
+    if block_minutes < FLOW_MIN_MINUTES:
+        return False
+    if has_timeline:
+        return True
+    if timer_mode in (TimerMode.POMODORO_TO_FLOW, TimerMode.FREE_STOPWATCH):
+        return True
+    return tracking_mode == TrackingMode.WORK and work_block_type == WorkBlockType.PROFUNDO
+
+
+def analyze_day_continuity(
+    day_sessions: Sequence[SessionTimingInput],
+) -> dict[int, SessionContinuityMetrics]:
+    """Analiza tramo continuo máximo, Ciclos Sostenidos 3:1 y bonos de continuidad de un día.
+
+    Evalúa en orden cronológico `(start_time, session_id)` tanto transiciones intra-sesión
+    (`pause_events`) como inter-sesión (`actual_end_time or end_time -> start_time`),
+    garantizando equidad entre Pomodoro y Cronómetro Libre y evitando doble conteo Flow + Ciclo
+    sobre un mismo bloque/retorno (tope diario `DAILY_CONTINUITY_BONUS_CAP = 4`).
+    """
+    ordered = sorted(day_sessions, key=lambda s: (s.start_time, s.session_id))
+    results: dict[int, SessionContinuityMetrics] = {}
+
+    prior_daily_minutes = 0
+    prior_continuity_bonuses = 0
+    prev_end_min: int | None = None
+    prev_tail_focus = 0
+    prev_trailing_break_sec = 0
+
+    for sess in ordered:
+        events = parse_pause_events(sess.pause_events)
+        longest_streak = calculate_longest_focus_streak(sess.duration_minutes, events)
+        blocks, intra_cycle_flags, leading_break_sec, trailing_break_sec = (
+            _extract_session_focus_structure(sess.duration_minutes, events)
+        )
+
+        start_min = sess.start_time.hour * 60 + sess.start_time.minute
+        inter_session_cycle = False
+        if prev_end_min is not None:
+            gap_min = start_min - prev_end_min
+            if gap_min >= 0:
+                total_break_sec = prev_trailing_break_sec + (gap_min * 60) + leading_break_sec
+                inter_session_cycle = is_valid_sustained_break_seconds(
+                    prev_tail_focus,
+                    total_break_sec,
+                    blocks[0],
+                )
+
+        has_flow = False
+        raw_bonuses = 0
+        for idx, block_min in enumerate(blocks):
+            block_flow = _block_qualifies_flow(
+                block_min,
+                sess.timer_mode,
+                sess.tracking_mode,
+                sess.work_block_type,
+                has_timeline=events is not None,
+            )
+            if block_flow:
+                has_flow = True
+            block_cycle = inter_session_cycle if idx == 0 else intra_cycle_flags[idx]
+            if block_flow or block_cycle:
+                raw_bonuses += 1
+
+        remaining_cap_minutes = max(0, DAILY_AVATAR_XP_MAX_MINUTES - prior_daily_minutes)
+        remaining_bonus_slots = max(0, DAILY_CONTINUITY_BONUS_CAP - prior_continuity_bonuses)
+        awarded = min(raw_bonuses, remaining_bonus_slots) if remaining_cap_minutes > 0 else 0
+
+        intra_cycles = sum(1 for flag in intra_cycle_flags if flag)
+        sustained_cycles = intra_cycles + (1 if inter_session_cycle else 0)
+
+        results[sess.session_id] = SessionContinuityMetrics(
+            longest_focus_streak_minutes=longest_streak,
+            intra_session_cycles=intra_cycles,
+            inter_session_cycle=inter_session_cycle,
+            sustained_cycles_count=sustained_cycles,
+            has_flow_immersion=has_flow,
+            raw_continuity_bonuses=raw_bonuses,
+            continuity_bonuses_awarded=awarded,
+        )
+
+        prior_daily_minutes += sess.duration_minutes
+        prior_continuity_bonuses += awarded
+
+        ref_end = sess.actual_end_time or sess.end_time
+        end_min = ref_end.hour * 60 + ref_end.minute
+        if end_min < start_min:
+            end_min += 1440
+        prev_end_min = end_min
+        prev_tail_focus = blocks[-1]
+        prev_trailing_break_sec = trailing_break_sec
+
+    return results
 
 
 def determine_time_slot(start_time: time) -> str:
@@ -505,6 +796,9 @@ def calculate_session_xp(
     prior_daily_minutes: int = 0,
     interleaved_bonus_already_awarded_today: bool = False,
     perceived_effort: PerceivedEffort | str | None = None,
+    continuity_bonuses_count: int | None = None,
+    prior_daily_continuity_bonuses: int = 0,
+    has_flow_immersion: bool | None = None,
 ) -> SessionXpResult:
     """Calcula XP de Avatar (con Candado Anti-Trampa) y XP de Maestría (con Anti-Cramming).
 
@@ -523,6 +817,10 @@ def calculate_session_xp(
         raise ValueError("applied_topics_count debe ser >= 0.")
     if prior_daily_minutes < 0:
         raise ValueError("prior_daily_minutes debe ser >= 0.")
+    if prior_daily_continuity_bonuses < 0:
+        raise ValueError("prior_daily_continuity_bonuses debe ser >= 0.")
+    if continuity_bonuses_count is not None and continuity_bonuses_count < 0:
+        raise ValueError("continuity_bonuses_count debe ser >= 0.")
     d_cram = calculate_anti_cramming_factor(same_topic_daily_block_index)
 
     mode = TimerMode(timer_mode)
@@ -536,9 +834,26 @@ def calculate_session_xp(
     effective_minutes = min(duration_minutes, remaining_daily_cap)
     effective_blocks = effective_minutes / BLOCK_MINUTES
 
-    is_flow_bonus = mode == TimerMode.POMODORO_TO_FLOW and duration_minutes >= 40
+    is_flow_bonus = (
+        has_flow_immersion
+        if has_flow_immersion is not None
+        else (
+            mode in (TimerMode.POMODORO_TO_FLOW, TimerMode.FREE_STOPWATCH)
+            and duration_minutes >= FLOW_MIN_MINUTES
+        )
+    )
+    raw_continuity = (
+        continuity_bonuses_count
+        if continuity_bonuses_count is not None
+        else (1 if is_flow_bonus else 0)
+    )
+    remaining_continuity_slots = max(0, DAILY_CONTINUITY_BONUS_CAP - prior_daily_continuity_bonuses)
+    awarded_continuity = (
+        min(raw_continuity, remaining_continuity_slots) if effective_minutes > 0 else 0
+    )
+
     avatar_base = round(25 * effective_blocks)
-    avatar_flow = 15 if is_flow_bonus else 0
+    avatar_flow = CONTINUITY_AVATAR_XP_BONUS * awarded_continuity
     avatar_recall = 10 if recall is not None else 0
     avatar_window = 20 if was_in_optimal_window else 0
     avatar_interleaved = (
@@ -613,13 +928,15 @@ def calculate_work_session_xp(
     perceived_effort: PerceivedEffort | str | None = None,
     interruptions_count: int = 0,
     post_energy_level: int | None = None,
+    continuity_bonuses_count: int | None = None,
+    prior_daily_continuity_bonuses: int = 0,
 ) -> SessionXpResult:
     """Calcula XP ética en modo Trabajo (SDT + Honestidad Protegida).
 
     - `mastery_xp_earned` es siempre 0 (exclusiva de consolidación de memoria en estudio).
-    - `avatar_xp_earned` respeta el tope diario saludable (~4 h = 250 min) y nunca
-      penaliza `ai_delegation_level` (0..3), `perceived_effort`, `interruptions_count`
-      ni drenaje en `post_energy_level`.
+    - `avatar_xp_earned` respeta el tope diario saludable (~4 h = 250 min) y el tope diario
+      de bonos de continuidad (4/día), y nunca penaliza `ai_delegation_level` (0..3),
+      `perceived_effort`, `interruptions_count` ni drenaje en `post_energy_level`.
     """
     _ = (perceived_effort, interruptions_count, post_energy_level)
 
@@ -633,6 +950,10 @@ def calculate_work_session_xp(
         raise ValueError("applied_topics_count debe ser >= 0.")
     if prior_daily_minutes < 0:
         raise ValueError("prior_daily_minutes debe ser >= 0.")
+    if prior_daily_continuity_bonuses < 0:
+        raise ValueError("prior_daily_continuity_bonuses debe ser >= 0.")
+    if continuity_bonuses_count is not None and continuity_bonuses_count < 0:
+        raise ValueError("continuity_bonuses_count debe ser >= 0.")
 
     mode = TimerMode(timer_mode)
     _ = {WorkActivityType(activity) for activity in activities}
@@ -643,11 +964,20 @@ def calculate_work_session_xp(
     effective_blocks = effective_minutes / BLOCK_MINUTES
 
     avatar_base = round(25 * effective_blocks)
-    is_deep_focus_bonus = effective_minutes > 0 and (
-        (mode == TimerMode.POMODORO_TO_FLOW and duration_minutes >= 40)
-        or (block == WorkBlockType.PROFUNDO and duration_minutes >= 40)
+    default_flow = duration_minutes >= FLOW_MIN_MINUTES and (
+        mode in (TimerMode.POMODORO_TO_FLOW, TimerMode.FREE_STOPWATCH)
+        or block == WorkBlockType.PROFUNDO
     )
-    avatar_focus = 15 if is_deep_focus_bonus else 0
+    raw_continuity = (
+        continuity_bonuses_count
+        if continuity_bonuses_count is not None
+        else (1 if default_flow else 0)
+    )
+    remaining_continuity_slots = max(0, DAILY_CONTINUITY_BONUS_CAP - prior_daily_continuity_bonuses)
+    awarded_continuity = (
+        min(raw_continuity, remaining_continuity_slots) if effective_minutes > 0 else 0
+    )
+    avatar_focus = CONTINUITY_AVATAR_XP_BONUS * awarded_continuity
     avatar_transfer = AVATAR_TRANSFER_XP_PER_TOPIC * applied_topics_count
 
     avatar_xp = avatar_base + avatar_focus + avatar_transfer

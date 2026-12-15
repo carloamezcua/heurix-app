@@ -122,6 +122,9 @@ export const api = {
     listSessions(filters = {}) {
         return request(`/api/sessions${buildQueryString(filters)}`);
     },
+    getSessionsSummary(filters = {}) {
+        return request(`/api/sessions/summary${buildQueryString(filters)}`);
+    },
     getSession(sessionId) {
         return request(`/api/sessions/${sessionId}`);
     },

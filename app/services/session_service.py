@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 import csv
 from dataclasses import dataclass
 from datetime import date, datetime, time
@@ -18,12 +19,15 @@ from app.domain import (
     PerceivedEffort,
     ProcessingModality,
     ProgressLayer,
+    SessionContinuityMetrics,
+    SessionTimingInput,
     StudyMedium,
     SubjectContext,
     TimerMode,
     TrackingMode,
     WorkActivityType,
     WorkBlockType,
+    analyze_day_continuity,
     calculate_duration_minutes,
     calculate_focus_efficiency_pct,
     calculate_session_xp,
@@ -35,25 +39,30 @@ from app.domain import (
     evaluate_cognitive_debt,
     is_in_optimal_window,
     normalize_tag_slug,
+    parse_pause_events,
     suggest_work_block_type,
 )
 from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 from app.schemas import (
     AppliedTopicBrief,
+    PauseEventSchema,
     SessionActivity,
     SessionCreate,
     SessionGamificationDeltaSchema,
     SessionPreviewRequest,
     SessionPreviewResponse,
     SessionResponse,
+    SessionsSummaryResponse,
     SessionUpdate,
     TagBrief,
 )
 from app.services.exceptions import NotFoundError, UnprocessableError
 from app.services.gamification_service import sync_gamification_for_dates
 from app.services.recalculation import (
+    compute_continuity_by_session_id,
     recalculate_affected_state,
     replay_topic_state_before,
+    session_to_timing_input,
 )
 from app.time_utils import combine_session_datetime
 
@@ -92,6 +101,10 @@ class _DerivedPreviewMetrics:
     progress_layer: ProgressLayer
     days_since_last_touch: float | None
     was_in_optimal_window: bool
+    longest_focus_streak_minutes: int | None
+    sustained_cycles_count: int
+    has_flow_immersion: bool
+    continuity_bonuses_awarded: int
     avatar_xp_earned: int
     mastery_xp_earned: int
     session_dt: datetime
@@ -338,12 +351,45 @@ def _apply_session_filters(
     return stmt
 
 
+def _load_continuity_for_sessions(
+    db: Session,
+    sessions: Sequence[StudySession],
+) -> dict[int, SessionContinuityMetrics]:
+    """Calcula métricas de continuidad usando todas las sesiones de las fechas involucradas."""
+    dates = {s.session_date for s in sessions}
+    if not dates:
+        return {}
+    stmt = (
+        select(StudySession)
+        .options(selectinload(StudySession.subject))
+        .where(StudySession.session_date.in_(dates))
+        .order_by(
+            StudySession.session_date.asc(),
+            StudySession.start_time.asc(),
+            StudySession.id.asc(),
+        )
+    )
+    all_day_sessions = list(db.scalars(stmt).all())
+    return compute_continuity_by_session_id(all_day_sessions)
+
+
 def build_session_response(
     session: StudySession,
     *,
+    continuity: SessionContinuityMetrics | None = None,
     gamification_delta: SessionGamificationDeltaSchema | None = None,
 ) -> SessionResponse:
     """Construye la respuesta enriquecida de una sesión con materia, tema y transferencias."""
+    resolved_continuity = (
+        continuity
+        if continuity is not None
+        else analyze_day_continuity([session_to_timing_input(session)])[session.id]
+    )
+    pause_events_out = (
+        [PauseEventSchema.model_validate(ev) for ev in session.pause_events]
+        if session.pause_events is not None
+        else None
+    )
     applied_briefs = [
         AppliedTopicBrief(
             id=link.topic.id,
@@ -415,7 +461,12 @@ def build_session_response(
         breaks_taken=session.breaks_taken,
         break_minutes=session.break_minutes,
         paused_minutes=session.paused_minutes,
+        pause_events=pause_events_out,
         focus_efficiency_pct=focus_efficiency_pct,
+        longest_focus_streak_minutes=resolved_continuity.longest_focus_streak_minutes,
+        sustained_cycles_count=resolved_continuity.sustained_cycles_count,
+        inter_session_cycle=resolved_continuity.inter_session_cycle,
+        has_flow_immersion=resolved_continuity.has_flow_immersion,
         interruptions_count=session.interruptions_count,
         energy_level=session.energy_level,
         post_energy_level=session.post_energy_level,
@@ -465,13 +516,65 @@ def list_sessions(db: Session, filters: SessionFilters) -> list[SessionResponse]
     """Lista sesiones ordenadas descendentemente con filtros y paginación opcional."""
     stmt = _apply_session_filters(_session_query_with_relations(), filters, apply_pagination=True)
     sessions = list(db.scalars(stmt).all())
-    return [build_session_response(item) for item in sessions]
+    continuity_map = _load_continuity_for_sessions(db, sessions)
+    return [
+        build_session_response(item, continuity=continuity_map.get(item.id)) for item in sessions
+    ]
+
+
+def get_sessions_summary(db: Session, filters: SessionFilters) -> SessionsSummaryResponse:
+    """Calcula la tira resumen filtrable para la pestaña Sesiones (100 % backend)."""
+    stmt = _apply_session_filters(_session_query_with_relations(), filters, apply_pagination=False)
+    sessions = list(db.scalars(stmt).all())
+    if not sessions:
+        return SessionsSummaryResponse()
+
+    continuity_map = _load_continuity_for_sessions(db, sessions)
+    total_sessions = len(sessions)
+    total_net_minutes = sum(s.duration_minutes for s in sessions)
+    sustained_cycles_total = sum(
+        continuity_map[s.id].sustained_cycles_count for s in sessions if s.id in continuity_map
+    )
+    streaks = [
+        streak
+        for s in sessions
+        if s.id in continuity_map
+        and (streak := continuity_map[s.id].longest_focus_streak_minutes) is not None
+    ]
+    efficiencies = [
+        eff
+        for s in sessions
+        if (
+            eff := calculate_focus_efficiency_pct(
+                duration_minutes=s.duration_minutes,
+                break_minutes=s.break_minutes,
+                paused_minutes=s.paused_minutes,
+            )
+        )
+        is not None
+    ]
+
+    return SessionsSummaryResponse(
+        total_sessions=total_sessions,
+        total_net_minutes=total_net_minutes,
+        sustained_cycles_total=sustained_cycles_total,
+        avg_duration_minutes=round(total_net_minutes / total_sessions, 1),
+        avg_longest_focus_streak_minutes=(
+            round(sum(streaks) / len(streaks), 1) if streaks else None
+        ),
+        longest_focus_streak_sample_count=len(streaks),
+        avg_focus_efficiency_pct=(
+            round(sum(efficiencies) / len(efficiencies), 1) if efficiencies else None
+        ),
+        focus_efficiency_sample_count=len(efficiencies),
+    )
 
 
 def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
     """Exporta sesiones filtradas en CSV UTF-8 con BOM compatible con Excel."""
     stmt = _apply_session_filters(_session_query_with_relations(), filters, apply_pagination=False)
     sessions = list(db.scalars(stmt).all())
+    continuity_map = _load_continuity_for_sessions(db, sessions)
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
@@ -494,6 +597,8 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
             "min_descanso",
             "min_pausa",
             "ratio_foco_pct",
+            "tramo_continuo_max_min",
+            "ciclos_sostenidos",
             "interrupciones",
             "energia_inicial",
             "energia_final",
@@ -538,6 +643,9 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
             break_minutes=s.break_minutes,
             paused_minutes=s.paused_minutes,
         )
+        cont = continuity_map.get(s.id)
+        longest_streak = cont.longest_focus_streak_minutes if cont is not None else None
+        sustained_cycles = cont.sustained_cycles_count if cont is not None else 0
         writer.writerow(
             [
                 s.id,
@@ -557,6 +665,8 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
                 s.break_minutes if s.break_minutes is not None else "",
                 s.paused_minutes if s.paused_minutes is not None else "",
                 focus_efficiency_pct if focus_efficiency_pct is not None else "",
+                longest_streak if longest_streak is not None else "",
+                sustained_cycles,
                 s.interruptions_count,
                 s.energy_level,
                 s.post_energy_level if s.post_energy_level is not None else "",
@@ -593,7 +703,9 @@ def _compute_preview_metrics(
     session_date: date,
     start_time: time,
     end_time: time,
+    actual_end_time: time | None = None,
     timer_mode: TimerMode,
+    pause_events: list[PauseEventSchema] | None = None,
     interruptions_count: int = 0,
     work_block_type: WorkBlockType | None = None,
     post_energy_level: int | None = None,
@@ -618,6 +730,7 @@ def _compute_preview_metrics(
 
     day_stmt = (
         select(StudySession)
+        .options(selectinload(StudySession.subject))
         .where(
             StudySession.session_date == session_date,
             StudySession.start_time <= start_time,
@@ -627,6 +740,32 @@ def _compute_preview_metrics(
     if exclude_session_id is not None:
         day_stmt = day_stmt.where(StudySession.id != exclude_session_id)
     day_sessions = list(db.scalars(day_stmt).all())
+
+    candidate_id = max((s.id for s in day_sessions), default=0) + 1
+    parsed_pause_events = (
+        parse_pause_events([ev.model_dump(mode="json") for ev in pause_events])
+        if pause_events is not None
+        else None
+    )
+    timing_inputs = [session_to_timing_input(s) for s in day_sessions]
+    timing_inputs.append(
+        SessionTimingInput(
+            session_id=candidate_id,
+            start_time=start_time,
+            end_time=end_time,
+            actual_end_time=actual_end_time,
+            duration_minutes=duration_minutes,
+            timer_mode=timer_mode,
+            pause_events=parsed_pause_events,
+            tracking_mode=tracking_mode,
+            work_block_type=resolved_block,
+        )
+    )
+    continuity_by_id = analyze_day_continuity(timing_inputs)
+    candidate_continuity = continuity_by_id[candidate_id]
+    prior_continuity_bonuses = sum(
+        continuity_by_id[s.id].continuity_bonuses_awarded for s in day_sessions
+    )
 
     day_entries = [(s.subject_id, s.topic_id) for s in day_sessions]
     topic_id = topic.id if topic is not None else None
@@ -652,6 +791,8 @@ def _compute_preview_metrics(
             perceived_effort=perceived_effort,
             interruptions_count=interruptions_count,
             post_energy_level=post_energy_level,
+            continuity_bonuses_count=candidate_continuity.raw_continuity_bonuses,
+            prior_daily_continuity_bonuses=prior_continuity_bonuses,
         )
         return _DerivedPreviewMetrics(
             tracking_mode=tracking_mode,
@@ -663,6 +804,10 @@ def _compute_preview_metrics(
             progress_layer=progress_layer,
             days_since_last_touch=None,
             was_in_optimal_window=False,
+            longest_focus_streak_minutes=candidate_continuity.longest_focus_streak_minutes,
+            sustained_cycles_count=candidate_continuity.sustained_cycles_count,
+            has_flow_immersion=candidate_continuity.has_flow_immersion,
+            continuity_bonuses_awarded=candidate_continuity.continuity_bonuses_awarded,
             avatar_xp_earned=xp_result.avatar_xp_earned,
             mastery_xp_earned=0,
             session_dt=session_dt,
@@ -711,6 +856,9 @@ def _compute_preview_metrics(
         prior_daily_minutes=prior_daily_minutes,
         interleaved_bonus_already_awarded_today=interleaved_already_awarded,
         perceived_effort=perceived_effort,
+        continuity_bonuses_count=candidate_continuity.raw_continuity_bonuses,
+        prior_daily_continuity_bonuses=prior_continuity_bonuses,
+        has_flow_immersion=candidate_continuity.has_flow_immersion,
     )
 
     return _DerivedPreviewMetrics(
@@ -723,6 +871,10 @@ def _compute_preview_metrics(
         progress_layer=progress_layer,
         days_since_last_touch=days_since_last_touch,
         was_in_optimal_window=was_in_optimal,
+        longest_focus_streak_minutes=candidate_continuity.longest_focus_streak_minutes,
+        sustained_cycles_count=candidate_continuity.sustained_cycles_count,
+        has_flow_immersion=candidate_continuity.has_flow_immersion,
+        continuity_bonuses_awarded=candidate_continuity.continuity_bonuses_awarded,
         avatar_xp_earned=xp_result.avatar_xp_earned,
         mastery_xp_earned=xp_result.mastery_xp_earned,
         session_dt=session_dt,
@@ -754,7 +906,9 @@ def preview_session(db: Session, payload: SessionPreviewRequest) -> SessionPrevi
         session_date=payload.session_date,
         start_time=payload.start_time,
         end_time=payload.end_time,
+        actual_end_time=payload.actual_end_time,
         timer_mode=payload.timer_mode,
+        pause_events=payload.pause_events,
         interruptions_count=payload.interruptions_count,
         work_block_type=payload.work_block_type,
         delayed_recall_check=effective_recall,
@@ -775,6 +929,10 @@ def preview_session(db: Session, payload: SessionPreviewRequest) -> SessionPrevi
         progress_layer=derived.progress_layer,
         days_since_last_touch=derived.days_since_last_touch,
         was_in_optimal_window=derived.was_in_optimal_window,
+        longest_focus_streak_minutes=derived.longest_focus_streak_minutes,
+        sustained_cycles_count=derived.sustained_cycles_count,
+        has_flow_immersion=derived.has_flow_immersion,
+        continuity_bonuses_awarded=derived.continuity_bonuses_awarded,
         avatar_xp_earned=derived.avatar_xp_earned,
         mastery_xp_earned=derived.mastery_xp_earned,
     )
@@ -837,6 +995,11 @@ def create_session_record(
         breaks_taken=payload.breaks_taken,
         break_minutes=payload.break_minutes,
         paused_minutes=payload.paused_minutes,
+        pause_events=(
+            [ev.model_dump(mode="json") for ev in payload.pause_events]
+            if payload.pause_events is not None
+            else None
+        ),
         interruptions_count=payload.interruptions_count,
         energy_level=payload.energy_level,
         post_energy_level=payload.post_energy_level,
@@ -907,7 +1070,12 @@ def create_session(db: Session, payload: SessionCreate) -> SessionResponse:
         .execution_options(populate_existing=True)
     )
     assert created is not None
-    return build_session_response(created, gamification_delta=gamification_delta)
+    continuity_map = _load_continuity_for_sessions(db, [created])
+    return build_session_response(
+        created,
+        continuity=continuity_map.get(created.id),
+        gamification_delta=gamification_delta,
+    )
 
 
 def get_session(db: Session, session_id: int) -> SessionResponse:
@@ -915,7 +1083,8 @@ def get_session(db: Session, session_id: int) -> SessionResponse:
     session = db.scalar(_session_query_with_relations().where(StudySession.id == session_id))
     if session is None:
         raise NotFoundError(f"No existe la sesión con id={session_id}.")
-    return build_session_response(session)
+    continuity_map = _load_continuity_for_sessions(db, [session])
+    return build_session_response(session, continuity=continuity_map.get(session.id))
 
 
 def update_session(db: Session, session_id: int, payload: SessionUpdate) -> SessionResponse:
@@ -1098,6 +1267,12 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         session.breaks_taken = payload.breaks_taken
     session.break_minutes = new_break_minutes
     session.paused_minutes = new_paused_minutes
+    if "pause_events" in fields_set:
+        session.pause_events = (
+            [ev.model_dump(mode="json") for ev in payload.pause_events]
+            if payload.pause_events is not None
+            else None
+        )
     session.interruptions_count = new_interruptions
     if "energy_level" in fields_set and payload.energy_level is not None:
         session.energy_level = payload.energy_level
@@ -1157,7 +1332,12 @@ def update_session(db: Session, session_id: int, payload: SessionUpdate) -> Sess
         .execution_options(populate_existing=True)
     )
     assert updated is not None
-    return build_session_response(updated, gamification_delta=gamification_delta)
+    continuity_map = _load_continuity_for_sessions(db, [updated])
+    return build_session_response(
+        updated,
+        continuity=continuity_map.get(updated.id),
+        gamification_delta=gamification_delta,
+    )
 
 
 def delete_session(db: Session, session_id: int) -> None:

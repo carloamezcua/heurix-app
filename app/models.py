@@ -193,6 +193,10 @@ class StudySession(Base):
             "paused_minutes IS NULL OR paused_minutes >= 0",
             name="ck_sessions_paused_minutes_nonneg",
         ),
+        CheckConstraint(
+            "pause_events IS NULL OR jsonb_typeof(pause_events) = 'array'",
+            name="ck_sessions_pause_events_array",
+        ),
         CheckConstraint("interruptions_count >= 0", name="ck_sessions_interruptions_nonneg"),
         CheckConstraint(
             "energy_level >= 1 AND energy_level <= 5",
@@ -255,6 +259,10 @@ class StudySession(Base):
     )
     break_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     paused_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pause_events: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSONB(none_as_null=True),
+        nullable=True,
+    )
     interruptions_count: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

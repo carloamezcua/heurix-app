@@ -1,7 +1,7 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
 **Rama de trabajo:** `dev` (`heurix-app/dev/`)  
-**Última actualización:** 2026-12-12  
+**Última actualización:** 2026-12-14  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
 > **Convención de estados:**  
@@ -13,7 +13,7 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v2.0.0`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética MVP) |
+| **Uso diario (Estable)** | `main` (`v2.0.2`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética + Pausas + Ciclos 3:1) |
 | **Prueba / Desarrollo** | `dev` | `heurix-app/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
@@ -193,7 +193,7 @@
 
 ---
 
-## Horizonte `v2.0.1` — Prioridad inmediata *(Siguiente en cola)*
+## Horizonte `v2.0.1` — Medición de pausas y energía transversal *(Publicado en `main` — `v2.0.1`)*
 
 ### `[x]` HU-015 · Medición de pausas (`Descanso` vs. `Pausa`) en el cronómetro y energía post-sesión transversal *(`v2.0.1`)*
 **Como** usuario diario de Heurix que trabaja por bloques completos en el cronómetro,  
@@ -208,16 +208,33 @@
 
 ---
 
-### `[?]` HU-016 · Analítica de eficiencia de foco y recuperación por pausas *(Fase 2 — tras 2–3 semanas de datos de `HU-015`)*
-**Como** usuario con varias semanas de sesiones registradas con `HU-015`,  
-**quiero** visualizar en el dashboard cómo afectan mis descansos intencionales vs. interrupciones a mi energía ($\Delta E$) y a mi capacidad de sostener bloques más largos,  
-**para** descubrir mi patrón personal de descanso óptimo y el costo real de la fragmentación.
+## Horizonte `v2.0.2` — Línea de tiempo intra-sesión y Ciclos Sostenidos *(Publicado en `main` — `v2.0.2`)*
 
-- **Dependencias:** `HU-015` + al menos ~20–30 sesiones reales con datos de pausas y $\Delta E$.
+### `[x]` HU-017 · Línea de tiempo intra-sesión, Ciclos Sostenidos (`3:1`) y resumen de sesiones *(`v2.0.2`)*
+**Como** usuario diario de Heurix que alterna entre Pomodoro y Cronómetro Libre,  
+**quiero** registrar en qué minuto exacto de cada sesión ocurren mis descansos e interrupciones, reconocer los ciclos reales de retorno tras descanso (`Foco → Descanso → Foco`) también en modo Libre y ver un resumen compacto de mis sesiones, ciclos y promedios,  
+**para** empezar a capturar datos sobre mis franjas de concentración extrema y reforzar la consistencia de volver tras un descanso planeado.
+
+- **Implementado:**
+  - **Migración aditiva `0007_pause_events` y contratos (`models.py`, `schemas.py`):** columna `pause_events` (`JSONB(none_as_null=True) NULL`) con `CheckConstraint` de arreglo JSONB en `study_sessions` (preservando SQL `NULL` en sesiones históricas/manuales y `[]` en cronometradas sin cortes), `PauseEventSchema`, `SessionsSummaryResponse`, `TodayPulseSchema` y `APP_VERSION = "2.0.2"`.
+  - **Cronómetro resiliente a `F5` (`timer.js`, `modals.js`, `app.js`):** captura silenciosa de eventos `{"type": "break" | "pause" | "interruption", "at_net_min": int, "duration_sec": int}` persistida con `activeEvent` en `localStorage` (`heurix_active_timer_v1`), enviada en creación y en `/api/sessions/preview` (junto con `actual_end_time`) y preservada al editar notas/metadatos de sesiones existentes.
+  - **Motor puro y recálculo determinista (`domain.py`, `recalculation.py`, `session_service.py`):** `calculate_longest_focus_streak` (cortes en `interruption` y `break`/`pause` $\ge 30\text{ s}$), regla proporcional `3:1` (`Foco A >= 20m`, `Foco B >= 20m`, descanso intencional `break` entre `3 min` y `min(15 min, ⌊Foco A / 3⌋)`, nunca `pause`) en modalidad **intra-sesión** y **inter-sesión** mismo día (`actual_end_time` → `start_time`, incluyendo descanso al cierre de sesión), y **equidad de continuidad (`+15 XP` Avatar)** por bloque sin doble conteo `Flow (>= 40m) O Ciclo 3:1` en Estudio y Trabajo (Pomodoro y Libre) con tope diario saludable de `4` bonos/día (`+60 XP` máx.). `duration_minutes` y monedas `🪙` siguen dependiendo estrictamente del tiempo neto de foco (*Honestidad Protegida*).
+  - **Visualización compacta y CSV (`index.html`, `dashboard.js`, `sessions-view.js`, `analytics_service.py`, `routers/sessions.py`):** pulso compacto de "Hoy" en 1 sola línea (`today_pulse` global de sesiones, ciclos `3:1`, tiempo neto, tramo máx. y bonos de continuidad), endpoint `GET /api/sessions/summary` + tira resumen filtrable de 5 indicadores en `Sesiones`, insignias discretas `↻ N` / `tramo Xm` en tabla y columnas CSV `tramo_continuo_max_min` y `ciclos_sostenidos`.
+  - **Verificación:** `alembic downgrade 0006_session_pauses → upgrade head → alembic check` sin drift, Tailwind recompilado offline (`scripts/build-css.sh`, sin `!important` ni CDNs), sintaxis JS validada con `node --check`, `83/83` pruebas `pytest` en verde, `ruff check app tests alembic` y `mypy app` limpios.
+
+---
+
+### `[?]` HU-016 · Analítica de eficiencia de foco, concentración extrema y recuperación por pausas *(Fase 2 — tras 2–3 semanas de datos de `HU-015` y `HU-017`)*
+**Como** usuario con varias semanas de sesiones registradas con `HU-015` y `HU-017`,  
+**quiero** visualizar en el dashboard cómo afectan mis descansos intencionales vs. interrupciones a mi energía ($\Delta E$), en qué minuto del bloque suelo distraerme y cómo evolucionan mis ciclos sostenidos,  
+**para** descubrir mi franja de concentración extrema, mi patrón personal de descanso óptimo y el costo real de la fragmentación.
+
+- **Dependencias:** `HU-015` + `HU-017` + al menos ~20–30 sesiones reales con datos de pausas, `pause_events` y $\Delta E$.
 - **Preguntas que responderá:**
   1. ¿Cuál es mi **ratio de foco real** (`foco neto / tiempo total en silla`) por modo, materia/proyecto o franja horaria?
-  2. ¿Los **descansos intencionales** mejoran mi $\Delta E$ y me permiten sostener más tiempo neto diario que trabajar de corrido o con **pausas por interrupción**?
-  3. ¿Cómo varía la **recuperación entre sesiones** del mismo día (`energía_inicio(B) - energía_fin(A)`) según la duración del hueco real entre bloques?
+  2. ¿Cuál es mi **franja de concentración extrema** (en qué minuto del bloque —`0–10m`, `10–20m`, `20–30m`, `30–45m`, `45m+`— suele aparecer mi primera interrupción vs. cuándo elijo descansar, y cómo evoluciona mi tramo continuo máximo)?
+  3. ¿Los **descansos intencionales** y **ciclos sostenidos (`3:1`)** mejoran mi $\Delta E$ y me permiten sostener más tiempo neto diario que trabajar de corrido o con **pausas por interrupción**?
+  4. ¿Cómo varía la **recuperación entre sesiones** del mismo día (`energía_inicio(B) - energía_fin(A)`) según la duración del hueco real entre bloques?
 
 ---
 
@@ -263,3 +280,4 @@
 | 2026-12-12 | Completar `HU-011` (Capas 2 y 3 seguras) y alinear toda la documentación a Heurix `v1.2.0`, archivando documentos `v1.0.0` en `docs/archivo/`. | Eliminar restos visibles, de infraestructura (`heurix_db`/`heurix_pgdata`), `localStorage` y CSS (`hx-*`) y contradicciones documentales, conservando la tabla SQL `study_sessions` para evitar migraciones destructivas innecesarias. |
 | 2026-12-12 | Cerrar diseño del MVP `HU-010` (`v2.0`) en 4 Fases/PRs: 2 divisas visibles (`🪙`/`💎`) sobre BD extensible, pestaña `Perfil` + info en header + *Modo Sobrio*, 6 temas CSS, 12 logros duales, curva continua anti-*farming* (4 h suave) y recálculo híbrido con backfill de `v1.2.0`. | Entregar valor determinista y 100 % ético cuanto antes sin frenarse por arte custom ni curación final de nombres, manteniendo el esquema listo para `v2.1+`. |
 | 2026-12-12 | Priorizar `HU-015` (`v2.0.1`: medición de `Descanso` vs. `Pausa` en timer + `post_energy_level` en Estudio) antes de expandir gamificación `v2.1`, difiriendo sus gráficas a `HU-016`. | Corregir fricción real detectada en el flujo diario y empezar a recolectar señal limpia de pausas y $\Delta E$ desde ya, dejando las gráficas para cuando exista muestra suficiente (~20–30 sesiones). |
+| 2026-12-14 | Definir `HU-017` (`v2.0.2`: `pause_events` intra-sesión, Ciclos Sostenidos con regla proporcional `3:1`, equidad de Flow en Libre y resumen de sesiones/pulso diario) y ampliar `HU-016` con Franja de Concentración Extrema. | Permitir medir cuándo aparecen distracciones dentro del bloque sin fricción extra y premiar el retorno disciplinado tras descanso (`3 min` a `min(15 min, ⌊Foco A / 3⌋)`) también en modo Libre sin aceptar descansos desproporcionados en bloques cortos. |
