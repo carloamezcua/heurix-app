@@ -6,11 +6,14 @@ import { api } from "./api.js";
 import { renderCatalog } from "./catalog-view.js";
 import { renderAiAgencyChart } from "./charts.js";
 import {
+    applyPeriodFilterPreset,
+    inferPeriodFromDates,
     populateGlobalSubjectFilter,
     populateGlobalTagFilter,
     renderDashboard,
     renderHeaderAndKpis,
     syncModeFilterButtons,
+    syncPeriodFilterButtons,
 } from "./dashboard.js";
 import { bindGamificationEvents, renderProfileView } from "./gamification.js";
 import {
@@ -175,6 +178,12 @@ function bindGlobalEvents() {
         populateGlobalSubjectFilter();
         refreshFilteredViews();
     });
+    document.getElementById("filter-period-group")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-period-filter]");
+        if (!btn) return;
+        applyPeriodFilterPreset(btn.dataset.periodFilter);
+        refreshFilteredViews();
+    });
     document.getElementById("filter-context")?.addEventListener("change", (e) => {
         state.filters.context = e.target.value;
         populateGlobalSubjectFilter();
@@ -190,10 +199,12 @@ function bindGlobalEvents() {
     });
     document.getElementById("filter-date-from")?.addEventListener("change", (e) => {
         state.filters.date_from = e.target.value;
+        inferPeriodFromDates();
         refreshFilteredViews();
     });
     document.getElementById("filter-date-to")?.addEventListener("change", (e) => {
         state.filters.date_to = e.target.value;
+        inferPeriodFromDates();
         refreshFilteredViews();
     });
     document.getElementById("btn-clear-filters")?.addEventListener("click", () => {
@@ -202,10 +213,12 @@ function bindGlobalEvents() {
             context: "",
             subject_id: "",
             tag: "",
+            period: "all",
             date_from: "",
             date_to: "",
         };
         syncModeFilterButtons();
+        syncPeriodFilterButtons();
         document.getElementById("filter-context").value = "";
         document.getElementById("filter-tag").value = "";
         document.getElementById("filter-date-from").value = "";

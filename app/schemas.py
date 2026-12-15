@@ -516,6 +516,16 @@ class SessionsSummaryResponse(BaseModel):
     focus_efficiency_sample_count: int = 0
 
 
+class LatestSessionNoteResponse(BaseModel):
+    has_note: bool = False
+    session_id: int | None = None
+    session_date: date | None = None
+    subject_id: int | None = None
+    topic_id: int | None = None
+    topic_name: str | None = None
+    notes: str | None = None
+
+
 # ---------------------------------------------------------------------------
 # Analítica del Espejo Visual (/api/analytics/summary)
 # ---------------------------------------------------------------------------

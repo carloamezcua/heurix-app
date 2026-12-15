@@ -125,6 +125,15 @@ export const api = {
     getSessionsSummary(filters = {}) {
         return request(`/api/sessions/summary${buildQueryString(filters)}`);
     },
+    getLatestSessionNote(subjectId, topicId = null, { signal } = {}) {
+        return request(
+            `/api/sessions/latest-note${buildQueryString({
+                subject_id: subjectId,
+                topic_id: topicId,
+            })}`,
+            { signal },
+        );
+    },
     getSession(sessionId) {
         return request(`/api/sessions/${sessionId}`);
     },

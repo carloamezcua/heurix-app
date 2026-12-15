@@ -121,6 +121,7 @@ export const state = {
         context: "",
         subject_id: "",
         tag: "",
+        period: "all", // "7" | "30" | "90" | "all" | "custom"
         date_from: "",
         date_to: "",
     },
@@ -191,6 +192,32 @@ export function todayLocalISO() {
     const m = String(now.getMonth() + 1).padStart(2, "0");
     const d = String(now.getDate()).padStart(2, "0");
     return `${y}-${m}-${d}`;
+}
+
+export function dateOffsetLocalISO(daysAgo) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() - Number(daysAgo || 0));
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+export function formatRelativeDateLabel(isoDateStr) {
+    if (!isoDateStr || typeof isoDateStr !== "string") return "";
+    const parts = isoDateStr.split("-").map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+        return isoDateStr;
+    }
+    const [year, month, day] = parts;
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const targetStart = new Date(year, month - 1, day);
+    const diffDays = Math.round((todayStart.getTime() - targetStart.getTime()) / 86400000);
+    if (diffDays === 0) return "hoy";
+    if (diffDays === 1) return "ayer";
+    if (diffDays > 1) return `hace ${diffDays} d`;
+    return isoDateStr;
 }
 
 export function timeNowMinus(minutesAgo) {

@@ -15,6 +15,7 @@ import {
     WORK_ACTIVITY_CATALOG,
     closeModal,
     escapeHtml,
+    formatRelativeDateLabel,
     getSubjectById,
     getSubjectTrackingMode,
     getTopicsForSubject,
@@ -30,6 +31,8 @@ import {
 let previewDebounceId = null;
 let previewAbortController = null;
 let previewRequestSeq = 0;
+let preNoteAbortController = null;
+let preNoteRequestSeq = 0;
 
 // ---------------------------------------------------------------------------
 // Modal Pre-sesión (con micro-chequeo condicional de 30 s)
@@ -72,6 +75,49 @@ async function checkPreRecallStatus() {
     }
 }
 
+async function loadPreResumeNote() {
+    const box = document.getElementById("pre-resume-note-box");
+    const metaEl = document.getElementById("pre-resume-note-meta");
+    const textEl = document.getElementById("pre-resume-note-text");
+    if (!box) return;
+
+    const subjectId = Number(document.getElementById("pre-subject")?.value);
+    const topicId = Number(document.getElementById("pre-topic")?.value) || null;
+    if (!subjectId) {
+        box.classList.add("hidden");
+        return;
+    }
+
+    if (preNoteAbortController) {
+        preNoteAbortController.abort();
+    }
+    preNoteAbortController = new AbortController();
+    const requestSeq = ++preNoteRequestSeq;
+
+    try {
+        const res = await api.getLatestSessionNote(subjectId, topicId, {
+            signal: preNoteAbortController.signal,
+        });
+        if (requestSeq !== preNoteRequestSeq) return;
+
+        if (res?.has_note && res.notes) {
+            const relDate = formatRelativeDateLabel(res.session_date);
+            const metaParts = [relDate];
+            if (!topicId && res.topic_name) {
+                metaParts.push(res.topic_name);
+            }
+            if (metaEl) metaEl.textContent = metaParts.filter(Boolean).join(" · ");
+            if (textEl) textEl.textContent = res.notes;
+            box.classList.remove("hidden");
+        } else {
+            box.classList.add("hidden");
+        }
+    } catch (err) {
+        if (err?.name === "AbortError" || requestSeq !== preNoteRequestSeq) return;
+        box.classList.add("hidden");
+    }
+}
+
 async function updatePreTopicOptions(preferredTopicId = null) {
     const subjId = Number(document.getElementById("pre-subject").value);
     const subj = getSubjectById(subjId);
@@ -110,10 +156,11 @@ async function updatePreTopicOptions(preferredTopicId = null) {
         state.preSession.recall = null;
         syncPreRecallChips();
         document.getElementById("pre-recall-box")?.classList.add("hidden");
+        await loadPreResumeNote();
         return;
     }
 
-    await checkPreRecallStatus();
+    await Promise.all([checkPreRecallStatus(), loadPreResumeNote()]);
 }
 
 export async function openPreSessionModal(prefill = {}) {
@@ -190,36 +237,28 @@ function syncNotesResumeCue() {
     const notesLabel = document.getElementById("sess-notes-label");
     const notesInput = document.getElementById("sess-notes");
     if (notesLabel) {
-        notesLabel.textContent =
-            isWork && isStuck
-                ? "Pista rápida para retomar (reduce residuo de atención)"
-                : "Bitácora breve / Pista para retomar";
+        notesLabel.textContent = isStuck
+            ? "Pista rápida para retomar (reduce residuo de atención)"
+            : isWork
+                ? "Siguiente paso / dónde te quedaste (opcional)"
+                : "Siguiente paso / nota breve (opcional)";
     }
     if (notesInput) {
-        notesInput.placeholder =
-            isWork && isStuck
-                ? "¿Dónde te quedaste y cuál es el primer paso concreto al volver?"
-                : "¿Qué salió bien o cuál es el siguiente paso concreto?";
-    }
-    if (isWork && isStuck) {
-        const optDetails = document.getElementById("sess-optional-details");
-        if (optDetails) optDetails.open = true;
+        notesInput.placeholder = isStuck
+            ? "¿Dónde te quedaste y cuál es el primer paso concreto al volver?"
+            : "¿Dónde te quedaste o cuál es el primer paso concreto al volver?";
     }
 }
 
 function syncOptionalDetailsBadge() {
     const count = state.sessionForm.applied_topic_ids.length;
-    const hasNotes = Boolean(document.getElementById("sess-notes")?.value.trim());
     const countEl = document.getElementById("sess-applied-count");
     if (countEl) {
         countEl.textContent = `${count} ${count === 1 ? "enlazado" : "enlazados"}`;
     }
     const badgeEl = document.getElementById("sess-optional-badge");
     if (badgeEl) {
-        const parts = [];
-        if (count > 0) parts.push(`${count} transf.`);
-        if (hasNotes) parts.push("notas");
-        badgeEl.textContent = parts.join(" · ");
+        badgeEl.textContent = count > 0 ? `${count} transf.` : "";
     }
 }
 
@@ -765,8 +804,7 @@ export function openSessionModal(prefill = {}) {
 
     const optDetails = document.getElementById("sess-optional-details");
     if (optDetails) {
-        optDetails.open =
-            state.sessionForm.applied_topic_ids.length > 0 || Boolean(prefill.notes);
+        optDetails.open = state.sessionForm.applied_topic_ids.length > 0;
     }
     document.getElementById("sess-quick-topic-row")?.classList.add("hidden");
 
@@ -796,9 +834,7 @@ async function createQuickTopicInline(prefix) {
         document.getElementById(`${prefix}-quick-topic-row`)?.classList.add("hidden");
 
         if (prefix === "pre") {
-            await updatePreTopicOptions();
-            document.getElementById("pre-topic").value = String(created.id);
-            await checkPreRecallStatus();
+            await updatePreTopicOptions(created.id);
         } else {
             populateSessionTopicSelect(subjectId, created.id);
             scheduleSessionPreview();
@@ -970,7 +1006,13 @@ export function bindModalEvents({ getTimer, onDataMutated }) {
 
     // Pre-sesión
     document.getElementById("pre-subject")?.addEventListener("change", () => updatePreTopicOptions());
-    document.getElementById("pre-topic")?.addEventListener("change", checkPreRecallStatus);
+    document.getElementById("pre-topic")?.addEventListener("change", () => {
+        const subj = getSubjectById(Number(document.getElementById("pre-subject")?.value));
+        if (getSubjectTrackingMode(subj) !== "work") {
+            checkPreRecallStatus();
+        }
+        loadPreResumeNote();
+    });
     document.getElementById("pre-energy-group")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-energy]");
         if (!btn) return;
@@ -1061,8 +1103,6 @@ export function bindModalEvents({ getTimer, onDataMutated }) {
         renderAppliedTopicChips(Number(document.getElementById("sess-topic").value) || null);
         scheduleSessionPreview();
     });
-
-    document.getElementById("sess-notes")?.addEventListener("input", syncOptionalDetailsBadge);
 
     document.getElementById("sess-activities-group")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-activity]");

@@ -2240,3 +2240,228 @@ def test_hu018_work_block_precision_and_midpoint_time_slot(client: TestClient) -
     )
     assert edited_res.status_code == 200
     assert edited_res.json()["time_slot"] == "Noche"
+
+
+# ---------------------------------------------------------------------------
+# Filtro de periodo y puente siguiente paso entre sesiones (HU-019)
+# ---------------------------------------------------------------------------
+
+
+def test_hu019_period_filter_and_latest_session_note(client: TestClient) -> None:
+    study_subj = client.post(
+        "/api/subjects",
+        json={"name": "Álgebra Lineal", "context": "Escuela", "weekly_goal_hours": 5},
+    ).json()
+    topic_a = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Espacios vectoriales"},
+    ).json()
+    topic_empty = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Eigenvalores"},
+    ).json()
+
+    work_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Heurix Web",
+            "context": "Proyecto Personal",
+            "tracking_mode": "work",
+            "weekly_goal_hours": 8,
+        },
+    ).json()
+    work_task = client.post(
+        "/api/topics",
+        json={"subject_id": work_subj["id"], "name": "Dashboard v2.0.3"},
+    ).json()
+
+    today = date.today()
+    d45 = (today - timedelta(days=45)).isoformat()
+    d12 = (today - timedelta(days=12)).isoformat()
+    d2 = (today - timedelta(days=2)).isoformat()
+    d0 = today.isoformat()
+
+    # Sesión antigua (45d) en Estudio con nota
+    assert (
+        client.post(
+            "/api/sessions",
+            json={
+                "subject_id": study_subj["id"],
+                "topic_id": topic_a["id"],
+                "session_date": d45,
+                "start_time": "09:00",
+                "end_time": "09:30",
+                "timer_mode": "pomodoro",
+                "energy_level": 4,
+                "activities": ["recuperacion_activa"],
+                "medium": "paper_and_screen",
+                "ai_delegation_level": 0,
+                "perceived_effort": "retadora",
+                "tags": ["algebra"],
+                "notes": "Nota histórica inicial",
+            },
+        ).status_code
+        == 201
+    )
+
+    # Sesión más reciente (12d) en Estudio con nota válida
+    s_note_valid = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic_a["id"],
+            "session_date": d12,
+            "start_time": "10:00",
+            "end_time": "10:40",
+            "timer_mode": "pomodoro_to_flow",
+            "energy_level": 4,
+            "activities": ["generativa_elaborativa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+            "tags": ["algebra"],
+            "notes": "  Terminar demostración del teorema 3  ",
+        },
+    ).json()
+
+    # Sesión reciente (2d) con solo espacios en notes -> debe ignorarse al buscar última nota
+    assert (
+        client.post(
+            "/api/sessions",
+            json={
+                "subject_id": study_subj["id"],
+                "topic_id": topic_a["id"],
+                "session_date": d2,
+                "start_time": "11:00",
+                "end_time": "11:25",
+                "timer_mode": "pomodoro",
+                "energy_level": 3,
+                "activities": ["recuperacion_activa"],
+                "medium": "screen_only",
+                "ai_delegation_level": 0,
+                "perceived_effort": "retadora",
+                "tags": ["algebra"],
+                "notes": "   ",
+            },
+        ).status_code
+        == 201
+    )
+
+    # Sesión Trabajo con tarea (2d) y nota
+    s_work_task = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "topic_id": work_task["id"],
+            "session_date": d2,
+            "start_time": "15:00",
+            "end_time": "16:00",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+            "tags": ["frontend"],
+            "notes": "Conectar filtro de periodo 7d/30d/90d",
+        },
+    ).json()
+
+    # Sesión Trabajo sin tarea específica (hoy) con nota más reciente del proyecto
+    s_work_proj = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj["id"],
+            "topic_id": None,
+            "session_date": d0,
+            "start_time": "16:00",
+            "end_time": "16:45",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["pruebas_revision"],
+            "ai_delegation_level": 0,
+            "perceived_effort": "fluida",
+            "tags": ["frontend"],
+            "notes": "Verificar pruebas de integración de HU-019",
+        },
+    ).json()
+
+    # 1. Filtro de periodo 7 d / 30 d / Todo conviviendo con modo y #tag
+    last_7_from = (today - timedelta(days=6)).isoformat()
+    last_30_from = (today - timedelta(days=29)).isoformat()
+
+    sum_all = client.get("/api/analytics/summary").json()
+    assert sum_all["kpis"]["total_sessions"] == 5
+
+    sum_30d = client.get(
+        "/api/analytics/summary",
+        params={"date_from": last_30_from, "date_to": d0},
+    ).json()
+    assert sum_30d["kpis"]["total_sessions"] == 4
+
+    sum_7d = client.get(
+        "/api/analytics/summary",
+        params={"date_from": last_7_from, "date_to": d0},
+    ).json()
+    assert sum_7d["kpis"]["total_sessions"] == 3
+
+    sum_7d_work_tag = client.get(
+        "/api/analytics/summary",
+        params={
+            "date_from": last_7_from,
+            "date_to": d0,
+            "tracking_mode": "work",
+            "tag": "frontend",
+        },
+    ).json()
+    assert sum_7d_work_tag["kpis"]["total_sessions"] == 2
+
+    sum_30d_study_tag = client.get(
+        "/api/analytics/summary",
+        params={
+            "date_from": last_30_from,
+            "date_to": d0,
+            "tracking_mode": "study",
+            "tag": "algebra",
+        },
+    ).json()
+    assert sum_30d_study_tag["kpis"]["total_sessions"] == 2
+
+    # 2. Puente siguiente paso: GET /api/sessions/latest-note
+    # Tema con nota válida previa e ignorando sesión posterior con solo espacios
+    note_topic_a = client.get(
+        "/api/sessions/latest-note",
+        params={"subject_id": study_subj["id"], "topic_id": topic_a["id"]},
+    )
+    assert note_topic_a.status_code == 200
+    body_a = note_topic_a.json()
+    assert body_a["has_note"] is True
+    assert body_a["session_id"] == s_note_valid["id"]
+    assert body_a["session_date"] == d12
+    assert body_a["notes"] == "Terminar demostración del teorema 3"
+
+    # Tema sin notas -> degradación limpia sin error
+    note_empty = client.get(
+        "/api/sessions/latest-note",
+        params={"subject_id": study_subj["id"], "topic_id": topic_empty["id"]},
+    ).json()
+    assert note_empty["has_note"] is False
+    assert note_empty["notes"] is None
+
+    # Tarea de Trabajo específica -> nota de esa tarea
+    note_work_task = client.get(
+        "/api/sessions/latest-note",
+        params={"subject_id": work_subj["id"], "topic_id": work_task["id"]},
+    ).json()
+    assert note_work_task["has_note"] is True
+    assert note_work_task["session_id"] == s_work_task["id"]
+    assert note_work_task["notes"] == "Conectar filtro de periodo 7d/30d/90d"
+
+    # Proyecto sin tarea seleccionada -> última nota no vacía del proyecto
+    note_work_proj = client.get(
+        "/api/sessions/latest-note",
+        params={"subject_id": work_subj["id"]},
+    ).json()
+    assert note_work_proj["has_note"] is True
+    assert note_work_proj["session_id"] == s_work_proj["id"]
+    assert note_work_proj["session_date"] == d0
+    assert note_work_proj["notes"] == "Verificar pruebas de integración de HU-019"

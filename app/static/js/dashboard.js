@@ -18,10 +18,12 @@ import {
     AI_DESIGN_MODE_LABELS,
     MEDIUM_LABELS,
     SEQUENCE_LABELS,
+    dateOffsetLocalISO,
     escapeHtml,
     formatMinutesCompact,
     getSubjectTrackingMode,
     state,
+    todayLocalISO,
 } from "./state.js";
 
 export function populateGlobalSubjectFilter() {
@@ -87,6 +89,48 @@ export function syncModeFilterButtons() {
             ? "px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white transition"
             : "px-2.5 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition";
     });
+}
+
+export function syncPeriodFilterButtons() {
+    document.querySelectorAll("#filter-period-group [data-period-filter]").forEach((btn) => {
+        const active = btn.dataset.periodFilter === state.filters.period;
+        btn.className = active
+            ? "px-2 py-1 rounded-md font-medium bg-indigo-600 text-white transition"
+            : "px-2 py-1 rounded-md font-medium text-gray-600 hover:text-gray-900 transition";
+    });
+}
+
+export function applyPeriodFilterPreset(periodValue) {
+    const normalized = ["7", "30", "90", "all"].includes(periodValue) ? periodValue : "all";
+    state.filters.period = normalized;
+    if (normalized === "all") {
+        state.filters.date_from = "";
+        state.filters.date_to = "";
+    } else {
+        const days = Number(normalized);
+        state.filters.date_from = dateOffsetLocalISO(days - 1);
+        state.filters.date_to = todayLocalISO();
+    }
+    const fromEl = document.getElementById("filter-date-from");
+    const toEl = document.getElementById("filter-date-to");
+    if (fromEl) fromEl.value = state.filters.date_from;
+    if (toEl) toEl.value = state.filters.date_to;
+    syncPeriodFilterButtons();
+}
+
+export function inferPeriodFromDates() {
+    const { date_from: fromVal, date_to: toVal } = state.filters;
+    if (!fromVal && !toVal) {
+        state.filters.period = "all";
+    } else if (toVal === todayLocalISO()) {
+        if (fromVal === dateOffsetLocalISO(6)) state.filters.period = "7";
+        else if (fromVal === dateOffsetLocalISO(29)) state.filters.period = "30";
+        else if (fromVal === dateOffsetLocalISO(89)) state.filters.period = "90";
+        else state.filters.period = "custom";
+    } else {
+        state.filters.period = "custom";
+    }
+    syncPeriodFilterButtons();
 }
 
 export function renderHeaderGamification() {

@@ -9,7 +9,7 @@ from datetime import date, datetime, time
 import io
 from typing import Any
 
-from sqlalchemy import Select, delete, or_, select
+from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain import (
@@ -48,6 +48,7 @@ from app.domain import (
 from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
 from app.schemas import (
     AppliedTopicBrief,
+    LatestSessionNoteResponse,
     PauseEventSchema,
     SessionActivity,
     SessionCreate,
@@ -531,6 +532,46 @@ def list_sessions(db: Session, filters: SessionFilters) -> list[SessionResponse]
     return [
         build_session_response(item, continuity=continuity_map.get(item.id)) for item in sessions
     ]
+
+
+def get_latest_session_note(
+    db: Session,
+    *,
+    subject_id: int,
+    topic_id: int | None = None,
+) -> LatestSessionNoteResponse:
+    """Devuelve la última nota no vacía del tema seleccionado o del espacio si no hay tema."""
+    stmt = (
+        select(StudySession)
+        .options(selectinload(StudySession.topic))
+        .where(
+            StudySession.subject_id == subject_id,
+            StudySession.notes.is_not(None),
+            func.btrim(StudySession.notes) != "",
+        )
+    )
+    if topic_id is not None:
+        stmt = stmt.where(StudySession.topic_id == topic_id)
+
+    stmt = stmt.order_by(
+        StudySession.session_date.desc(),
+        StudySession.start_time.desc(),
+        StudySession.id.desc(),
+    ).limit(1)
+
+    latest = db.scalar(stmt)
+    if latest is None or latest.notes is None:
+        return LatestSessionNoteResponse(has_note=False)
+
+    return LatestSessionNoteResponse(
+        has_note=True,
+        session_id=latest.id,
+        session_date=latest.session_date,
+        subject_id=latest.subject_id,
+        topic_id=latest.topic_id,
+        topic_name=latest.topic.name if latest.topic is not None else None,
+        notes=latest.notes.strip(),
+    )
 
 
 def get_sessions_summary(db: Session, filters: SessionFilters) -> SessionsSummaryResponse:

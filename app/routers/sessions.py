@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.domain import ProgressLayer, StudyMedium, SubjectContext, TrackingMode
 from app.schemas import (
+    LatestSessionNoteResponse,
     SessionCreate,
     SessionPreviewRequest,
     SessionPreviewResponse,
@@ -89,6 +90,20 @@ def get_sessions_summary(
         search=search,
     )
     return session_service.get_sessions_summary(db, filters)
+
+
+@router.get("/latest-note", response_model=LatestSessionNoteResponse)
+def get_latest_session_note(
+    subject_id: int = Query(..., ge=1),
+    topic_id: int | None = Query(default=None, ge=1),
+    db: Session = Depends(get_db),
+) -> LatestSessionNoteResponse:
+    """Devuelve la última nota no vacía del tema (o del espacio si no hay tema)."""
+    return session_service.get_latest_session_note(
+        db,
+        subject_id=subject_id,
+        topic_id=topic_id,
+    )
 
 
 @router.post("/preview", response_model=SessionPreviewResponse)
