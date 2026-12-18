@@ -1,7 +1,7 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
 **Rama de trabajo:** `dev` (`heurix-app/dev/`)  
-**Última actualización:** 2026-12-15  
+**Última actualización:** 2026-12-17  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
 > **Convención de estados:**  
@@ -261,19 +261,71 @@
 
 ---
 
-## Horizonte `v2.0.4` — Analítica con datos reales *(Activar tras ~20–30 sesiones con `HU-015` y `HU-017`)*
+## Horizonte `v2.0.4` — Pulido UX, Barra Lateral y separación de vistas *(Cero migración SQL · listo para afinar)*
 
-### `[?]` HU-016 · Analítica de eficiencia de foco, concentración extrema y recuperación por pausas *(Fase 2)*
+### `[?]` HU-025 · Claridad de microcopy UX, conteo intuitivo de bloques encadenados y exclusión de `#etiqueta`
+**Como** usuario diario de Heurix,  
+**quiero** que el contador de bloques encadenados refleje los bloques completados en cadena (`0` si es aislado, `2` al completar `Foco → Descanso → Foco`, `3` al añadir un tercero, etc.), que las etiquetas/tooltips usen lenguaje humano (`ciclos 3:1`, `ΔE > 0`, *Flow*) y poder **excluir** una `#etiqueta` en los filtros (p. ej. `Estudio` sin `#clase` o `Trabajo` sin `#reunion`),  
+**para** entender mis métricas de un vistazo y comparar mi carga total vs. mi autoestudio/trabajo puro sin multiplicar modos ni gráficas.
+
+- **Alcance candidato (cero migración SQL):**
+  1. **Conteo intuitivo de bloques encadenados (`0, 2, 3, 4...`):** contar cada bloque de foco ($\ge 20\text{ min}$) que quedó enlazado al menos a otro bloque por un descanso intencional válido ($3\text{ min}$ a $\min(15\text{ min}, \lfloor \text{Foco A} / 3 \rfloor)$), tanto intra-sesión como inter-sesión (si un bloque queda aislado o seguido de descanso sin retorno, vale `0`).
+  2. **Renombre y tooltips en lenguaje humano:** reemplazar `ciclos 3:1` en el pulso de "Hoy", tira resumen de `Sesiones` y modal post-sesión por una etiqueta más clara + tooltip con la regla exacta (y explicar *Flow* / *Inmersión Continua* donde aparezca).
+  3. **Aclaración de $\Delta E > 0$ en *Curva de Saturación y Drenaje Diario*:** añadir en la guía `?` de la tarjeta qué significa quedar por encima de `0` (sesiones que activan/energizan tras vencer inercia o desbloqueos, no solo drenaje).
+  4. **Filtro `Incluir / Excluir #etiqueta`:** añadir modo de exclusión (`exclude_tag` en `/api/analytics/summary`, `/api/sessions` y `/api/sessions/summary`, o toggle discreto junto al selector de `#etiquetas`) para aislar p. ej. `Estudio` sin `#clase` o `Trabajo` sin `#reunion` manteniendo únicamente los 2 modos estructurales (`Estudio` y `Trabajo`).
+  5. **Descripciones y ejemplos al pasar el cursor en actividades y tipos de bloque (`state.js`, `modals.js`, `index.html`):** añadir guía breve con ejemplo práctico al hacer hover sobre las 5 actividades de Estudio, las 7 actividades de Trabajo (p. ej. distinguir `Investigación` = leer arquitectura/README vs. `Documentación` = escribir docs del proyecto) y los 3 tipos de bloque (`Profundo`, `Fragmentado`, `Superficial`), replicando el patrón de ayuda que ya tienen los niveles de IA.
+- **Preguntas abiertas para cerrar antes de implementar:**
+  1. **Etiqueta definitiva en UI:** ¿preferimos **`bloques en ciclo`**, **`bloques encadenados`** o **`ciclos de foco`**?
+  2. **Balance de XP con *Flow*:** confirmar que el bono de continuidad (`+15 Avatar XP`, tope `4/día`) siga disparándose **1 vez por cada retorno** (`P2`, `P3`...) para preservar la equidad con *Flow* (`50m` continuos = `+15 XP`, igual que `25m + 5m + 25m = +15 XP`), cambiando únicamente el contador visible a `0, 2, 3, 4...`.
+  3. **Lectura fila por fila en `Sesiones` (inter-sesión):** cuando dos sesiones separadas `S1 (25m)` y `S2 (25m)` forman una cadena de `2`, ¿mostramos `↻ 1` en cada fila (para que la suma de la columna coincida con `2` en el resumen) o un indicador de posición/enlace (`↻ cadena de 2`)?
+  4. **Alcance del toggle `Excluir #tag`:** ¿lo sincronizamos igual en Dashboard y en la pestaña `Sesiones` (y con selección de 1 etiqueta a la vez para mantener la barra limpia)?
+  5. **Formato del hover en chips:** ¿basta con `title` nativo del navegador (como los botones de IA) o preferimos un tooltip/línea de ayuda CSS instantánea sin el retardo de ~0.5 s?
+  6. **¿Algún otro término confuso?** Revisar durante el uso diario de `v2.0.3` si hay otros labels técnicos en el Dashboard o modales (p. ej. mencionar *clases* en `Pasiva (leer / ver / clase)`) que convenga incluir en el mismo paquete.
+
+---
+
+### `[?]` HU-026 · Barra lateral desplegable con apartados independientes (`Estudios`, `Perfil`, `Tienda`, `Ajustes`) y Temas UI libres
+**Como** usuario diario de Heurix,  
+**quiero** un menú/barra lateral desplegable que separe por completo mis herramientas de estudio/trabajo de **Perfil**, **Tienda** y **Ajustes**, y que los temas visuales sean una preferencia libre en Ajustes en lugar de una compra de tienda,  
+**para** que al entrar a Perfil, Tienda o Ajustes vea únicamente la información de ese apartado (sin mezclar KPIs ni filtros de estudio) y que cambiar la apariencia de mi app no dependa de gastar monedas.
+
+- **Alcance candidato (cero migración SQL):**
+  1. **Arquitectura de navegación limpia (barra lateral desplegable):**
+     - **Espacio de trabajo principal (`Estudios / Trabajo`):** se queda únicamente con sus 3 pestañas puras (`Dashboard`, `Sesiones`, `Espacios y Temas`), sus KPIs y sus filtros globales.
+     - **Barra lateral desplegable** *(overlay con `Esc` o clic afuera, sin robar ancho a las gráficas)* con apartados independientes; al elegir uno de los apartados de cuenta/sistema, **reemplaza la vista principal ocultando KPIs, pulso de Hoy y filtros de estudio** (manteniendo el header y el temporizador activo accesibles):
+       - **`Inicio / Estudios`** (regresa al workspace principal).
+       - **`Perfil`** *(vista dedicada)*: identidad, nivel, XP, consistencia, **Logros** e inventario equipado (`Emblema` / `Título`) — sin Tienda adentro ni ruido de métricas de estudio.
+       - **`Tienda`** *(vista dedicada)*: balance (`🪙`/`💎`), catálogo de recompensas (`Emblemas` y `Títulos` hoy; preparado para estilos del Grafo en `v2.1` y Avatar/Compendio en `v2.2+`) y ledger auditable — completamente separada de `Perfil` y sin temas UI.
+       - **`Ajustes y Herramientas`** *(vista o sección dedicada)*: **Apariencia libre** (selector directo 1-clic de los 6 temas UI + switch de **Modo Sobrio**), **Temporizador y Avisos** (sonido offline + notificaciones opt-in), **Datos y Respaldo** (`Respaldo JSON`, `Exportar CSV`) e **Información / Guía rápida** (`v2.0.x`, resumen de actividades, bloques encadenados vs. Flow y `ΔE`).
+  2. **Temas UI 100 % libres (fuera de Tienda):**
+     - Marcar los 6 `ui_theme` como desbloqueados/gratis por defecto en catálogo y servicio (sin reembolso necesario al no haber compras previas en `stable/`), eliminar la pestaña `Temas UI` de la Tienda y retirar el banner de "vista previa antes de comprar".
+     - En `Modo Sobrio`, `Perfil` y `Tienda` pueden atenuarse u ocultarse limpiamente en el menú lateral.
+- **Preguntas abiertas para indagar y cerrar antes de implementar (`HU-026`):**
+  1. **Lado y comportamiento de la barra lateral:** ¿se despliega desde la **izquierda** (`☰` navegación clásica) o desde la **derecha** (`⚙️`)? ¿Siempre como panel superpuesto (*overlay* para no quitar ancho a las gráficas) o con opción de anclarse en pantallas anchas?
+  2. **Qué queda visible en el header al existir la barra lateral:** hoy el header muestra nivel/XP y `🪙`/`💎` junto al temporizador. ¿Los mantenemos ahí como atajos clicables hacia `Perfil`/`Tienda`, o preferimos un header ultra limpio (solo marca, botón del menú y temporizador)?
+  3. **Temporizador en vistas separadas:** al entrar a `Perfil`, `Tienda` o `Ajustes` (donde se ocultan KPIs, pulso de Hoy y filtros de estudio), ¿dejamos visible el temporizador arriba para no perder de vista una sesión en curso? *(Recomendado: sí.)*
+  4. **`Ajustes` como vista dedicada vs. accesos rápidos:** ¿prefieres que `Ajustes` abra su propia pantalla completa (igual que `Perfil` y `Tienda`), o tener además 1–2 switches rápidos (p. ej. tema / Modo Sobrio) directo al abrir la barra lateral?
+  5. **Qué herramientas e información incluir en `Ajustes / Herramientas`:** además de *Apariencia* (6 temas + Modo Sobrio), *Avisos del reloj* (sonido/notificaciones), *Respaldo JSON/CSV* y *Guía rápida*, ¿qué otras utilidades aportarían valor real (p. ej. fecha del último respaldo / stats de BD, atajos de teclado, duración default de Pomodoro)?
+  6. **Comportamiento en `Modo Sobrio`:** al activar `Modo Sobrio`, ¿ocultamos `Tienda` (y `🪙`/`💎`) del menú lateral dejando solo `Estudios` y `Ajustes`, o mantenemos `Perfil` visible en versión sobria?
+  7. **Encaje futuro con `v2.1` (`Cerebro Heurix`):** cuando llegue el Grafo, ¿lo imaginas como una 4.ª pestaña dentro de `Estudios` (`Dashboard | Sesiones | Espacios y Temas | Cerebro`) o como un apartado independiente en la barra lateral?
+
+---
+
+## Horizonte `v2.0.5` — Analítica transversal con datos reales *(Activar tras ~20–30 sesiones con `HU-015` y `HU-017`)*
+
+### `[?]` HU-016 · Analítica transversal de eficiencia de foco, concentración extrema y saturación energética *(Fase 2)*
 **Como** usuario con varias semanas de sesiones registradas con `HU-015` y `HU-017`,  
-**quiero** visualizar en el dashboard cómo afectan mis descansos intencionales vs. interrupciones a mi energía ($\Delta E$), en qué minuto del bloque suelo distraerme y cómo evolucionan mis ciclos sostenidos,  
-**para** descubrir mi franja de concentración extrema, mi patrón personal de descanso óptimo y el costo real de la fragmentación.
+**quiero** visualizar de forma transversal (`Todo`, `Estudio` y `Trabajo`) cómo afectan mis descansos intencionales vs. interrupciones a mi energía ($\Delta E$), cuál es mi saturación energética diaria combinando toda mi carga del día y en qué minuto del bloque suelo distraerme,  
+**para** descubrir mi franja de concentración extrema, mi patrón personal de descanso óptimo y mi desgaste diario real sin duplicar tarjetas por modo.
 
 - **Dependencias:** `HU-015` + `HU-017` + al menos ~20–30 sesiones reales con datos de pausas, `pause_events` y $\Delta E$.
+- **Principio de diseño:** unificar las métricas humanas universales (energía/saturación $\Delta E$ y eficiencia de foco) para que funcionen en **`Todo`**, **`Estudio`** y **`Trabajo`** — aprovechando que desde `v2.0.1` ya se capturan `post_energy_level` y pausas en ambos modos — en lugar de crear vistas separadas por cada contexto.
 - **Preguntas que responderá:**
-  1. ¿Cuál es mi **ratio de foco real** (`foco neto / tiempo total en silla`) por modo, materia/proyecto o franja horaria?
-  2. ¿Cuál es mi **franja de concentración extrema** (en qué minuto del bloque —`0–10m`, `10–20m`, `20–30m`, `30–45m`, `45m+`— suele aparecer mi primera interrupción vs. cuándo elijo descansar, y cómo evoluciona mi tramo continuo máximo)?
-  3. ¿Los **descansos intencionales** y **ciclos sostenidos (`3:1`)** mejoran mi $\Delta E$ y me permiten sostener más tiempo neto diario que trabajar de corrido o con **pausas por interrupción**?
-  4. ¿Cómo varía la **recuperación entre sesiones** del mismo día (`energía_inicio(B) - energía_fin(A)`) según la duración del hueco real entre bloques?
+  1. ¿Cuál es mi **saturación y drenaje energético diario ($\Delta E$)** combinando toda mi jornada en **`Todo`** (clases + estudio + trabajo) y comparándolo por modo o excluyendo `#clase` (`HU-025`)?
+  2. ¿Cuál es mi **ratio de foco real** (`foco neto / tiempo total en silla`) por modo, materia/proyecto o franja horaria?
+  3. ¿Cuál es mi **franja de concentración extrema** (en qué minuto del bloque —`0–10m`, `10–20m`, `20–30m`, `30–45m`, `45m+`— suele aparecer mi primera interrupción vs. cuándo elijo descansar, y cómo evoluciona mi tramo continuo máximo)?
+  4. ¿Los **descansos intencionales** y **bloques encadenados** mejoran mi $\Delta E$ y me permiten sostener más tiempo neto diario que trabajar de corrido o con **pausas por interrupción**?
+  5. ¿Cómo varía la **recuperación entre sesiones** del mismo día (`energía_inicio(B) - energía_fin(A)`) según la duración del hueco real entre bloques?
 
 ---
 
@@ -288,7 +340,7 @@
 - **Dos vistas sobre el mismo lienzo (evita la "bola de pelo"):**
   1. **Vista "Cerebro" (Conocimiento global):** nodos = Espacios (`subjects`) + Temas/Hitos (`topics`); tamaño = tiempo/maestría; brillo/halo = accesibilidad DSR (Estudio) o actividad reciente (Trabajo); aristas conmutables = jerarquía, Transferencia Aplicada y `#tags`. Clic en nodo abre detalle y botón para iniciar sesión.
   2. **Vista "Red de la Semana / Mes" (magia tipo *Forest*):** cada sesión reciente (7 d / 30 d) enciende una neurona/chispa nueva; los Ciclos Sostenidos (`3:1`) aparecen encadenados y las transferencias lanzan puentes; nunca hay "nodos muertos" (*Honestidad Protegida*).
-- **Integración económica ligera:** mover temas UI básicos hacia preferencia libre/muy accesible (ergonomía) y usar `🪙`/`💎` existentes para desbloquear **estilos visuales del Grafo** (*Constelación*, *Red Neuronal*, *Circuito*, *Tinta sobre Papel*). 100 % offline (Canvas 2D / motor local) y versión sobria en `Modo Sobrio`.
+- **Integración económica ligera:** aprovechando que los temas UI ya pasaron a preferencia libre en `HU-026`, usar `🪙`/`💎` existentes en la vista dedicada de **Tienda** para desbloquear **estilos visuales del Grafo** (*Constelación*, *Red Neuronal*, *Circuito*, *Tinta sobre Papel*). 100 % offline (Canvas 2D / motor local) y versión sobria en `Modo Sobrio`.
 
 ---
 
@@ -345,6 +397,7 @@
 > Anota aquí cualquier molestia, bug, pregunta o idea rápida que surja al usar `stable/` a diario o al leer el código. No hace falta ordenarla al momento; en cada revisión la promovemos a una HU o la descartamos.
 
 - **Rested XP (evaluación post-uso):** Evaluar tras 2–4 semanas de uso real si un bono positivo ligero tras descanso inter-día aporta valor o sobra frente a los Ciclos Sostenidos (`HU-017`) y el Ritmo Sostenible.
+- **Peso de clases `Pasiva` en el tope diario de Avatar XP (`250 min`):** Observar tras 2 semanas registrando clases reales con `#clase` si el consumo del tope diario por clases pasivas incomoda al autoestudio vespertino (recordando que `Mastery XP` y `DSR` no tienen tope de 4 h); ajustar solo con evidencia real.
 - **Divisas de Esencia (`study_essence` / `work_essence`):** Solo activar si en `v2.3+` el catálogo de coleccionables crece lo suficiente para necesitar sumideros propios por rama; por regla anti-fatiga, priorizar mantener solo `🪙` y `💎`.
 
 ---
@@ -364,4 +417,6 @@
 | 2026-12-12 | Cerrar diseño del MVP `HU-010` (`v2.0`) en 4 Fases/PRs: 2 divisas visibles (`🪙`/`💎`) sobre BD extensible, pestaña `Perfil` + info en header + *Modo Sobrio*, 6 temas CSS, 12 logros duales, curva continua anti-*farming* (4 h suave) y recálculo híbrido con backfill de `v1.2.0`. | Entregar valor determinista y 100 % ético cuanto antes sin frenarse por arte custom ni curación final de nombres, manteniendo el esquema listo para `v2.1+`. |
 | 2026-12-12 | Priorizar `HU-015` (`v2.0.1`: medición de `Descanso` vs. `Pausa` en timer + `post_energy_level` en Estudio) antes de expandir gamificación `v2.1`, difiriendo sus gráficas a `HU-016`. | Corregir fricción real detectada en el flujo diario y empezar a recolectar señal limpia de pausas y $\Delta E$ desde ya, dejando las gráficas para cuando exista muestra suficiente (~20–30 sesiones). |
 | 2026-12-14 | Definir `HU-017` (`v2.0.2`: `pause_events` intra-sesión, Ciclos Sostenidos con regla proporcional `3:1`, equidad de Flow en Libre y resumen de sesiones/pulso diario) y ampliar `HU-016` con Franja de Concentración Extrema. | Permitir medir cuándo aparecen distracciones dentro del bloque sin fricción extra y premiar el retorno disciplinado tras descanso (`3 min` a `min(15 min, ⌊Foco A / 3⌋)`) también en modo Libre sin aceptar descansos desproporcionados en bloques cortos. |
-| 2026-12-15 | Ordenar la hoja de ruta por evolución progresiva a la par del uso diario: `v2.0.3` (pulido diario `HU-018`–`HU-020`) → `v2.0.4` (`HU-016` analítica) → `v2.1` (`HU-021` Grafo/Cerebro Heurix) → `v2.2` (`HU-022` Avatar y curación narrativa) → `v2.3+` (`HU-023` Compendio/Cofres y `HU-024` Laboratorio), manteniendo economía simple (`🪙`/`💎`). | Evitar "sopa de mecánicas" desde el día 1, construir en incrementos pequeños guiados por uso real en `stable/` y que cada capa nueva potencie a la anterior sin sobrecargar el flujo diario `< 15 s`. |
+| 2026-12-15 | Ordenar la hoja de ruta por evolución progresiva a la par del uso diario: `v2.0.3` (pulido diario `HU-018`–`HU-020`) → `v2.0.4` (`HU-025` + `HU-016`) → `v2.1` (`HU-021` Grafo/Cerebro Heurix) → `v2.2` (`HU-022` Avatar y curación narrativa) → `v2.3+` (`HU-023` Compendio/Cofres y `HU-024` Laboratorio), manteniendo economía simple (`🪙`/`💎`). | Evitar "sopa de mecánicas" desde el día 1, construir en incrementos pequeños guiados por uso real en `stable/` y que cada capa nueva potencie a la anterior sin sobrecargar el flujo diario `< 15 s`. |
+| 2026-12-15 | Conservar únicamente **2 modos estructurales (`Estudio` y `Trabajo`)** y resolver contextos específicos (clases, cursos, reuniones) con `#etiquetas` (incluyendo filtro `Excluir #etiqueta` en `HU-025`) y gráficas transversales de foco/energía en `Todo` (`HU-016`). | Evitar la explosión de modos y tarjetas duplicadas, permitiendo ver tanto la carga total del día como el autoestudio o trabajo técnico puro con un solo control ortogonal. |
+| 2026-12-17 | Separar la navegación en una **barra lateral desplegable** con apartados independientes (`Estudios`, `Perfil`, `Tienda`, `Ajustes`) y mover los **6 temas UI** a preferencia libre en `Ajustes` (`HU-026`, `v2.0.4`), pasando `HU-016` a `v2.0.5`. | Evitar mezclar métricas de estudio con gamificación/tienda, eliminar la compra artificial de temas básicos de ergonomía y dar una casa ordenada para herramientas, guía rápida y futuras capas (`v2.1+`). |
