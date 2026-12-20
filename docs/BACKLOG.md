@@ -1,7 +1,7 @@
 # Backlog e Historias de Usuario — Evolución del Proyecto
 
 **Rama de trabajo:** `dev` (`heurix-app/dev/`)  
-**Última actualización:** 2026-12-17  
+**Última actualización:** 2026-12-20  
 **Identidad objetivo:** Estudio + Trabajo intelectual/proyectos bajo un mismo techo coherente (foco, trabajo profundo vs. superficial, fragmentación, energía y ritmo circadiano).
 
 > **Convención de estados:**  
@@ -274,13 +274,15 @@
   3. **Aclaración de $\Delta E > 0$ en *Curva de Saturación y Drenaje Diario*:** añadir en la guía `?` de la tarjeta qué significa quedar por encima de `0` (sesiones que activan/energizan tras vencer inercia o desbloqueos, no solo drenaje).
   4. **Filtro `Incluir / Excluir #etiqueta`:** añadir modo de exclusión (`exclude_tag` en `/api/analytics/summary`, `/api/sessions` y `/api/sessions/summary`, o toggle discreto junto al selector de `#etiquetas`) para aislar p. ej. `Estudio` sin `#clase` o `Trabajo` sin `#reunion` manteniendo únicamente los 2 modos estructurales (`Estudio` y `Trabajo`).
   5. **Descripciones y ejemplos al pasar el cursor en actividades y tipos de bloque (`state.js`, `modals.js`, `index.html`):** añadir guía breve con ejemplo práctico al hacer hover sobre las 5 actividades de Estudio, las 7 actividades de Trabajo (p. ej. distinguir `Investigación` = leer arquitectura/README vs. `Documentación` = escribir docs del proyecto) y los 3 tipos de bloque (`Profundo`, `Fragmentado`, `Superficial`), replicando el patrón de ayuda que ya tienen los niveles de IA.
+  6. **Gestión visual de `#Etiquetas` dentro de `Espacios y Temas` (sin pestaña nueva, cero migración SQL):** reutilizar `GET/POST/DELETE /api/tags` que ya existen en `app/routers/tags.py` para mostrar una sección compacta con listado de `#tags`, color, conteo de sesiones (clic → filtra `Sesiones`), crear, borrar (con confirmación si tiene sesiones), opción de **renombrar/fusionar** (nuevo endpoint ligero para corregir sinónimos como `#clases` → `#clase`) y recordatorio breve de la regla `Tema ≠ #tag` (`docs/GUIA_TAXONOMIA_TEMAS_Y_TAGS.md`).
 - **Preguntas abiertas para cerrar antes de implementar:**
   1. **Etiqueta definitiva en UI:** ¿preferimos **`bloques en ciclo`**, **`bloques encadenados`** o **`ciclos de foco`**?
   2. **Balance de XP con *Flow*:** confirmar que el bono de continuidad (`+15 Avatar XP`, tope `4/día`) siga disparándose **1 vez por cada retorno** (`P2`, `P3`...) para preservar la equidad con *Flow* (`50m` continuos = `+15 XP`, igual que `25m + 5m + 25m = +15 XP`), cambiando únicamente el contador visible a `0, 2, 3, 4...`.
   3. **Lectura fila por fila en `Sesiones` (inter-sesión):** cuando dos sesiones separadas `S1 (25m)` y `S2 (25m)` forman una cadena de `2`, ¿mostramos `↻ 1` en cada fila (para que la suma de la columna coincida con `2` en el resumen) o un indicador de posición/enlace (`↻ cadena de 2`)?
   4. **Alcance del toggle `Excluir #tag`:** ¿lo sincronizamos igual en Dashboard y en la pestaña `Sesiones` (y con selección de 1 etiqueta a la vez para mantener la barra limpia)?
   5. **Formato del hover en chips:** ¿basta con `title` nativo del navegador (como los botones de IA) o preferimos un tooltip/línea de ayuda CSS instantánea sin el retardo de ~0.5 s?
-  6. **¿Algún otro término confuso?** Revisar durante el uso diario de `v2.0.3` si hay otros labels técnicos en el Dashboard o modales (p. ej. mencionar *clases* en `Pasiva (leer / ver / clase)`) que convenga incluir en el mismo paquete.
+  6. **¿Sugerencias base de `#tags` en modal de sesión?** ¿Incluir 3–5 chips iniciales por modo (`#clase`, `#udemy`, `#disperso`, `#reunion`, `#arquitectura`) cuando aún hay pocas etiquetas creadas?
+  7. **¿Algún otro término confuso?** Revisar durante el uso diario de `v2.0.3` si hay otros labels técnicos en el Dashboard o modales (p. ej. mencionar *clases* en `Pasiva (leer / ver / clase)`) que convenga incluir en el mismo paquete.
 
 ---
 
