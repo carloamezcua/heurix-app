@@ -407,40 +407,37 @@ def _block_qualifies_flow(
 def analyze_day_continuity(
     day_sessions: Sequence[SessionTimingInput],
 ) -> dict[int, SessionContinuityMetrics]:
-    """Analiza tramo continuo máximo, Ciclos Sostenidos 3:1 y bonos de continuidad de un día.
+    """Analiza tramo continuo máximo, bloques encadenados (3:1) y bonos de continuidad de un día.
 
-    Evalúa en orden cronológico `(start_time, session_id)` tanto transiciones intra-sesión
-    (`pause_events`) como inter-sesión (`actual_end_time or end_time -> start_time`),
-    garantizando equidad entre Pomodoro y Cronómetro Libre y evitando doble conteo Flow + Ciclo
-    sobre un mismo bloque/retorno (tope diario `DAILY_CONTINUITY_BONUS_CAP = 4`).
+    Regla intra-sesión (HU-025):
+    - Los bloques encadenados (`0, 2, 3, 4...`) cuentan cada bloque de foco (>= 20 min) enlazado
+      al menos a otro bloque mediante el botón `Descanso` (`break` intencional entre 3 min y
+      `min(15 min, ⌊Foco A / 3⌋)`) dentro de la misma sesión.
+    - Un bloque aislado o seguido de descanso sin retorno vale `0`; las pausas por distracción
+      (`pause`) y los huecos entre sesiones separadas nunca cuentan como bloques encadenados.
+    - El bono de continuidad (`+15 XP` Avatar, tope diario `DAILY_CONTINUITY_BONUS_CAP = 4`)
+      se dispara 1 vez por cada bloque en Flow (>= 40 min) o cada retorno válido tras Descanso
+      (`P2`, `P3`...) sin doble conteo sobre el mismo bloque, preservando equidad con Flow.
     """
     ordered = sorted(day_sessions, key=lambda s: (s.start_time, s.session_id))
     results: dict[int, SessionContinuityMetrics] = {}
 
     prior_daily_minutes = 0
     prior_continuity_bonuses = 0
-    prev_end_min: int | None = None
-    prev_tail_focus = 0
-    prev_trailing_break_sec = 0
 
     for sess in ordered:
         events = parse_pause_events(sess.pause_events)
         longest_streak = calculate_longest_focus_streak(sess.duration_minutes, events)
-        blocks, intra_cycle_flags, leading_break_sec, trailing_break_sec = (
-            _extract_session_focus_structure(sess.duration_minutes, events)
+        blocks, intra_cycle_flags, _, _ = _extract_session_focus_structure(
+            sess.duration_minutes, events
         )
 
-        start_min = sess.start_time.hour * 60 + sess.start_time.minute
-        inter_session_cycle = False
-        if prev_end_min is not None:
-            gap_min = start_min - prev_end_min
-            if gap_min >= 0:
-                total_break_sec = prev_trailing_break_sec + (gap_min * 60) + leading_break_sec
-                inter_session_cycle = is_valid_sustained_break_seconds(
-                    prev_tail_focus,
-                    total_break_sec,
-                    blocks[0],
-                )
+        chained_flags = [False] * len(blocks)
+        for idx in range(len(blocks) - 1):
+            if intra_cycle_flags[idx + 1]:
+                chained_flags[idx] = True
+                chained_flags[idx + 1] = True
+        chained_blocks_count = sum(1 for flag in chained_flags if flag)
 
         has_flow = False
         raw_bonuses = 0
@@ -454,7 +451,7 @@ def analyze_day_continuity(
             )
             if block_flow:
                 has_flow = True
-            block_cycle = inter_session_cycle if idx == 0 else intra_cycle_flags[idx]
+            block_cycle = intra_cycle_flags[idx]
             if block_flow or block_cycle:
                 raw_bonuses += 1
 
@@ -463,13 +460,12 @@ def analyze_day_continuity(
         awarded = min(raw_bonuses, remaining_bonus_slots) if remaining_cap_minutes > 0 else 0
 
         intra_cycles = sum(1 for flag in intra_cycle_flags if flag)
-        sustained_cycles = intra_cycles + (1 if inter_session_cycle else 0)
 
         results[sess.session_id] = SessionContinuityMetrics(
             longest_focus_streak_minutes=longest_streak,
             intra_session_cycles=intra_cycles,
-            inter_session_cycle=inter_session_cycle,
-            sustained_cycles_count=sustained_cycles,
+            inter_session_cycle=False,
+            sustained_cycles_count=chained_blocks_count,
             has_flow_immersion=has_flow,
             raw_continuity_bonuses=raw_bonuses,
             continuity_bonuses_awarded=awarded,
@@ -477,14 +473,6 @@ def analyze_day_continuity(
 
         prior_daily_minutes += sess.duration_minutes
         prior_continuity_bonuses += awarded
-
-        ref_end = sess.actual_end_time or sess.end_time
-        end_min = ref_end.hour * 60 + ref_end.minute
-        if end_min < start_min:
-            end_min += 1440
-        prev_end_min = end_min
-        prev_tail_focus = blocks[-1]
-        prev_trailing_break_sec = trailing_break_sec
 
     return results
 

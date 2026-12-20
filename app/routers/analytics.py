@@ -23,6 +23,7 @@ def get_analytics_summary(
     context: SubjectContext | None = Query(default=None),
     tracking_mode: TrackingMode | None = Query(default=None),
     tag: str | None = Query(default=None),
+    exclude_tag: str | None = Query(default=None),
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
     db: Session = Depends(get_db),
@@ -33,6 +34,7 @@ def get_analytics_summary(
         context=context,
         tracking_mode=tracking_mode,
         tag=tag,
+        exclude_tag=exclude_tag,
         date_from=date_from,
         date_to=date_to,
     )

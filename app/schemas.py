@@ -243,6 +243,28 @@ class TagCreate(BaseModel):
         return _validate_hex_color(value)
 
 
+class TagUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    color: str | None = None
+    merge_if_exists: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().lstrip("#").strip()
+        if not cleaned:
+            raise ValueError("El nombre de la etiqueta no puede estar vacío.")
+        normalize_tag_slug(cleaned)
+        return cleaned
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, value: str | None) -> str | None:
+        return _validate_hex_color(value) if value is not None else None
+
+
 class TagBrief(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -254,6 +276,10 @@ class TagBrief(BaseModel):
 
 class TagSummaryResponse(TagBrief):
     session_count: int = 0
+
+
+class TagUpdateResponse(TagSummaryResponse):
+    merged_into_existing: bool = False
 
 
 # ---------------------------------------------------------------------------

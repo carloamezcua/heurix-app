@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain import (
@@ -77,6 +77,7 @@ class AnalyticsFilters:
     context: SubjectContext | None = None
     tracking_mode: TrackingMode | None = None
     tag: str | None = None
+    exclude_tag: str | None = None
     date_from: date | None = None
     date_to: date | None = None
 
@@ -136,6 +137,22 @@ def _fetch_filtered_sessions(db: Session, filters: AnalyticsFilters) -> list[Stu
             .join(Tag, SessionTag.tag_id == Tag.id)
             .where(Tag.slug == tag_slug)
         )
+    if filters.exclude_tag is not None and filters.exclude_tag.strip():
+        try:
+            exclude_slug = normalize_tag_slug(filters.exclude_tag)
+        except ValueError:
+            exclude_slug = ""
+        if exclude_slug:
+            excluded_tag_exists = exists(
+                select(1)
+                .select_from(SessionTag)
+                .join(Tag, SessionTag.tag_id == Tag.id)
+                .where(
+                    SessionTag.session_id == StudySession.id,
+                    Tag.slug == exclude_slug,
+                )
+            )
+            stmt = stmt.where(~excluded_tag_exists)
     if filters.date_from is not None:
         stmt = stmt.where(StudySession.session_date >= filters.date_from)
     if filters.date_to is not None:
@@ -331,7 +348,9 @@ def _build_optimal_review_map(
     if filters.tracking_mode == TrackingMode.WORK:
         return []
 
-    has_tag_filter = filters.tag is not None and bool(filters.tag.strip())
+    has_tag_filter = (filters.tag is not None and bool(filters.tag.strip())) or (
+        filters.exclude_tag is not None and bool(filters.exclude_tag.strip())
+    )
     tagged_study_topic_ids = {s.topic_id for s in study_sessions if s.topic_id is not None}
     if has_tag_filter and not tagged_study_topic_ids:
         return []

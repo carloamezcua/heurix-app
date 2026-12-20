@@ -9,7 +9,7 @@ from datetime import date, datetime, time
 import io
 from typing import Any
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import Select, delete, exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain import (
@@ -84,6 +84,7 @@ class SessionFilters:
     context: SubjectContext | None = None
     tracking_mode: TrackingMode | None = None
     tag: str | None = None
+    exclude_tag: str | None = None
     ai_delegation_level: int | None = None
     medium: StudyMedium | None = None
     progress_layer: ProgressLayer | None = None
@@ -324,6 +325,22 @@ def _apply_session_filters(
             .join(Tag, SessionTag.tag_id == Tag.id)
             .where(Tag.slug == tag_slug)
         )
+    if filters.exclude_tag is not None and filters.exclude_tag.strip():
+        try:
+            exclude_slug = normalize_tag_slug(filters.exclude_tag)
+        except ValueError:
+            exclude_slug = ""
+        if exclude_slug:
+            excluded_tag_exists = exists(
+                select(1)
+                .select_from(SessionTag)
+                .join(Tag, SessionTag.tag_id == Tag.id)
+                .where(
+                    SessionTag.session_id == StudySession.id,
+                    Tag.slug == exclude_slug,
+                )
+            )
+            stmt = stmt.where(~excluded_tag_exists)
     if filters.ai_delegation_level is not None:
         stmt = stmt.where(StudySession.ai_delegation_level == filters.ai_delegation_level)
     if filters.medium is not None:
@@ -650,7 +667,7 @@ def export_sessions_csv(db: Session, filters: SessionFilters) -> bytes:
             "min_pausa",
             "ratio_foco_pct",
             "tramo_continuo_max_min",
-            "ciclos_sostenidos",
+            "bloques_encadenados",
             "interrupciones",
             "energia_inicial",
             "energia_final",
