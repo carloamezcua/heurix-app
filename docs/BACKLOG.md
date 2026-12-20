@@ -384,6 +384,7 @@
 - **Rested XP (evaluación post-uso):** Evaluar tras 2–4 semanas de uso real si un bono positivo ligero tras descanso inter-día aporta valor o sobra frente a los Ciclos Sostenidos (`HU-017`) y el Ritmo Sostenible.
 - **Peso de clases `Pasiva` en el tope diario de Avatar XP (`250 min`):** Observar tras 2 semanas registrando clases reales con `#clase` si el consumo del tope diario por clases pasivas incomoda al autoestudio vespertino (recordando que `Mastery XP` y `DSR` no tienen tope de 4 h); ajustar solo con evidencia real.
 - **Divisas de Esencia (`study_essence` / `work_essence`):** Solo activar si en `v2.3+` el catálogo de coleccionables crece lo suficiente para necesitar sumideros propios por rama; por regla anti-fatiga, priorizar mantener solo `🪙` y `💎`.
+- **Rediseño visual y de atractivo de `Tienda e Inventario` *(por afinar con el usuario)*:** Mejorar estética de tarjetas, presentación visual, copy y valor percibido de las recompensas (más allá de emojis simples), evitando huecos visuales en la grilla y evaluando cómo se integra con futuras recompensas (`v2.1+` / `v2.2+`). Dejar sin tocar por ahora hasta juntar el resto de ajustes de diseño.
 
 ---
 
