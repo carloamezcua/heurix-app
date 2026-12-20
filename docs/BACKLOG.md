@@ -13,7 +13,7 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v2.0.3`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética + Pausas + Ciclos 3:1 + Pulido Diario) |
+| **Uso diario (Estable)** | `main` (`v2.0.4`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética + Pausas + Ciclos 3:1 + Pulido Diario + Pulido UX y Barra Lateral) |
 | **Prueba / Desarrollo** | `dev` | `heurix-app/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
@@ -261,7 +261,7 @@
 
 ---
 
-## Horizonte `v2.0.4` — Pulido UX, Barra Lateral y separación de vistas *(Completada en `dev` · lista para promover)*
+## Horizonte `v2.0.4` — Pulido UX, Barra Lateral y separación de vistas *(Publicado en `main` — `v2.0.4`)*
 
 ### `[x]` HU-025 · Claridad de microcopy UX, conteo intuitivo de bloques encadenados y exclusión de `#etiqueta`
 **Como** usuario diario de Heurix,  
