@@ -13,7 +13,7 @@
 
 | Entorno | Rama | Carpeta | Puertos | `AUTO_SEED` | Uso |
 |---|---|---|---|---|---|
-| **Uso diario (Estable)** | `main` (`v2.0.4`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética + Pausas + Ciclos 3:1 + Pulido Diario + Pulido UX y Barra Lateral) |
+| **Uso diario (Estable)** | `main` (`v2.0.5`) | `heurix-app/stable/` | `:8080` / `:5432` | `false` | Registro real diario (Estudio + Trabajo + Etiquetas + Deuda Cognitiva + Gamificación Ética + Pausas + Ciclos 3:1 + Pulido Diario + Pulido UX/Barra Lateral + Analítica Transversal) |
 | **Prueba / Desarrollo** | `dev` | `heurix-app/dev/` | `:8081` / `:5433` | `true` | Experimentación, pruebas de migración, nuevas gráficas y documentación |
 
 ---
@@ -296,21 +296,23 @@
 
 ---
 
-## Horizonte `v2.0.5` — Analítica transversal con datos reales *(Activar tras ~20–30 sesiones con `HU-015` y `HU-017`)*
+## Horizonte `v2.0.5` — Analítica transversal de Foco, Pausas y Energía *(Publicado en `main` — `v2.0.5`)*
 
-### `[?]` HU-016 · Analítica transversal de eficiencia de foco, concentración extrema y saturación energética *(Fase 2)*
+### `[x]` HU-016 · Analítica transversal de eficiencia de foco, concentración extrema y saturación energética *(Fase 2)*
 **Como** usuario con varias semanas de sesiones registradas con `HU-015` y `HU-017`,  
 **quiero** visualizar de forma transversal (`Todo`, `Estudio` y `Trabajo`) cómo afectan mis descansos intencionales vs. interrupciones a mi energía ($\Delta E$), cuál es mi saturación energética diaria combinando toda mi carga del día y en qué minuto del bloque suelo distraerme,  
 **para** descubrir mi franja de concentración extrema, mi patrón personal de descanso óptimo y mi desgaste diario real sin duplicar tarjetas por modo.
 
-- **Dependencias:** `HU-015` + `HU-017` + al menos ~20–30 sesiones reales con datos de pausas, `pause_events` y $\Delta E$.
-- **Principio de diseño:** unificar las métricas humanas universales (energía/saturación $\Delta E$ y eficiencia de foco) para que funcionen en **`Todo`**, **`Estudio`** y **`Trabajo`** — aprovechando que desde `v2.0.1` ya se capturan `post_energy_level` y pausas en ambos modos — en lugar de crear vistas separadas por cada contexto.
-- **Preguntas que responderá:**
-  1. ¿Cuál es mi **saturación y drenaje energético diario ($\Delta E$)** combinando toda mi jornada en **`Todo`** (clases + estudio + trabajo) y comparándolo por modo o excluyendo `#clase` (`HU-025`)?
-  2. ¿Cuál es mi **ratio de foco real** (`foco neto / tiempo total en silla`) por modo, materia/proyecto o franja horaria?
-  3. ¿Cuál es mi **franja de concentración extrema** (en qué minuto del bloque —`0–10m`, `10–20m`, `20–30m`, `30–45m`, `45m+`— suele aparecer mi primera interrupción vs. cuándo elijo descansar, y cómo evoluciona mi tramo continuo máximo)?
-  4. ¿Los **descansos intencionales** y **bloques encadenados** mejoran mi $\Delta E$ y me permiten sostener más tiempo neto diario que trabajar de corrido o con **pausas por interrupción**?
-  5. ¿Cómo varía la **recuperación entre sesiones** del mismo día (`energía_inicio(B) - energía_fin(A)`) según la duración del hueco real entre bloques?
+- **Implementado (cero migración SQL · `APP_VERSION = "2.0.5"`):**
+  1. **Fragmentación y Curva de Saturación transversales (`analytics_service.py`, `index.html`, `charts.js`, `dashboard.js`):** ambas operan ahora sobre todas las sesiones filtradas (`Todo`, `Estudio` y `Trabajo`), combinando carga total del día en `Todo` (compatible con `Sin #clase`).
+  2. **3 nuevas visualizaciones offline (`domain.py`, `schemas.py`, `analytics_service.py`, `charts.js`, `dashboard.js`, `app.js`):**
+     - **Franja de Concentración Extrema:** bandas `0–10m`, `10–20m`, `20–30m`, `30–45m` y `45m+` comparando 1.ª distracción/pausa vs. 1.er descanso planeado + tramo continuo máximo promedio y sesiones limpias.
+     - **Descansos vs. Corrido y Cortes:** compara `Encadenados (3:1)`, `Con descanso`, `De corrido` y `Con pausas / cortes` con toggle **`ΔE | Fluidez`**.
+     - **Eficiencia Real de Foco:** ratio neto / tiempo total en silla con toggle **`Franja | Espacio`** y tooltip desglosando foco, descanso y pausa promedio.
+     - *(Recuperación entre sesiones separadas del mismo día excluida por decisión de alcance).*
+  3. **Desbloqueo silencioso a las 15 sesiones cronometradas (`FOCUS_ANALYTICS_MIN_SESSIONS = 15`):** las 3 tarjetas nuevas permanecen ocultas (`hidden`) hasta acumular 15 sesiones globales con telemetría de pausas/eventos (`pause_events`, `break_minutes` o `paused_minutes`), y no vuelven a ocultarse al aplicar filtros de fecha o espacio.
+  4. **Ubicación dinámica:** en **`Trabajo`** el bloque de Foco y Energía sube a `order-1`; en **`Todo`** y **`Estudio`** se sitúa en `order-4` debajo de Mapa Circadiano e IA.
+  5. **Seed enriquecido (`seed.py`, `data/seed_example.json`):** 26 sesiones recientes con `pause_events`, `break_minutes`, `paused_minutes`, `actual_end_time` y `post_energy_level` transversal para probar todas las gráficas en `dev/`.
 
 ---
 
