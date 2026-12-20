@@ -35,13 +35,17 @@ from app.domain import (
     calculate_retrievability,
     calculate_session_xp,
     calculate_work_session_xp,
+    classify_break_pattern,
     classify_daily_sequence,
+    classify_minute_band,
     classify_progress_layer,
     classify_work_progress_layer,
     determine_mastery_tier,
     determine_time_slot,
     evaluate_cognitive_debt,
+    extract_first_block_events,
     is_in_optimal_window,
+    is_timed_telemetry_session,
     is_valid_sustained_break_seconds,
     max_sustained_break_minutes,
     normalize_tag_slug,
@@ -1189,3 +1193,109 @@ def test_continuity_equity_no_double_count_and_daily_cap() -> None:
     awarded_list = [five_blocks[idx + 1].continuity_bonuses_awarded for idx in range(5)]
     assert awarded_list == [1, 1, 1, 1, 0]
     assert sum(awarded_list) == DAILY_CONTINUITY_BONUS_CAP
+
+
+# ---------------------------------------------------------------------------
+# Analítica transversal de foco, bandas y patrones de descanso (HU-016)
+# ---------------------------------------------------------------------------
+
+
+def test_hu016_telemetry_minute_bands_and_first_block_events() -> None:
+    assert is_timed_telemetry_session(None, None, None) is False
+    assert is_timed_telemetry_session(0, None, None) is True
+    assert is_timed_telemetry_session(None, 5, None) is True
+    assert is_timed_telemetry_session(None, None, []) is True
+
+    assert classify_minute_band(0) == "0–10m"
+    assert classify_minute_band(9) == "0–10m"
+    assert classify_minute_band(10) == "10–20m"
+    assert classify_minute_band(19) == "10–20m"
+    assert classify_minute_band(20) == "20–30m"
+    assert classify_minute_band(29) == "20–30m"
+    assert classify_minute_band(30) == "30–45m"
+    assert classify_minute_band(44) == "30–45m"
+    assert classify_minute_band(45) == "45m+"
+    assert classify_minute_band(90) == "45m+"
+
+    # Sin timeline -> (None, None)
+    assert extract_first_block_events(50, None) == (None, None)
+    # Limpia -> (None, None)
+    assert extract_first_block_events(50, []) == (None, None)
+
+    # Ignora pause < 30 s y break en minuto 0; detecta primera distracción y primer break > 0
+    first_dist, first_brk = extract_first_block_events(
+        60,
+        [
+            {"type": "break", "at_net_min": 0, "duration_sec": 120},
+            {"type": "pause", "at_net_min": 5, "duration_sec": 20},
+            {"type": "interruption", "at_net_min": 14, "duration_sec": 0},
+            {"type": "pause", "at_net_min": 32, "duration_sec": 180},
+            {"type": "break", "at_net_min": 25, "duration_sec": 300},
+            {"type": "break", "at_net_min": 45, "duration_sec": 300},
+        ],
+    )
+    assert first_dist == 14
+    assert first_brk == 25
+
+
+def test_hu016_classify_break_pattern() -> None:
+    assert (
+        classify_break_pattern(
+            sustained_cycles_count=0,
+            break_minutes=None,
+            paused_minutes=None,
+            pause_events=None,
+            interruptions_count=0,
+        )
+        is None
+    )
+    assert (
+        classify_break_pattern(
+            sustained_cycles_count=2,
+            break_minutes=5,
+            paused_minutes=2,
+            pause_events=[{"type": "break", "at_net_min": 25, "duration_sec": 300}],
+            interruptions_count=1,
+        )
+        == "chained"
+    )
+    assert (
+        classify_break_pattern(
+            sustained_cycles_count=0,
+            break_minutes=4,
+            paused_minutes=0,
+            pause_events=[{"type": "break", "at_net_min": 20, "duration_sec": 240}],
+            interruptions_count=0,
+        )
+        == "planned_break"
+    )
+    assert (
+        classify_break_pattern(
+            sustained_cycles_count=0,
+            break_minutes=0,
+            paused_minutes=0,
+            pause_events=[],
+            interruptions_count=0,
+        )
+        == "continuous"
+    )
+    assert (
+        classify_break_pattern(
+            sustained_cycles_count=0,
+            break_minutes=0,
+            paused_minutes=4,
+            pause_events=[{"type": "pause", "at_net_min": 12, "duration_sec": 240}],
+            interruptions_count=1,
+        )
+        == "with_distractions"
+    )
+    assert (
+        classify_break_pattern(
+            sustained_cycles_count=0,
+            break_minutes=0,
+            paused_minutes=0,
+            pause_events=[{"type": "interruption", "at_net_min": 12, "duration_sec": 0}],
+            interruptions_count=1,
+        )
+        == "with_distractions"
+    )

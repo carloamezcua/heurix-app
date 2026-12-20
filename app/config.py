@@ -5,7 +5,7 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_NAME = "Heurix"
-APP_VERSION = "2.0.4"
+APP_VERSION = "2.0.5"
 
 
 class Settings(BaseSettings):

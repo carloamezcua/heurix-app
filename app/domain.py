@@ -36,6 +36,20 @@ MAX_DIFFICULTY: float = 0.95
 DEFAULT_DIFFICULTY: float = 0.50
 OPTIMAL_R_MIN: float = 0.65
 OPTIMAL_R_MAX: float = 0.90
+FOCUS_ANALYTICS_MIN_SESSIONS: int = 15
+CONCENTRATION_MINUTE_BANDS: tuple[tuple[str, int, int | None], ...] = (
+    ("0–10m", 0, 10),
+    ("10–20m", 10, 20),
+    ("20–30m", 20, 30),
+    ("30–45m", 30, 45),
+    ("45m+", 45, None),
+)
+BREAK_PATTERN_LABELS: dict[str, str] = {
+    "chained": "Encadenados (3:1)",
+    "planned_break": "Con descanso",
+    "continuous": "De corrido",
+    "with_distractions": "Con pausas / cortes",
+}
 
 
 class TrackingMode(str, Enum):
@@ -241,6 +255,95 @@ def calculate_focus_efficiency_pct(
 
     total_minutes = duration_minutes + (break_minutes or 0) + (paused_minutes or 0)
     return round((duration_minutes / total_minutes) * 100.0, 1)
+
+
+def is_timed_telemetry_session(
+    break_minutes: int | None,
+    paused_minutes: int | None,
+    pause_events: Sequence[Any] | None,
+) -> bool:
+    """Indica si una sesión tiene telemetría real de cronómetro/pausas."""
+    return pause_events is not None or break_minutes is not None or paused_minutes is not None
+
+
+def classify_minute_band(minute: int) -> str:
+    """Clasifica un minuto neto dentro de las 5 bandas de concentración extrema."""
+    m = max(0, minute)
+    for label, _start, end in CONCENTRATION_MINUTE_BANDS:
+        if end is None or m < end:
+            return label
+    return CONCENTRATION_MINUTE_BANDS[-1][0]
+
+
+def extract_first_block_events(
+    duration_minutes: int,
+    pause_events: Sequence[PauseEvent | Mapping[str, Any]] | None,
+) -> tuple[int | None, int | None]:
+    """Devuelve `(first_distraction_min, first_break_min)` dentro de una sesión.
+
+    - `first_distraction_min`: menor minuto neto de un evento `interruption` o una
+      `pause` de >= 30 s.
+    - `first_break_min`: menor minuto neto (> 0) de un `break` planeado de >= 30 s.
+    """
+    events = parse_pause_events(pause_events)
+    if events is None:
+        return None, None
+
+    first_distraction: int | None = None
+    first_break: int | None = None
+    for ev in events:
+        clamped_min = max(0, min(duration_minutes, ev.at_net_min))
+        if ev.type == PauseEventType.INTERRUPTION or (
+            ev.type == PauseEventType.PAUSE
+            and ev.duration_sec >= PAUSE_STREAK_CUT_THRESHOLD_SECONDS
+        ):
+            if first_distraction is None or clamped_min < first_distraction:
+                first_distraction = clamped_min
+        elif (
+            ev.type == PauseEventType.BREAK
+            and ev.duration_sec >= PAUSE_STREAK_CUT_THRESHOLD_SECONDS
+            and clamped_min > 0
+        ):
+            if first_break is None or clamped_min < first_break:
+                first_break = clamped_min
+
+    return first_distraction, first_break
+
+
+def classify_break_pattern(
+    *,
+    sustained_cycles_count: int,
+    break_minutes: int | None,
+    paused_minutes: int | None,
+    pause_events: Sequence[PauseEvent | Mapping[str, Any]] | None,
+    interruptions_count: int,
+) -> str | None:
+    """Clasifica una sesión con telemetría en uno de los 4 patrones de descanso/foco."""
+    if not is_timed_telemetry_session(break_minutes, paused_minutes, pause_events):
+        return None
+
+    events = parse_pause_events(pause_events) or ()
+    has_break_ev = any(
+        ev.type == PauseEventType.BREAK
+        and ev.duration_sec >= PAUSE_STREAK_CUT_THRESHOLD_SECONDS
+        for ev in events
+    )
+    has_distraction_ev = any(
+        ev.type == PauseEventType.INTERRUPTION
+        or (
+            ev.type == PauseEventType.PAUSE
+            and ev.duration_sec >= PAUSE_STREAK_CUT_THRESHOLD_SECONDS
+        )
+        for ev in events
+    )
+
+    if sustained_cycles_count >= 2:
+        return "chained"
+    if (break_minutes or 0) > 0 or has_break_ev:
+        return "planned_break"
+    if (paused_minutes or 0) == 0 and interruptions_count == 0 and not has_distraction_ev:
+        return "continuous"
+    return "with_distractions"
 
 
 # ---------------------------------------------------------------------------

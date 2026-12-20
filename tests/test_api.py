@@ -2761,7 +2761,7 @@ def test_hu025_static_ui_contracts(client: TestClient) -> None:
 
 def test_hu026_sidebar_free_themes_and_clean_header_contracts(client: TestClient) -> None:
     health = client.get("/api/health").json()
-    assert health["version"] == "2.0.4"
+    assert health["version"] == "2.0.5"
 
     html = client.get("/").text
     for required in (
@@ -2796,3 +2796,215 @@ def test_hu026_sidebar_free_themes_and_clean_header_contracts(client: TestClient
     assert "!important" not in css
     assert ".hx-sidebar" in css
     assert ".hx-theme-card" in css
+
+
+def test_hu016_transversal_saturation_fragmentation_and_focus_unlock_threshold(
+    client: TestClient,
+) -> None:
+    """Valida Saturación/Fragmentación transversales y desbloqueo de HU-016 en 15 sesiones."""
+    study_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Cálculo HU16",
+            "context": "Escuela",
+            "tracking_mode": "study",
+            "color": "#7aa2f7",
+            "weekly_goal_hours": 4,
+        },
+    )
+    assert study_subj.status_code == 201
+    study_subj_id = study_subj.json()["id"]
+
+    study_topic = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj_id, "name": "Integrales HU16"},
+    )
+    assert study_topic.status_code == 201
+    study_topic_id = study_topic.json()["id"]
+
+    work_subj = client.post(
+        "/api/subjects",
+        json={
+            "name": "Core HU16",
+            "context": "Trabajo",
+            "tracking_mode": "work",
+            "color": "#2dd4bf",
+            "weekly_goal_hours": 6,
+        },
+    )
+    assert work_subj.status_code == 201
+    work_subj_id = work_subj.json()["id"]
+
+    # Crear 3 sesiones iniciales (2 Estudio, 1 Trabajo; una de Estudio con #clase)
+    s1 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj_id,
+            "topic_id": study_topic_id,
+            "session_date": "2026-12-01",
+            "start_time": "09:00",
+            "end_time": "09:50",
+            "actual_end_time": "09:55",
+            "timer_mode": "pomodoro",
+            "break_minutes": 5,
+            "paused_minutes": 0,
+            "pause_events": [{"type": "break", "at_net_min": 25, "duration_sec": 300}],
+            "interruptions_count": 0,
+            "energy_level": 4,
+            "post_energy_level": 5,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert s1.status_code == 201
+
+    s2 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj_id,
+            "topic_id": study_topic_id,
+            "session_date": "2026-12-01",
+            "start_time": "12:00",
+            "end_time": "12:50",
+            "actual_end_time": "13:00",
+            "timer_mode": "free_stopwatch",
+            "break_minutes": 0,
+            "paused_minutes": 10,
+            "pause_events": [{"type": "pause", "at_net_min": 14, "duration_sec": 600}],
+            "interruptions_count": 2,
+            "energy_level": 4,
+            "post_energy_level": 2,
+            "activities": ["pasiva"],
+            "medium": "screen_only",
+            "ai_delegation_level": 0,
+            "perceived_effort": "pesada",
+            "tags": ["clase"],
+        },
+    )
+    assert s2.status_code == 201
+
+    s3 = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": work_subj_id,
+            "session_date": "2026-12-01",
+            "start_time": "15:00",
+            "end_time": "15:40",
+            "actual_end_time": "15:40",
+            "timer_mode": "free_stopwatch",
+            "break_minutes": 0,
+            "paused_minutes": 0,
+            "pause_events": [],
+            "interruptions_count": 0,
+            "energy_level": 3,
+            "post_energy_level": 3,
+            "activities": ["programacion"],
+            "ai_delegation_level": 1,
+            "perceived_effort": "fluida",
+        },
+    )
+    assert s3.status_code == 201
+
+    # Con 3 sesiones cronometradas (< 15): unlocked == False, pero métricas y transversales ya cuadran
+    all_summary = client.get("/api/analytics/summary").json()
+    study_summary = client.get("/api/analytics/summary", params={"tracking_mode": "study"}).json()
+    study_no_class = client.get(
+        "/api/analytics/summary",
+        params={"tracking_mode": "study", "exclude_tag": "clase"},
+    ).json()
+
+    # Saturación transversal combina las 3 sesiones (50+50+40 = 140m = 2.33h)
+    assert len(all_summary["work_daily_saturation"]) == 1
+    assert all_summary["work_daily_saturation"][0]["total_work_hours"] == 2.33
+    assert all_summary["work_daily_saturation"][0]["session_count"] == 3
+    # Fragmentación y Saturación ahora también se poblan en modo Estudio
+    assert len(study_summary["work_daily_saturation"]) == 1
+    assert study_summary["work_daily_saturation"][0]["session_count"] == 2
+    assert len(study_summary["work_fragmentation_impact"]) == 2
+    # Excluir #clase deja solo s1 (50m = 0.83h, ΔE = +1.0)
+    assert study_no_class["work_daily_saturation"][0]["session_count"] == 1
+    assert study_no_class["work_daily_saturation"][0]["avg_energy_delta"] == 1.0
+
+    fa_locked = all_summary["focus_analytics"]
+    assert fa_locked["global_timed_sessions_count"] == 3
+    assert fa_locked["min_sessions_required"] == 15
+    assert fa_locked["unlocked"] is False
+    assert fa_locked["timeline_sessions_count"] == 3
+    assert fa_locked["insight"]["peak_distraction_band"] == "10–20m"
+    assert fa_locked["insight"]["peak_break_band"] == "20–30m"
+    assert fa_locked["insight"]["clean_sessions_count"] == 2
+
+    patterns_locked = {p["pattern_key"]: p for p in fa_locked["break_pattern_comparison"]}
+    assert set(patterns_locked.keys()) == {"chained", "continuous", "with_distractions"}
+    assert patterns_locked["chained"]["avg_energy_delta"] == 1.0
+    assert patterns_locked["with_distractions"]["avg_energy_delta"] == -2.0
+    assert patterns_locked["continuous"]["avg_energy_delta"] == 0.0
+
+    eff_slots = {item["label"]: item for item in fa_locked["efficiency_by_time_slot"]}
+    assert "Mañana" in eff_slots
+    assert "Tarde" in eff_slots
+
+    # Agregar 12 sesiones cronometradas más para llegar a exactamente 15 globales
+    for idx in range(12):
+        day = f"2026-12-{2 + idx:02d}"
+        res = client.post(
+            "/api/sessions",
+            json={
+                "subject_id": work_subj_id if idx % 2 == 0 else study_subj_id,
+                "topic_id": None if idx % 2 == 0 else study_topic_id,
+                "session_date": day,
+                "start_time": "10:00",
+                "end_time": "10:30",
+                "actual_end_time": "10:30",
+                "timer_mode": "pomodoro",
+                "break_minutes": 0,
+                "paused_minutes": 0,
+                "pause_events": [],
+                "interruptions_count": 0,
+                "energy_level": 4,
+                "post_energy_level": 4,
+                "activities": ["programacion"] if idx % 2 == 0 else ["recuperacion_activa"],
+                "medium": "paper_and_screen" if idx % 2 != 0 else None,
+                "ai_delegation_level": 0,
+                "perceived_effort": "fluida",
+            },
+        )
+        assert res.status_code == 201
+
+    unlocked_summary = client.get("/api/analytics/summary").json()
+    assert unlocked_summary["focus_analytics"]["global_timed_sessions_count"] == 15
+    assert unlocked_summary["focus_analytics"]["unlocked"] is True
+
+    # Filtrar por un subconjunto pequeño mantiene unlocked=True porque el umbral es global
+    narrow = client.get(
+        "/api/analytics/summary",
+        params={"date_from": "2026-12-01", "date_to": "2026-12-01"},
+    ).json()
+    assert narrow["focus_analytics"]["global_timed_sessions_count"] == 15
+    assert narrow["focus_analytics"]["unlocked"] is True
+    assert narrow["focus_analytics"]["filtered_timed_sessions_count"] == 3
+
+
+def test_hu016_static_ui_contracts(client: TestClient) -> None:
+    html = client.get("/").text
+    for required in (
+        'id="dashboard-focus-energy-section"',
+        'id="dashboard-focus-hu016-row"',
+        'id="chart-concentration-bands"',
+        'id="chart-break-patterns"',
+        'id="chart-focus-efficiency"',
+        'id="break-pattern-view-energy"',
+        'id="break-pattern-view-fluency"',
+        'id="focus-eff-view-slot"',
+        'id="focus-eff-view-subject"',
+        'id="subtitle-work-saturation"',
+        'id="dashboard-shared-row"',
+        "v2.0.5",
+    ):
+        assert required in html, f"Falta {required} en index.html"
+    assert "Impacto de la Fragmentación (Trabajo)" not in html
+    assert "cdn.tailwindcss.com" not in html
+    assert "cdn.jsdelivr.net" not in html
+    assert "fonts.googleapis.com" not in html

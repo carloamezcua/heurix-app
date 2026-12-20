@@ -2421,7 +2421,7 @@
       "subject": "Data Mining y Knowledge Discovery",
       "topic": "Data Science Cheatsheet",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "delayed_recall_check": "good",
@@ -2434,7 +2434,18 @@
       "applied_topics": [],
       "notes": "Repaso espaciado previo a cierre: dominio sólido de los conceptos escritos a mano.",
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 5,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 24,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "20:09",
+      "post_energy_level": 5
     },
     {
       "days_ago": 3,
@@ -2443,7 +2454,7 @@
       "subject": "Programación IV",
       "topic": "Docker Compose y PostgreSQL",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "delayed_recall_check": "effortful_ok",
@@ -2457,7 +2468,18 @@
       "applied_topics": [],
       "notes": "Pruebas de persistencia de volúmenes, transacciones ACID y reinicio limpio en Docker.",
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 6,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 27,
+          "duration_sec": 360
+        }
+      ],
+      "actual_end_time": "21:43",
+      "post_energy_level": 4
     },
     {
       "days_ago": 3,
@@ -2510,7 +2532,12 @@
         "deep-learning"
       ],
       "ai_design_mode": "tutor_andamiaje",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 0,
+      "paused_minutes": 0,
+      "pause_events": [],
+      "actual_end_time": "20:46",
+      "post_energy_level": 4
     },
     {
       "days_ago": 2,
@@ -2519,7 +2546,7 @@
       "subject": "Deep Learning para Visión de Computadoras",
       "topic": "DCGAN",
       "timer_mode": "pomodoro",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "delayed_recall_check": "good",
@@ -2533,7 +2560,18 @@
       "notes": "Estabilización de entrenamiento DCGAN (label smoothing y balance G/D) sin IA.",
       "tags": [
         "deep-learning"
-      ]
+      ],
+      "break_minutes": 4,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 20,
+          "duration_sec": 240
+        }
+      ],
+      "actual_end_time": "22:18",
+      "post_energy_level": 4
     },
     {
       "days_ago": 2,
@@ -2555,7 +2593,18 @@
       "applied_topics": [],
       "notes": "Repaso activo de broadcast joins, skew y optimización de particiones.",
       "ai_design_mode": "tutor_andamiaje",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 0,
+      "paused_minutes": 5,
+      "pause_events": [
+        {
+          "type": "interruption",
+          "at_net_min": 18,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "23:59",
+      "post_energy_level": 3
     },
     {
       "days_ago": 1,
@@ -2564,7 +2613,7 @@
       "subject": "StudyTracker App",
       "topic": "Arquitectura Full-Stack y DSR",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "delayed_recall_check": null,
@@ -2583,7 +2632,18 @@
         "fastapi"
       ],
       "ai_design_mode": "tutor_andamiaje",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 6,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 28,
+          "duration_sec": 360
+        }
+      ],
+      "actual_end_time": "22:14",
+      "post_energy_level": 4
     },
     {
       "days_ago": 1,
@@ -2592,7 +2652,7 @@
       "subject": "Diseño, Visualización y Comprensión de Deep Neural Networks",
       "topic": "MNIST y Fundamentos PyTorch",
       "timer_mode": "pomodoro",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 4,
       "delayed_recall_check": "good",
@@ -2608,7 +2668,23 @@
         "deep-learning"
       ],
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 2,
+      "paused_minutes": 3,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 24,
+          "duration_sec": 120
+        },
+        {
+          "type": "pause",
+          "at_net_min": 34,
+          "duration_sec": 180
+        }
+      ],
+      "actual_end_time": "23:49",
+      "post_energy_level": 3
     },
     {
       "days_ago": 0,
@@ -2617,7 +2693,7 @@
       "subject": "Programación IV",
       "topic": "FastAPI, Pydantic y REST",
       "timer_mode": "pomodoro",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 4,
       "delayed_recall_check": "effortful_ok",
@@ -2634,7 +2710,18 @@
         "fastapi"
       ],
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 5,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 24,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "19:37",
+      "post_energy_level": 4
     },
     {
       "days_ago": 0,
@@ -2659,7 +2746,12 @@
         "seguridad"
       ],
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 0,
+      "paused_minutes": 0,
+      "pause_events": [],
+      "actual_end_time": "21:30",
+      "post_energy_level": 4
     },
     {
       "days_ago": 13,
@@ -2932,7 +3024,7 @@
       "subject": "Heurix v1.1 (Desarrollo)",
       "topic": "Dashboard de Foco y Energía",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 1,
+      "breaks_taken": 2,
       "interruptions_count": 0,
       "energy_level": 5,
       "post_energy_level": 5,
@@ -2947,7 +3039,22 @@
       "notes": "Diseño de gráficas sin duplicación aplicando Munzner (2014).",
       "tags": [
         "ux"
-      ]
+      ],
+      "break_minutes": 10,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 36,
+          "duration_sec": 300
+        },
+        {
+          "type": "break",
+          "at_net_min": 72,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "11:00"
     },
     {
       "days_ago": 4,
@@ -2956,7 +3063,7 @@
       "subject": "Automatización & Scripts",
       "topic": "CLI de Respaldo Postgres",
       "timer_mode": "free_stopwatch",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 1,
       "energy_level": 4,
       "post_energy_level": 3,
@@ -2971,7 +3078,22 @@
       "notes": "Prueba de restauración completa en volumen temporal.",
       "tags": [
         "postgres"
-      ]
+      ],
+      "break_minutes": 5,
+      "paused_minutes": 5,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 48,
+          "duration_sec": 300
+        },
+        {
+          "type": "pause",
+          "at_net_min": 26,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "15:20"
     },
     {
       "days_ago": 3,
@@ -2994,7 +3116,32 @@
       "notes": "Demasiados cambios de contexto en la tarde; costó reconstruir el modelo mental.",
       "tags": [
         "ux"
-      ]
+      ],
+      "break_minutes": 0,
+      "paused_minutes": 14,
+      "pause_events": [
+        {
+          "type": "pause",
+          "at_net_min": 6,
+          "duration_sec": 360
+        },
+        {
+          "type": "pause",
+          "at_net_min": 19,
+          "duration_sec": 240
+        },
+        {
+          "type": "interruption",
+          "at_net_min": 31,
+          "duration_sec": 60
+        },
+        {
+          "type": "pause",
+          "at_net_min": 40,
+          "duration_sec": 180
+        }
+      ],
+      "actual_end_time": "17:34"
     },
     {
       "days_ago": 2,
@@ -3003,7 +3150,7 @@
       "subject": "Heurix v1.1 (Desarrollo)",
       "topic": "Dashboard de Foco y Energía",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 4,
       "post_energy_level": 4,
@@ -3019,7 +3166,17 @@
       "tags": [
         "ux",
         "pytest"
-      ]
+      ],
+      "break_minutes": 8,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 35,
+          "duration_sec": 480
+        }
+      ],
+      "actual_end_time": "21:23"
     },
     {
       "days_ago": 2,
@@ -3051,7 +3208,7 @@
       "subject": "Heurix v1.1 (Desarrollo)",
       "topic": "Modo Trabajo (Backend + UI)",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 1,
+      "breaks_taken": 2,
       "interruptions_count": 0,
       "energy_level": 5,
       "post_energy_level": 5,
@@ -3067,7 +3224,22 @@
       "tags": [
         "ux",
         "pytest"
-      ]
+      ],
+      "break_minutes": 12,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 35,
+          "duration_sec": 360
+        },
+        {
+          "type": "break",
+          "at_net_min": 75,
+          "duration_sec": 360
+        }
+      ],
+      "actual_end_time": "11:17"
     },
     {
       "days_ago": 1,
@@ -3076,7 +3248,7 @@
       "subject": "Automatización & Scripts",
       "topic": "Limpieza de Datos CSV",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 1,
       "energy_level": 4,
       "post_energy_level": 3,
@@ -3091,7 +3263,22 @@
       "notes": "Validación de compatibilidad CSV con Excel UTF-8 BOM.",
       "tags": [
         "csv"
-      ]
+      ],
+      "break_minutes": 6,
+      "paused_minutes": 4,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 42,
+          "duration_sec": 360
+        },
+        {
+          "type": "pause",
+          "at_net_min": 22,
+          "duration_sec": 240
+        }
+      ],
+      "actual_end_time": "14:05"
     },
     {
       "days_ago": 1,
@@ -3114,7 +3301,22 @@
       "notes": "Cansancio tras >4h. Siguiente paso: revisar mañana con cabeza fresca los ejes de saturación.",
       "tags": [
         "ux"
-      ]
+      ],
+      "break_minutes": 0,
+      "paused_minutes": 12,
+      "pause_events": [
+        {
+          "type": "pause",
+          "at_net_min": 8,
+          "duration_sec": 420
+        },
+        {
+          "type": "pause",
+          "at_net_min": 29,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "18:07"
     },
     {
       "days_ago": 0,
@@ -3123,7 +3325,7 @@
       "subject": "Heurix v1.1 (Desarrollo)",
       "topic": "Modo Trabajo (Backend + UI)",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "post_energy_level": 5,
@@ -3139,7 +3341,17 @@
       "tags": [
         "ux",
         "pytest"
-      ]
+      ],
+      "break_minutes": 5,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 30,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "11:25"
     },
     {
       "days_ago": 24,
@@ -3339,7 +3551,7 @@
       "subject": "Infraestructura & DevOps Local",
       "topic": "Docker Compose Multi-Entorno",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "post_energy_level": 5,
@@ -3354,7 +3566,17 @@
       "notes": "Documentación operativa de .env y comandos de migración para stable/dev.",
       "tags": [
         "docker"
-      ]
+      ],
+      "break_minutes": 6,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 36,
+          "duration_sec": 360
+        }
+      ],
+      "actual_end_time": "11:01"
     },
     {
       "days_ago": 1,
@@ -3377,7 +3599,11 @@
       "notes": "Revisión rápida de espacio en disco e imágenes Docker antiguas.",
       "tags": [
         "docker"
-      ]
+      ],
+      "break_minutes": 0,
+      "paused_minutes": 0,
+      "pause_events": [],
+      "actual_end_time": "19:48"
     },
     {
       "days_ago": 23,
@@ -3571,7 +3797,7 @@
       "subject": "Automatización & Scripts",
       "topic": "Limpieza de Datos CSV",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "post_energy_level": 4,
@@ -3586,7 +3812,17 @@
       "notes": "Validación de duplicados por huella (fecha+hora+materia) lista para v1.2.",
       "tags": [
         "csv"
-      ]
+      ],
+      "break_minutes": 7,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 38,
+          "duration_sec": 420
+        }
+      ],
+      "actual_end_time": "12:22"
     },
     {
       "days_ago": 0,
@@ -3609,7 +3845,22 @@
       "notes": "Ajuste de rutas relativas en scripts para worktrees de Git.",
       "tags": [
         "postgres"
-      ]
+      ],
+      "break_minutes": 0,
+      "paused_minutes": 6,
+      "pause_events": [
+        {
+          "type": "pause",
+          "at_net_min": 14,
+          "duration_sec": 240
+        },
+        {
+          "type": "interruption",
+          "at_net_min": 37,
+          "duration_sec": 60
+        }
+      ],
+      "actual_end_time": "16:16"
     },
     {
       "days_ago": 17,
@@ -3960,7 +4211,12 @@
         "seguridad"
       ],
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 0,
+      "paused_minutes": 0,
+      "pause_events": [],
+      "actual_end_time": "21:55",
+      "post_energy_level": 4
     },
     {
       "days_ago": 24,
@@ -4135,7 +4391,12 @@
         "pkm"
       ],
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 0,
+      "paused_minutes": 0,
+      "pause_events": [],
+      "actual_end_time": "13:45",
+      "post_energy_level": 4
     },
     {
       "days_ago": 1,
@@ -4160,7 +4421,12 @@
         "pkm"
       ],
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 0,
+      "paused_minutes": 0,
+      "pause_events": [],
+      "actual_end_time": "13:35",
+      "post_energy_level": 5
     },
     {
       "days_ago": 22,
@@ -4318,7 +4584,7 @@
       "subject": "Lectura Técnica y Ciencia Cognitiva",
       "topic": "Personal Informatics y Adherencia",
       "timer_mode": "pomodoro_to_flow",
-      "breaks_taken": 0,
+      "breaks_taken": 1,
       "interruptions_count": 0,
       "energy_level": 5,
       "delayed_recall_check": "good",
@@ -4335,7 +4601,18 @@
         "ciencia-cognitiva"
       ],
       "ai_design_mode": "sin_ia",
-      "processing_modality": "extraccion_esforzada"
+      "processing_modality": "extraccion_esforzada",
+      "break_minutes": 5,
+      "paused_minutes": 0,
+      "pause_events": [
+        {
+          "type": "break",
+          "at_net_min": 22,
+          "duration_sec": 300
+        }
+      ],
+      "actual_end_time": "09:20",
+      "post_energy_level": 5
     },
     {
       "days_ago": 0,
@@ -4358,7 +4635,12 @@
       "notes": "Checklist visual previo a implementar las 2 nuevas gráficas de Trabajo en HU-006.",
       "tags": [
         "ux"
-      ]
+      ],
+      "break_minutes": 0,
+      "paused_minutes": 0,
+      "pause_events": [],
+      "actual_end_time": "09:20",
+      "post_energy_level": 5
     }
   ]
 }

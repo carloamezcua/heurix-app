@@ -7,11 +7,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain import (
+    BREAK_PATTERN_LABELS,
+    CONCENTRATION_MINUTE_BANDS,
     DAILY_CONTINUITY_BONUS_CAP,
+    FOCUS_ANALYTICS_MIN_SESSIONS,
     TRANSFER_MASTERY_XP_BONUS,
     ActivityType,
     AiDesignMode,
@@ -27,8 +30,13 @@ from app.domain import (
     TrackingMode,
     WorkActivityType,
     WorkBlockType,
+    calculate_focus_efficiency_pct,
     calculate_level_progress,
+    classify_break_pattern,
+    classify_minute_band,
     evaluate_cognitive_debt,
+    extract_first_block_events,
+    is_timed_telemetry_session,
     normalize_tag_slug,
 )
 from app.models import SessionAppliedTopic, SessionTag, StudySession, Subject, Tag, Topic
@@ -39,11 +47,16 @@ from app.schemas import (
     AnalyticsKpisSchema,
     AnalyticsSummaryResponse,
     AvatarProgressSchema,
+    BreakPatternOutcomeSchema,
     CognitiveDebtByAiModeSchema,
     CognitiveDebtHighlightSchema,
     CognitiveDebtSummarySchema,
+    ConcentrationBandSchema,
     FluencyGapHighlightSchema,
     FluencyVsRetentionItemSchema,
+    FocusAnalyticsInsightSchema,
+    FocusAnalyticsSchema,
+    FocusEfficiencyItemSchema,
     HeatmapCellSchema,
     LayersLatestWeekInsightSchema,
     OptimalReviewTopicSchema,
@@ -659,6 +672,7 @@ def _build_work_daily_saturation(
             item.duration_minutes
             for item in day_list
             if item.work_block_type == WorkBlockType.PROFUNDO.value
+            or item.progress_layer == ProgressLayer.CONSOLIDADO_GENERATIVO.value
         )
         deltas = [
             item.post_energy_level - item.energy_level
@@ -979,6 +993,237 @@ def _build_insights(
     )
 
 
+def _build_focus_analytics(
+    db: Session,
+    sessions: list[StudySession],
+) -> FocusAnalyticsSchema:
+    """Calcula la analítica transversal de foco, concentración extrema y patrones de descanso (HU-016)."""
+    global_timed_count = int(
+        db.scalar(
+            select(func.count(StudySession.id)).where(
+                or_(
+                    StudySession.pause_events.is_not(None),
+                    StudySession.break_minutes.is_not(None),
+                    StudySession.paused_minutes.is_not(None),
+                )
+            )
+        )
+        or 0
+    )
+    unlocked = global_timed_count >= FOCUS_ANALYTICS_MIN_SESSIONS
+
+    continuity = compute_continuity_by_session_id(sessions)
+    filtered_timed_count = 0
+    timeline_count = 0
+    clean_sessions_count = 0
+    streaks: list[int] = []
+    overall_efficiencies: list[float] = []
+
+    band_order = [label for label, _, _ in CONCENTRATION_MINUTE_BANDS]
+    distraction_counts: dict[str, int] = dict.fromkeys(band_order, 0)
+    break_counts: dict[str, int] = dict.fromkeys(band_order, 0)
+
+    eff_by_slot: dict[str, list[tuple[StudySession, float]]] = defaultdict(list)
+    eff_by_subject: dict[tuple[int, str], list[tuple[StudySession, float]]] = defaultdict(list)
+
+    pattern_order = ("chained", "planned_break", "continuous", "with_distractions")
+    pattern_buckets: dict[str, list[tuple[StudySession, float | None]]] = {
+        key: [] for key in pattern_order
+    }
+
+    for s in sessions:
+        has_telemetry = is_timed_telemetry_session(
+            s.break_minutes,
+            s.paused_minutes,
+            s.pause_events,
+        )
+        if not has_telemetry:
+            continue
+        filtered_timed_count += 1
+
+        eff = calculate_focus_efficiency_pct(
+            s.duration_minutes,
+            s.break_minutes,
+            s.paused_minutes,
+        )
+        if eff is not None:
+            overall_efficiencies.append(eff)
+            eff_by_slot[s.time_slot].append((s, eff))
+            subj_name = s.subject.name if s.subject is not None else f"Espacio #{s.subject_id}"
+            eff_by_subject[(s.subject_id, subj_name)].append((s, eff))
+
+        metrics = continuity.get(s.id)
+        sustained_cycles = metrics.sustained_cycles_count if metrics is not None else 0
+        if metrics is not None and metrics.longest_focus_streak_minutes is not None:
+            streaks.append(metrics.longest_focus_streak_minutes)
+
+        if s.pause_events is not None:
+            timeline_count += 1
+            first_dist, first_brk = extract_first_block_events(s.duration_minutes, s.pause_events)
+            if first_dist is not None:
+                distraction_counts[classify_minute_band(first_dist)] += 1
+            else:
+                clean_sessions_count += 1
+            if first_brk is not None:
+                break_counts[classify_minute_band(first_brk)] += 1
+
+        pattern_key = classify_break_pattern(
+            sustained_cycles_count=sustained_cycles,
+            break_minutes=s.break_minutes,
+            paused_minutes=s.paused_minutes,
+            pause_events=s.pause_events,
+            interruptions_count=s.interruptions_count,
+        )
+        if pattern_key is not None:
+            pattern_buckets[pattern_key].append((s, eff))
+
+    concentration_bands: list[ConcentrationBandSchema] = []
+    if timeline_count > 0:
+        dist_pcts = _exact_bucket_percentages([distraction_counts[b] for b in band_order])
+        brk_pcts = _exact_bucket_percentages([break_counts[b] for b in band_order])
+        for idx, band in enumerate(band_order):
+            concentration_bands.append(
+                ConcentrationBandSchema(
+                    band_label=band,
+                    first_distraction_count=distraction_counts[band],
+                    first_break_count=break_counts[band],
+                    first_distraction_pct=dist_pcts[idx],
+                    first_break_pct=brk_pcts[idx],
+                )
+            )
+
+    efficiency_by_time_slot: list[FocusEfficiencyItemSchema] = []
+    for slot in sorted(eff_by_slot.keys(), key=lambda k: TIME_SLOT_ORDER.get(k, 99)):
+        entries = eff_by_slot[slot]
+        n = len(entries)
+        efficiency_by_time_slot.append(
+            FocusEfficiencyItemSchema(
+                label=slot,
+                avg_focus_efficiency_pct=round(sum(e for _, e in entries) / n, 1),
+                avg_net_minutes=round(sum(s.duration_minutes for s, _ in entries) / n, 1),
+                avg_break_minutes=round(sum((s.break_minutes or 0) for s, _ in entries) / n, 1),
+                avg_paused_minutes=round(sum((s.paused_minutes or 0) for s, _ in entries) / n, 1),
+                session_count=n,
+            )
+        )
+
+    efficiency_by_subject: list[FocusEfficiencyItemSchema] = []
+    for (subj_id, subj_name), entries in eff_by_subject.items():
+        n = len(entries)
+        efficiency_by_subject.append(
+            FocusEfficiencyItemSchema(
+                label=subj_name,
+                subject_id=subj_id,
+                avg_focus_efficiency_pct=round(sum(e for _, e in entries) / n, 1),
+                avg_net_minutes=round(sum(s.duration_minutes for s, _ in entries) / n, 1),
+                avg_break_minutes=round(sum((s.break_minutes or 0) for s, _ in entries) / n, 1),
+                avg_paused_minutes=round(sum((s.paused_minutes or 0) for s, _ in entries) / n, 1),
+                session_count=n,
+            )
+        )
+    efficiency_by_subject.sort(key=lambda item: (-item.session_count, -item.avg_focus_efficiency_pct))
+
+    break_pattern_comparison: list[BreakPatternOutcomeSchema] = []
+    for key in pattern_order:
+        pattern_entries = pattern_buckets[key]
+        if not pattern_entries:
+            continue
+        n = len(pattern_entries)
+        deltas = [
+            s.post_energy_level - s.energy_level
+            for s, _ in pattern_entries
+            if s.post_energy_level is not None
+        ]
+        effs = [e for _, e in pattern_entries if e is not None]
+        fluida_count = sum(
+            1 for s, _ in pattern_entries if s.perceived_effort == PerceivedEffort.FLUIDA.value
+        )
+        break_pattern_comparison.append(
+            BreakPatternOutcomeSchema(
+                pattern_key=key,
+                label=BREAK_PATTERN_LABELS[key],
+                session_count=n,
+                avg_net_minutes=round(sum(s.duration_minutes for s, _ in pattern_entries) / n, 1),
+                avg_energy_delta=round(sum(deltas) / len(deltas), 2) if deltas else None,
+                fluida_pct=round((fluida_count / n) * 100.0, 1),
+                avg_focus_efficiency_pct=round(sum(effs) / len(effs), 1) if effs else None,
+            )
+        )
+
+    peak_dist = max(
+        ((b, distraction_counts[b]) for b in band_order),
+        key=lambda item: item[1],
+        default=(None, 0),
+    )
+    peak_brk = max(
+        ((b, break_counts[b]) for b in band_order),
+        key=lambda item: item[1],
+        default=(None, 0),
+    )
+    best_slot = (
+        max(
+            efficiency_by_time_slot,
+            key=lambda item: (item.avg_focus_efficiency_pct, item.session_count),
+        )
+        if efficiency_by_time_slot
+        else None
+    )
+    patterns_with_energy = [p for p in break_pattern_comparison if p.avg_energy_delta is not None]
+    best_pattern: BreakPatternOutcomeSchema | None = None
+    if patterns_with_energy:
+        best_pattern = max(
+            patterns_with_energy,
+            key=lambda p: (
+                p.avg_energy_delta if p.avg_energy_delta is not None else -99.0,
+                p.fluida_pct,
+                p.session_count,
+            ),
+        )
+    elif break_pattern_comparison:
+        best_pattern = max(
+            break_pattern_comparison,
+            key=lambda p: (p.fluida_pct, p.session_count),
+        )
+
+    insight = FocusAnalyticsInsightSchema(
+        peak_distraction_band=peak_dist[0] if peak_dist[1] > 0 else None,
+        peak_distraction_count=peak_dist[1],
+        peak_break_band=peak_brk[0] if peak_brk[1] > 0 else None,
+        peak_break_count=peak_brk[1],
+        avg_longest_streak_minutes=(
+            round(sum(streaks) / len(streaks), 1) if streaks else None
+        ),
+        clean_sessions_count=clean_sessions_count,
+        best_efficiency_slot=best_slot.label if best_slot is not None else None,
+        best_efficiency_slot_pct=(
+            best_slot.avg_focus_efficiency_pct if best_slot is not None else None
+        ),
+        overall_focus_efficiency_pct=(
+            round(sum(overall_efficiencies) / len(overall_efficiencies), 1)
+            if overall_efficiencies
+            else None
+        ),
+        best_pattern_label=best_pattern.label if best_pattern is not None else None,
+        best_pattern_energy_delta=(
+            best_pattern.avg_energy_delta if best_pattern is not None else None
+        ),
+        best_pattern_fluida_pct=best_pattern.fluida_pct if best_pattern is not None else None,
+    )
+
+    return FocusAnalyticsSchema(
+        global_timed_sessions_count=global_timed_count,
+        min_sessions_required=FOCUS_ANALYTICS_MIN_SESSIONS,
+        unlocked=unlocked,
+        filtered_timed_sessions_count=filtered_timed_count,
+        timeline_sessions_count=timeline_count,
+        concentration_bands=concentration_bands,
+        efficiency_by_time_slot=efficiency_by_time_slot,
+        efficiency_by_subject=efficiency_by_subject,
+        break_pattern_comparison=break_pattern_comparison,
+        insight=insight,
+    )
+
+
 def _build_today_pulse(db: Session, now_ref: datetime) -> TodayPulseSchema:
     """Calcula el pulso compacto global de 'Hoy' (sesiones, ciclos 3:1 y tiempo neto)."""
     today = now_ref.date()
@@ -1045,10 +1290,11 @@ def get_analytics_summary(
     optimal_review_map = _build_optimal_review_map(db, filters, study_sessions, effective_now)
     fluency_vs_retention = _build_fluency_vs_retention(study_sessions, revisit_outcomes)
     progress_weekly = _build_weekly_progress_layers(study_sessions)
-    work_fragmentation = _build_work_fragmentation_impact(work_sessions)
-    work_saturation = _build_work_daily_saturation(work_sessions)
+    work_fragmentation = _build_work_fragmentation_impact(sessions)
+    work_saturation = _build_work_daily_saturation(sessions)
     work_activity_breakdown = _build_work_activity_breakdown(work_sessions)
     cognitive_debt = _build_cognitive_debt_summary(study_sessions, revisit_outcomes)
+    focus_analytics = _build_focus_analytics(db, sessions)
 
     return AnalyticsSummaryResponse(
         kpis=kpis,
@@ -1066,6 +1312,7 @@ def get_analytics_summary(
         work_daily_saturation=work_saturation,
         work_activity_breakdown=work_activity_breakdown,
         cognitive_debt_summary=cognitive_debt,
+        focus_analytics=focus_analytics,
         insights=_build_insights(
             kpis=kpis,
             heatmap=heatmap,

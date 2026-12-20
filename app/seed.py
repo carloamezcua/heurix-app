@@ -29,7 +29,7 @@ from app.domain import (
     WorkBlockType,
 )
 from app.models import Subject, Topic
-from app.schemas import SessionActivity, SessionCreate
+from app.schemas import PauseEventSchema, SessionActivity, SessionCreate
 from app.services.gamification_service import (
     ensure_gamification_bootstrap,
     sync_all_gamification,
@@ -135,8 +135,28 @@ def seed_database(db: Session, seed_path: Path = SEED_FILE) -> bool:
             session_date=session_date,
             start_time=_parse_hhmm(item["start_time"]),
             end_time=_parse_hhmm(item["end_time"]),
+            actual_end_time=(
+                _parse_hhmm(item["actual_end_time"])
+                if item.get("actual_end_time") is not None
+                else None
+            ),
             timer_mode=TimerMode(item["timer_mode"]),
             breaks_taken=int(item.get("breaks_taken", 0)),
+            break_minutes=(
+                int(item["break_minutes"])
+                if item.get("break_minutes") is not None
+                else None
+            ),
+            paused_minutes=(
+                int(item["paused_minutes"])
+                if item.get("paused_minutes") is not None
+                else None
+            ),
+            pause_events=(
+                [PauseEventSchema(**ev) for ev in item["pause_events"]]
+                if item.get("pause_events") is not None
+                else None
+            ),
             interruptions_count=int(item.get("interruptions_count", 0)),
             energy_level=int(item["energy_level"]),
             post_energy_level=(

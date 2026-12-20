@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.domain import (
     DAILY_CONTINUITY_BONUS_CAP,
+    FOCUS_ANALYTICS_MIN_SESSIONS,
     ActivityType,
     AiDesignMode,
     CognitiveDebtRisk,
@@ -757,6 +758,62 @@ class TodayPulseSchema(BaseModel):
     continuity_bonuses_cap: int = DAILY_CONTINUITY_BONUS_CAP
 
 
+class ConcentrationBandSchema(BaseModel):
+    band_label: str
+    first_distraction_count: int = 0
+    first_break_count: int = 0
+    first_distraction_pct: float = 0.0
+    first_break_pct: float = 0.0
+
+
+class FocusEfficiencyItemSchema(BaseModel):
+    label: str
+    subject_id: int | None = None
+    avg_focus_efficiency_pct: float
+    avg_net_minutes: float
+    avg_break_minutes: float
+    avg_paused_minutes: float
+    session_count: int
+
+
+class BreakPatternOutcomeSchema(BaseModel):
+    pattern_key: str
+    label: str
+    session_count: int
+    avg_net_minutes: float
+    avg_energy_delta: float | None = None
+    fluida_pct: float
+    avg_focus_efficiency_pct: float | None = None
+
+
+class FocusAnalyticsInsightSchema(BaseModel):
+    peak_distraction_band: str | None = None
+    peak_distraction_count: int = 0
+    peak_break_band: str | None = None
+    peak_break_count: int = 0
+    avg_longest_streak_minutes: float | None = None
+    clean_sessions_count: int = 0
+    best_efficiency_slot: str | None = None
+    best_efficiency_slot_pct: float | None = None
+    overall_focus_efficiency_pct: float | None = None
+    best_pattern_label: str | None = None
+    best_pattern_energy_delta: float | None = None
+    best_pattern_fluida_pct: float | None = None
+
+
+class FocusAnalyticsSchema(BaseModel):
+    global_timed_sessions_count: int = 0
+    min_sessions_required: int = FOCUS_ANALYTICS_MIN_SESSIONS
+    unlocked: bool = False
+    filtered_timed_sessions_count: int = 0
+    timeline_sessions_count: int = 0
+    concentration_bands: list[ConcentrationBandSchema] = Field(default_factory=list)
+    efficiency_by_time_slot: list[FocusEfficiencyItemSchema] = Field(default_factory=list)
+    efficiency_by_subject: list[FocusEfficiencyItemSchema] = Field(default_factory=list)
+    break_pattern_comparison: list[BreakPatternOutcomeSchema] = Field(default_factory=list)
+    insight: FocusAnalyticsInsightSchema = Field(default_factory=FocusAnalyticsInsightSchema)
+
+
 class AnalyticsSummaryResponse(BaseModel):
     kpis: AnalyticsKpisSchema
     today_pulse: TodayPulseSchema
@@ -773,6 +830,7 @@ class AnalyticsSummaryResponse(BaseModel):
     cognitive_debt_summary: CognitiveDebtSummarySchema = Field(
         default_factory=CognitiveDebtSummarySchema
     )
+    focus_analytics: FocusAnalyticsSchema = Field(default_factory=FocusAnalyticsSchema)
     insights: AnalyticsInsightsSchema = Field(default_factory=AnalyticsInsightsSchema)
 
 
