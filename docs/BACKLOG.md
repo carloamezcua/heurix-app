@@ -261,7 +261,7 @@
 
 ---
 
-## Horizonte `v2.0.4` — Pulido UX, Barra Lateral y separación de vistas *(Cero migración SQL · listo para afinar)*
+## Horizonte `v2.0.4` — Pulido UX, Barra Lateral y separación de vistas *(Completada en `dev` · lista para promover)*
 
 ### `[x]` HU-025 · Claridad de microcopy UX, conteo intuitivo de bloques encadenados y exclusión de `#etiqueta`
 **Como** usuario diario de Heurix,  
@@ -279,20 +279,20 @@
 
 ---
 
-### `[ ]` HU-026 · Barra lateral desplegable con apartados independientes (`Estudios`, `Perfil`, `Tienda`, `Ajustes`) y Temas UI libres
+### `[x]` HU-026 · Barra lateral desplegable con apartados independientes (`Estudios`, `Perfil`, `Tienda`, `Ajustes`) y Temas UI libres
 **Como** usuario diario de Heurix,  
 **quiero** un menú/barra lateral desplegable que separe por completo mis herramientas de estudio/trabajo de **Perfil**, **Tienda** y **Ajustes**, y que los temas visuales sean una preferencia libre en Ajustes en lugar de una compra de tienda,  
 **para** que al entrar a Perfil, Tienda o Ajustes vea únicamente la información de ese apartado (sin mezclar KPIs ni filtros de estudio) y que cambiar la apariencia de mi app no dependa de gastar monedas.
 
-- **Decisiones cerradas (cero migración SQL):**
-  1. **Barra superior ultra limpia:** solo botón **`☰`**, marca **`HX`** y el **cronómetro siempre visible** (incluso dentro de `Perfil`, `Tienda` o `Ajustes`). Nivel/XP y `🪙`/`💎` viven exclusivamente en `Perfil` y `Tienda`.
-  2. **Barra lateral desplegable desde la izquierda (`☰`):** panel superpuesto (*overlay* que se cierra con `Esc` o clic afuera, sin encoger gráficas) con solo enlaces de navegación limpios:
-     - **`Estudios`** (workspace principal con `Dashboard`, `Sesiones`, `Espacios y Temas`, KPIs, pulso de Hoy y filtros globales).
-     - **`Perfil`** *(vista dedicada)*: identidad, nivel, XP, consistencia, **Logros** e inventario equipado (`Emblema` / `Título`) — ocultando KPIs, pulso de Hoy y filtros de estudio.
-     - **`Tienda`** *(vista dedicada)*: balance (`🪙`/`💎`), catálogo de recompensas (`Emblemas` y `Títulos` hoy; preparado para `v2.1+`) y ledger auditable — sin temas UI.
-     - **`Ajustes`** *(vista dedicada)*: **Apariencia libre** (selector directo 1-clic de los 6 temas UI + switch de **Modo Sobrio**), **Temporizador y Avisos** (sonido offline + notificaciones opt-in), **Datos y Respaldo** (`Respaldo JSON`, `Exportar CSV`, stats breves de BD) y **Guía rápida** (`v2.0.4`, actividades, bloques encadenados vs. *Flow* y `ΔE`).
-  3. **Temas UI 100 % libres y `Modo Sobrio` estricto:** los 6 `ui_theme` quedan desbloqueados/gratis por defecto en catálogo y servicio (se retira `Temas UI` de Tienda y el banner de vista previa). Al activar **`Modo Sobrio`**, se ocultan `Perfil` y `Tienda` del menú lateral, dejando únicamente **`Estudios`** y **`Ajustes`** (cero gamificación visible).
-  4. **Encaje futuro (`v2.1` Cerebro Heurix):** se deja abierto para diseñarse al llegar a `v2.1` respetando *Modo Sobrio* y sin adelantar ruido visual en `v2.0.4`.
+- **Implementado (cero migración SQL · `APP_VERSION = "2.0.4"`):**
+  1. **Temas UI 100 % libres en backend (`data/gamification_catalog.json`, `app/services/gamification_service.py`, `app/config.py`):** los 6 `ui_theme` quedan con `unlock_source = "default"`, `price = 0`, `currency_code = null` y `rarity = "comun"`. `_catalog_and_profile_already_synced` y `_ensure_wallets_and_profile` aseguran sincronización e inventario idempotente también en upgrades desde `v2.0.3`, y `equip_cosmetic_item` auto-otorga temas `ui_theme` / `default` faltantes antes de equiparlos.
+  2. **Header ultra limpio y barra lateral izquierda overlay (`index.html`, `styles.css`, `app.js`):** cabecera reducida a botón `☰`, marca `HX` (`v2.0.4`), cronómetro siempre visible en las 4 vistas y `+ Registrar` (eliminados nivel/XP, identidad, billetera, consistencia y enlace `API` del header). Barra lateral superpuesta (`#hx-sidebar`, cierra con `Esc`, clic afuera o `×`) con solo 4 enlaces limpios: **`Estudios`**, **`Perfil`**, **`Tienda`** y **`Ajustes`**.
+  3. **4 apartados completamente independientes (`index.html`, `gamification.js`, `dashboard.js`, `state.js`, `timer.js`):**
+     - **`Estudios`** (`#section-workspace`): KPIs, pulso de Hoy, filtros globales y sus 3 pestañas puras (`Dashboard`, `Sesiones`, `Espacios y Temas`).
+     - **`Perfil`** (`#section-profile`): ficha RPG, ramas Estudio/Trabajo, equipado con salto a Tienda, preferencias de nombre/meta semanal, ritmo sostenible (`28d`) y Logros Duales (sin KPIs/filtros ni Tienda).
+     - **`Tienda`** (`#section-shop`): balance `🪙`/`💎`, únicamente `Emblemas` y `Títulos` (retirados `Temas UI` y banner de vista previa) y ledger auditable.
+     - **`Ajustes`** (`#section-settings`): selector 1-clic de los 6 temas libres, switch de **Modo Sobrio** (que oculta `Perfil` y `Tienda` del menú lateral), controles de avisos del cronómetro (sincronizados vía `heurix:timer-prefs-changed` + `testSound()`), stats locales de BD, `Respaldo JSON`, `Exportar CSV`, enlace `/docs` y **Guía rápida `v2.0.4`**.
+  4. **Verificación:** Tailwind recompilado offline (`scripts/build-css.sh`, sin `!important` ni CDNs), `node --check` en los 11 módulos JS, `alembic check` sin drift, **`100/100`** pruebas `pytest` en verde (incluyendo upgrade idempotente de temas y contratos UI de `HU-026`), `ruff check app tests alembic` y `mypy app` limpios, y `http://localhost:8081/api/health` respondiendo `v2.0.4`.
 
 ---
 
