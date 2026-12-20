@@ -217,10 +217,23 @@ export class DualStudyTimer {
         this._sendBrowserNotification(title, body);
     }
 
+    _notifyPrefsChanged() {
+        window.dispatchEvent(new CustomEvent("heurix:timer-prefs-changed"));
+    }
+
+    testSound() {
+        if (!this.soundEnabled) {
+            this.onToast("Activa el aviso sonoro para probar el tono.", "info");
+            return;
+        }
+        this._playSoftChime("preview");
+    }
+
     toggleSound() {
         this.soundEnabled = !this.soundEnabled;
         this._saveBoolPref(TIMER_SOUND_STORAGE_KEY, this.soundEnabled);
         this._render();
+        this._notifyPrefsChanged();
         if (this.soundEnabled) {
             this._playSoftChime("preview");
             this.onToast("Aviso sonoro offline activado.", "info");
@@ -269,6 +282,7 @@ export class DualStudyTimer {
             this._saveBoolPref(TIMER_NOTIFY_STORAGE_KEY, false);
         }
         this._render();
+        this._notifyPrefsChanged();
     }
 
     _saveState() {

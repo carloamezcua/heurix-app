@@ -956,6 +956,94 @@ body {
     border-bottom-left-radius: 0;
 }
 
+/* Barra lateral desplegable izquierda (overlay) — HU-026 */
+.hx-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background-color: var(--backdrop);
+    backdrop-filter: blur(2px);
+}
+
+.hx-sidebar-backdrop.hidden {
+    display: none;
+}
+
+.hx-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 61;
+    width: 260px;
+    max-width: 82vw;
+    background-color: var(--bg-surface);
+    border-right: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-modal);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(0);
+    transition: transform 180ms ease;
+}
+
+.hx-sidebar.is-closed {
+    transform: translateX(-105%);
+    pointer-events: none;
+}
+
+.hx-sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    text-align: left;
+    transition: all 130ms ease;
+}
+
+.hx-sidebar-link:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-hover);
+}
+
+.hx-sidebar-link.is-active {
+    background-color: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--accent-soft-border);
+    font-weight: 600;
+}
+
+/* Tarjetas selectoras de Tema UI libre en Ajustes (HU-026) */
+.hx-theme-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 9px;
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-hairline);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 130ms ease, background-color 130ms ease, transform 120ms ease;
+}
+
+.hx-theme-card:hover {
+    border-color: var(--border-strong);
+    background-color: var(--bg-hover);
+    transform: translateY(-1px);
+}
+
+.hx-theme-card.is-active {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+}
+
 @keyframes toastIn {
     from {
         opacity: 0;

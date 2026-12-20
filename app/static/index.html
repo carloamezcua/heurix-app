@@ -26,9 +26,24 @@
     <!-- BARRA SUPERIOR COMPACTA -->
     <header class="sticky top-0 z-30 hx-header backdrop-blur">
         <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
-            <!-- Identidad + Progreso Avatar + Consistencia -->
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="flex items-center gap-2 shrink-0">
+            <!-- Menú hamburguesa + Identidad ultra limpia (HU-026) -->
+            <div class="flex items-center gap-2 min-w-0 shrink-0">
+                <button
+                    type="button"
+                    id="btn-sidebar-open"
+                    class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-base font-medium hx-btn-ghost shrink-0"
+                    aria-label="Abrir menú de navegación"
+                    aria-controls="hx-sidebar"
+                    aria-expanded="false"
+                >
+                    ☰
+                </button>
+                <button
+                    type="button"
+                    id="btn-brand-home"
+                    class="flex items-center gap-2 shrink-0 text-left rounded-lg px-1 py-0.5 hover:bg-gray-50 transition"
+                    title="Ir a Estudios (Dashboard)"
+                >
                     <img
                         src="/static/img/heurix-icon.png"
                         alt="Heurix"
@@ -39,62 +54,10 @@
                     <div class="leading-tight">
                         <div class="flex items-center gap-1.5">
                             <span class="text-sm font-semibold tracking-tight text-gray-900">Heurix</span>
-                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v2.0.3</span>
-                        </div>
-                        <p class="hidden xl:block text-[10px] text-gray-500">Aprendizaje profundo y trabajo intelectual</p>
-                    </div>
-                </div>
-
-                <!-- Badge Nivel de Avatar + Emblema/Título + Barra polinomial -->
-                <div class="hidden md:flex items-center gap-2 pl-3 border-l border-gray-200">
-                    <span id="header-avatar-level" class="font-mono-num text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
-                        Nv. 1
-                    </span>
-                    <div class="w-24">
-                        <div class="flex justify-between text-[10px] text-gray-500 font-mono-num leading-none mb-1">
-                            <span id="header-avatar-xp">0 XP</span>
-                            <span id="header-avatar-pct">0%</span>
-                        </div>
-                        <div class="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                            <div id="header-avatar-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v2.0.4</span>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        id="btn-header-identity"
-                        data-rpg-chrome="true"
-                        class="hidden xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium hx-btn-ghost max-w-[170px]"
-                        title="Abrir Perfil RPG y personalización"
-                    >
-                        <span id="header-emblem-emoji" class="text-sm leading-none">🧠</span>
-                        <span id="header-active-title" class="truncate text-gray-700">Aprendiz Curioso</span>
-                    </button>
-                </div>
-
-                <!-- Píldora compacta de billetera (ocultable en Modo Sobrio) -->
-                <button
-                    type="button"
-                    id="btn-header-wallet"
-                    data-rpg-chrome="true"
-                    class="hidden sm:inline-flex items-center gap-2 px-2.5 h-7 rounded-full text-[11px] font-mono-num font-semibold hx-btn-ghost"
-                    title="Ver Perfil RPG, logros y tienda"
-                >
-                    <span class="inline-flex items-center gap-1"><span>🪙</span><span id="header-coins-balance">0</span></span>
-                    <span class="text-gray-400">·</span>
-                    <span class="inline-flex items-center gap-1"><span>💎</span><span id="header-gems-balance">0</span></span>
                 </button>
-
-                <!-- Consistencia semanal flexible -->
-                <div class="hidden lg:flex items-center gap-1.5 pl-3 border-l border-gray-200" title="Días activos distintos esta semana ISO (meta flexible sin rachas punitivas)">
-                    <span class="text-[11px] text-gray-500">Semana</span>
-                    <span id="header-consistency-text" class="font-mono-num text-xs font-semibold text-gray-900">0/4 d</span>
-                    <div id="header-consistency-dots" class="flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-gray-200"></span>
-                        <span class="w-2 h-2 rounded-full bg-gray-200"></span>
-                        <span class="w-2 h-2 rounded-full bg-gray-200"></span>
-                        <span class="w-2 h-2 rounded-full bg-gray-200"></span>
-                    </div>
-                </div>
             </div>
 
             <!-- Motor Dual de Tiempo compacto -->
@@ -144,9 +107,6 @@
                 <button type="button" id="btn-open-session-flow" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs" title="Registrar una sesión ya completada">
                     + Registrar
                 </button>
-                <a href="/docs" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center px-2 h-8 rounded-lg text-xs font-medium hx-btn-ghost">
-                    API
-                </a>
             </div>
         </div>
 
@@ -170,8 +130,57 @@
         </div>
     </header>
 
+    <!-- ==================== BARRA LATERAL DESPLEGABLE (OVERLAY IZQUIERDA · HU-026) ==================== -->
+    <div id="hx-sidebar-backdrop" class="hx-sidebar-backdrop hidden" aria-hidden="true"></div>
+    <aside id="hx-sidebar" class="hx-sidebar is-closed" aria-label="Navegación principal">
+        <div class="px-4 h-14 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2">
+                <img
+                    src="/static/img/heurix-icon.png"
+                    alt="Heurix"
+                    width="28"
+                    height="28"
+                    class="w-7 h-7 shrink-0 select-none"
+                />
+                <div class="leading-tight">
+                    <div class="text-sm font-semibold text-gray-900">Heurix</div>
+                    <div class="text-[10px] text-gray-500">Menú principal</div>
+                </div>
+            </div>
+            <button
+                type="button"
+                id="btn-sidebar-close"
+                class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-lg leading-none text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition"
+                aria-label="Cerrar menú lateral"
+            >
+                &times;
+            </button>
+        </div>
+
+        <nav class="p-3 space-y-1 flex-1 overflow-y-auto" aria-label="Apartados de Heurix">
+            <button type="button" class="hx-sidebar-link is-active" data-section="workspace" aria-current="page">
+                <span class="text-base leading-none" aria-hidden="true">📊</span>
+                <span>Estudios</span>
+            </button>
+            <button type="button" class="hx-sidebar-link" data-section="profile" data-rpg-nav="true">
+                <span class="text-base leading-none" aria-hidden="true">🧭</span>
+                <span>Perfil</span>
+            </button>
+            <button type="button" class="hx-sidebar-link" data-section="shop" data-rpg-nav="true">
+                <span class="text-base leading-none" aria-hidden="true">🛒</span>
+                <span>Tienda</span>
+            </button>
+            <button type="button" class="hx-sidebar-link" data-section="settings">
+                <span class="text-base leading-none" aria-hidden="true">⚙️</span>
+                <span>Ajustes</span>
+            </button>
+        </nav>
+    </aside>
+
     <!-- CONTENIDO PRINCIPAL -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-3">
+        <!-- ==================== APARTADO 1: ESTUDIOS / TRABAJO (WORKSPACE PRINCIPAL) ==================== -->
+        <div id="section-workspace" class="space-y-3">
         <!-- FRANJA DE 5 KPIs COMPACTOS -->
         <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" aria-label="Indicadores clave">
             <article class="hx-card px-3 py-2.5">
@@ -258,9 +267,6 @@
                 </button>
                 <button type="button" class="hx-tab" data-tab="catalog" role="tab" aria-selected="false">
                     Espacios y Temas
-                </button>
-                <button type="button" class="hx-tab" data-tab="profile" role="tab" aria-selected="false">
-                    Perfil
                 </button>
             </nav>
 
@@ -672,16 +678,17 @@
                 </div>
             </article>
         </section>
+        </div>
 
-        <!-- ==================== PESTAÑA 4: PERFIL RPG, LOGROS Y TIENDA (HU-010) ==================== -->
-        <section id="view-profile" class="hidden space-y-3">
-            <!-- Banner temporal cuando se previsualiza un tema de tienda -->
-            <div id="theme-preview-banner" class="hidden hx-card px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border-indigo-200 bg-indigo-50/70">
-                <div class="text-xs text-indigo-950">
-                    Vista previa temporal del tema <strong id="theme-preview-name">—</strong> (aún no guardado).
+        <!-- ==================== APARTADO 2: PERFIL RPG Y LOGROS (VISTA DEDICADA · HU-026) ==================== -->
+        <section id="section-profile" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-900">Perfil y Logros</h2>
+                    <p class="text-xs text-gray-500">Tu identidad, progresión dual (Estudio y Trabajo), ritmo sostenible e hitos permanentes.</p>
                 </div>
-                <button type="button" id="btn-restore-theme-preview" class="px-2.5 py-1 rounded-md text-xs font-medium hx-btn-ghost">
-                    Restaurar tema activo
+                <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium hx-btn-ghost" data-section-jump="workspace">
+                    ← Volver a Estudios
                 </button>
             </div>
 
@@ -690,7 +697,7 @@
                 <article class="hx-card lg:col-span-7 flex flex-col">
                     <div class="hx-card-header">
                         <div>
-                            <h2 class="hx-card-title">Ficha RPG y Progresión Dual</h2>
+                            <h3 class="hx-card-title">Ficha RPG y Progresión Dual</h3>
                             <p class="hx-card-subtitle">Nivel global compartido + ramas Estudio y Trabajo (curva 100·L^1.45)</p>
                         </div>
                         <div class="flex items-center gap-2 font-mono-num text-xs font-semibold">
@@ -718,13 +725,21 @@
                         <!-- Ramas Estudio y Trabajo lado a lado -->
                         <div id="profile-branches-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
 
-                        <!-- Preferencias y Modo Sobrio (off-ramp SDT) -->
+                        <!-- Resumen de inventario equipado con salto a Tienda -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-xs">
+                            <span id="profile-equipped-summary" class="text-gray-700">Emblema: 🧠 Mente Activa · Título: Aprendiz Curioso</span>
+                            <button type="button" class="text-xs font-medium text-indigo-600 hover:underline shrink-0" data-section-jump="shop">
+                                Cambiar en Tienda →
+                            </button>
+                        </div>
+
+                        <!-- Preferencias de perfil (sin Modo Sobrio; vive en Ajustes) -->
                         <form id="form-profile-prefs" class="pt-3 border-t border-gray-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                            <div class="sm:col-span-5">
+                            <div class="sm:col-span-6">
                                 <label for="profile-input-name" class="block text-[11px] font-medium text-gray-600 mb-1">Nombre visible</label>
                                 <input id="profile-input-name" type="text" maxlength="80" class="hx-input w-full" placeholder="Explorador" />
                             </div>
-                            <div class="sm:col-span-3">
+                            <div class="sm:col-span-4">
                                 <label for="profile-select-weekly-goal" class="block text-[11px] font-medium text-gray-600 mb-1">Meta semanal</label>
                                 <select id="profile-select-weekly-goal" class="hx-input w-full">
                                     <option value="1">1 día / sem</option>
@@ -736,16 +751,10 @@
                                     <option value="7">7 días / sem</option>
                                 </select>
                             </div>
-                            <div class="sm:col-span-4 flex items-center justify-end gap-2">
-                                <button type="submit" class="px-3 h-8 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                            <div class="sm:col-span-2 flex items-center justify-end gap-2">
+                                <button type="submit" class="px-3 h-8 w-full sm:w-auto rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
                                     Guardar
                                 </button>
-                            </div>
-                            <div class="sm:col-span-12 flex items-center justify-between gap-3 pt-1">
-                                <label for="profile-minimal-mode" class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer select-none">
-                                    <input id="profile-minimal-mode" type="checkbox" class="rounded border-gray-300" />
-                                    <span><strong>Modo Sobrio (Enfoque Puro):</strong> oculta monedas, gemas y título en el header y toasts sin dejar de acumular progreso.</span>
-                                </label>
                             </div>
                         </form>
                     </div>
@@ -754,7 +763,7 @@
                 <article class="hx-card lg:col-span-5 flex flex-col">
                     <div class="hx-card-header">
                         <div>
-                            <h2 class="hx-card-title">Ritmo Sostenible</h2>
+                            <h3 class="hx-card-title">Ritmo Sostenible</h3>
                             <p class="hx-card-subtitle">Sin rachas punitivas · ventana móvil 14 días y mapa de calor 28 días</p>
                         </div>
                     </div>
@@ -789,7 +798,7 @@
             <article class="hx-card">
                 <div class="hx-card-header flex-wrap">
                     <div>
-                        <h2 class="hx-card-title">Logros Duales y Hitos Raros</h2>
+                        <h3 class="hx-card-title">Logros Duales y Hitos Raros</h3>
                         <p class="hx-card-subtitle">Hitos permanentes bajo Honestidad Protegida · otorgan 💎 y títulos exclusivos</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -804,23 +813,40 @@
                 </div>
                 <div id="achievements-grid" class="p-3.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
             </article>
+        </section>
 
-            <!-- Bloque 3: Tienda e Inventario Unificados + Ledger Auditable -->
+        <!-- ==================== APARTADO 3: TIENDA E INVENTARIO (VISTA DEDICADA · HU-026) ==================== -->
+        <section id="section-shop" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-900">Tienda e Inventario</h2>
+                    <p class="text-xs text-gray-500">Emblemas y títulos desbloqueables con 🪙 y 💎. Los 6 temas visuales ahora son 100 % libres en <strong>Ajustes</strong>.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-2 px-2.5 h-8 rounded-lg bg-gray-50 border border-gray-200 font-mono-num text-xs font-semibold text-gray-900">
+                        <span>🪙 <span id="shop-wallet-coins">0</span></span>
+                        <span class="text-gray-400">·</span>
+                        <span>💎 <span id="shop-wallet-gems">0</span></span>
+                    </span>
+                    <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium hx-btn-ghost" data-section-jump="workspace">
+                        ← Volver a Estudios
+                    </button>
+                </div>
+            </div>
+
             <article class="hx-card">
                 <div class="hx-card-header flex-wrap">
                     <div>
-                        <h2 class="hx-card-title">Tienda e Inventario</h2>
-                        <p class="hx-card-subtitle">Personalización sobria 100 % determinista · prueba cualquier tema antes de comprarlo</p>
+                        <h3 class="hx-card-title">Recompensas cosméticas</h3>
+                        <p class="hx-card-subtitle">Personalización sobria 100 % determinista · preparado para estilos del Grafo en v2.1</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <span id="shop-wallet-summary" class="font-mono-num text-xs font-semibold text-gray-800">🪙 0 · 💎 0</span>
                         <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer select-none">
                             <input id="shop-owned-only" type="checkbox" class="rounded border-gray-300" />
                             <span>Solo míos</span>
                         </label>
                         <div id="shop-category-tabs" class="inline-flex rounded-lg bg-gray-50 border border-gray-200 p-0.5">
-                            <button type="button" data-shop-cat="ui_theme" class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition">Temas UI</button>
-                            <button type="button" data-shop-cat="emoji_badge" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition">Emblemas</button>
+                            <button type="button" data-shop-cat="emoji_badge" class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-600 text-white transition">Emblemas</button>
                             <button type="button" data-shop-cat="title" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900 transition">Títulos</button>
                         </div>
                     </div>
@@ -846,6 +872,157 @@
                             </table>
                         </div>
                     </details>
+                </div>
+            </article>
+        </section>
+
+        <!-- ==================== APARTADO 4: AJUSTES Y HERRAMIENTAS (VISTA DEDICADA · HU-026) ==================== -->
+        <section id="section-settings" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-900">Ajustes y Herramientas</h2>
+                    <p class="text-xs text-gray-500">Apariencia libre, avisos del cronómetro, respaldos locales y guía rápida de Heurix v2.0.4.</p>
+                </div>
+                <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium hx-btn-ghost" data-section-jump="workspace">
+                    ← Volver a Estudios
+                </button>
+            </div>
+
+            <!-- Bloque 1: Apariencia libre + Modo Sobrio -->
+            <article class="hx-card">
+                <div class="hx-card-header flex-wrap">
+                    <div>
+                        <h3 class="hx-card-title">Apariencia libre (6 temas UI)</h3>
+                        <p class="hx-card-subtitle">Todos los temas están desbloqueados por defecto — cambia con 1 clic sin gastar monedas</p>
+                    </div>
+                </div>
+                <div class="p-3.5 space-y-3.5">
+                    <div id="settings-themes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                    <div class="pt-3 border-t border-gray-200 flex items-center justify-between gap-3">
+                        <label for="settings-minimal-mode" class="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer select-none">
+                            <input id="settings-minimal-mode" type="checkbox" class="mt-0.5 rounded border-gray-300" />
+                            <span>
+                                <strong>Modo Sobrio (Enfoque Puro):</strong> oculta <em>Perfil</em> y <em>Tienda</em> del menú lateral dejando solo <em>Estudios</em> y <em>Ajustes</em> (cero gamificación visible; tu progreso sigue guardándose en segundo plano).
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Bloque 2: Temporizador/Avisos + Datos/Respaldo -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <article class="hx-card lg:col-span-5 flex flex-col">
+                    <div class="hx-card-header">
+                        <div>
+                            <h3 class="hx-card-title">Temporizador y Avisos</h3>
+                            <p class="hx-card-subtitle">100 % offline con Web Audio API · notificaciones opcionales</p>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3.5 flex-1 text-xs">
+                        <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+                            <label for="settings-timer-sound" class="flex items-center gap-2 text-gray-700 cursor-pointer select-none">
+                                <input id="settings-timer-sound" type="checkbox" class="rounded border-gray-300" />
+                                <span><strong>Aviso sonoro suave</strong> al completar 25:00 o 5:00</span>
+                            </label>
+                            <button type="button" id="btn-settings-test-sound" class="px-2.5 py-1 rounded-md text-[11px] font-medium hx-btn-ghost shrink-0">
+                                Probar tono
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+                            <label for="settings-timer-notify" class="flex items-center gap-2 text-gray-700 cursor-pointer select-none">
+                                <input id="settings-timer-notify" type="checkbox" class="rounded border-gray-300" />
+                                <span><strong>Notificaciones del navegador</strong> (opt-in)</span>
+                            </label>
+                            <span id="settings-timer-notify-status" class="font-mono-num text-[10px] text-gray-500 shrink-0">Desactivadas</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 leading-relaxed">
+                            Las preferencias del cronómetro se guardan en este navegador. También puedes alternarlas en vivo junto al reloj.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="hx-card lg:col-span-7 flex flex-col">
+                    <div class="hx-card-header">
+                        <div>
+                            <h3 class="hx-card-title">Datos, Respaldo y Estado Local</h3>
+                            <p class="hx-card-subtitle">Tus registros viven 100 % en PostgreSQL local</p>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3.5 flex-1">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                <div class="text-[10px] text-gray-500">Espacios</div>
+                                <div id="settings-stat-subjects" class="font-mono-num text-sm font-semibold text-gray-900 mt-0.5">0</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                <div class="text-[10px] text-gray-500">Temas / Hitos</div>
+                                <div id="settings-stat-topics" class="font-mono-num text-sm font-semibold text-gray-900 mt-0.5">0</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                <div class="text-[10px] text-gray-500">Sesiones</div>
+                                <div id="settings-stat-sessions" class="font-mono-num text-sm font-semibold text-gray-900 mt-0.5">0</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                <div class="text-[10px] text-gray-500">#Etiquetas</div>
+                                <div id="settings-stat-tags" class="font-mono-num text-sm font-semibold text-gray-900 mt-0.5">0</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-gray-50 border border-gray-200 col-span-2 sm:col-span-1">
+                                <div class="text-[10px] text-gray-500">Total neto</div>
+                                <div id="settings-stat-hours" class="font-mono-num text-sm font-semibold text-indigo-700 mt-0.5">0.0 h</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="btn-settings-backup-json" class="px-3 h-8 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                                Respaldo JSON completo
+                            </button>
+                            <button type="button" id="btn-settings-export-csv" class="px-3 h-8 rounded-lg text-xs font-medium bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                                Exportar CSV
+                            </button>
+                            <a href="/docs" target="_blank" rel="noopener" class="inline-flex items-center px-3 h-8 rounded-lg text-xs font-medium hx-btn-ghost">
+                                Documentación API (/docs)
+                            </a>
+                        </div>
+                        <p class="text-[11px] text-gray-500">
+                            Respaldo comprimido de PostgreSQL en disco: ejecuta <code class="font-mono-num">scripts/backup-heurix.sh</code> (guarda los últimos 10 <code>.sql.gz</code> en <code>backups/</code>).
+                        </p>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Bloque 3: Guía rápida v2.0.4 -->
+            <article class="hx-card">
+                <div class="hx-card-header">
+                    <div>
+                        <h3 class="hx-card-title">Guía rápida de Heurix (v2.0.4)</h3>
+                        <p class="hx-card-subtitle">Referencia en 1 vistazo alineada con tu uso diario y Honestidad Protegida</p>
+                    </div>
+                </div>
+                <div class="p-3.5 grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                    <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                        <h4 class="font-semibold text-gray-900">Taxonomía: Tema ≠ #tag</h4>
+                        <p class="text-[11px] text-gray-600 leading-relaxed">
+                            <strong>Tema / Hito</strong> responde <em>qué</em> aprendiste o entregaste. <strong>#etiqueta</strong> responde <em>en qué formato o contexto</em> ocurrió (<code>#clase</code>, <code>#udemy</code>, <code>#reunion</code>, <code>#disperso</code>). Usa <strong>Con / Sin</strong> en los filtros para aislar tu autoestudio o trabajo puro.
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                        <h4 class="font-semibold text-gray-900">Bloques encadenados vs. Flow</h4>
+                        <p class="text-[11px] text-gray-600 leading-relaxed">
+                            <strong>Bloques encadenados</strong> cuenta bloques ≥20 min enlazados con el botón <em>Descanso</em> dentro de la misma sesión (regla 3:1: descanso de 3 a min(15, ⌊Foco/3⌋) min). Las <em>Pausas</em> por distracción no cuentan ni restan XP. <strong>Flow</strong> premia un tramo continuo ≥40 min (+15 XP Avatar, tope 4 bonos/día).
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                        <h4 class="font-semibold text-gray-900">Energía ΔE (final − inicial)</h4>
+                        <p class="text-[11px] text-gray-600 leading-relaxed">
+                            <strong>ΔE &lt; 0</strong> indica drenaje cognitivo; <strong>ΔE = 0</strong> energía estable; <strong>ΔE &gt; 0</strong> sesiones que te activan o energizan (al vencer la inercia inicial, entrar en ritmo o destrabar un problema).
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1">
+                        <h4 class="font-semibold text-gray-900">Investigación vs. Documentación (Trabajo)</h4>
+                        <p class="text-[11px] text-gray-600 leading-relaxed">
+                            <strong>Investigación</strong> = leer repos, README, arquitectura o docs externas para entender. <strong>Documentación</strong> = escribir documentación propia (guías, README, ADRs). Bloque <em>Profundo</em> = tramo continuo ≥25 min con ≤2 interrupciones.
+                        </p>
+                    </div>
                 </div>
             </article>
         </section>

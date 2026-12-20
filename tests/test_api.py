@@ -2757,3 +2757,42 @@ def test_hu025_static_ui_contracts(client: TestClient) -> None:
 
     css = client.get("/static/css/styles.css").text
     assert "!important" not in css
+
+
+def test_hu026_sidebar_free_themes_and_clean_header_contracts(client: TestClient) -> None:
+    health = client.get("/api/health").json()
+    assert health["version"] == "2.0.4"
+
+    html = client.get("/").text
+    for required in (
+        'id="hx-sidebar"',
+        'id="btn-sidebar-open"',
+        'id="section-workspace"',
+        'id="section-profile"',
+        'id="section-shop"',
+        'id="section-settings"',
+        'id="settings-themes-grid"',
+        'id="settings-minimal-mode"',
+        'data-section="workspace"',
+        'data-section="profile"',
+        'data-section="shop"',
+        'data-section="settings"',
+    ):
+        assert required in html, f"Falta {required} en index.html"
+
+    for removed in (
+        'id="btn-header-wallet"',
+        'id="btn-header-identity"',
+        'id="theme-preview-banner"',
+        'data-shop-cat="ui_theme"',
+    ):
+        assert removed not in html, f"No debe permanecer {removed} en index.html"
+
+    assert "cdn.tailwindcss.com" not in html
+    assert "cdn.jsdelivr.net" not in html
+    assert "fonts.googleapis.com" not in html
+
+    css = client.get("/static/css/styles.css").text
+    assert "!important" not in css
+    assert ".hx-sidebar" in css
+    assert ".hx-theme-card" in css

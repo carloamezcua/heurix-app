@@ -152,6 +152,7 @@ export const PROCESSING_MODALITY_LABELS = {
 };
 
 export const state = {
+    activeSection: "workspace", // "workspace" | "profile" | "shop" | "settings"
     activeTab: "dashboard",
     aiChartView: "subject", // "subject" | "weekly"
     subjects: [],
@@ -166,7 +167,7 @@ export const state = {
     walletLedger: [],
     profileUi: {
         achievementBranch: "all", // "all" | "study" | "work" | "rare"
-        shopCategory: "ui_theme", // "ui_theme" | "emoji_badge" | "title"
+        shopCategory: "emoji_badge", // "emoji_badge" | "title"
         shopOwnedOnly: false,
     },
     filters: {

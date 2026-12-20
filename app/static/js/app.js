@@ -16,7 +16,12 @@ import {
     syncPeriodFilterButtons,
     syncTagFilterModeButton,
 } from "./dashboard.js";
-import { bindGamificationEvents, renderProfileView } from "./gamification.js";
+import {
+    bindGamificationEvents,
+    renderProfileView,
+    renderSettingsView,
+    renderShopView,
+} from "./gamification.js";
 import {
     bindModalEvents,
     openMergeModal,
@@ -98,8 +103,66 @@ async function loadAllData() {
         renderCatalog();
         renderTagsCatalog();
         renderProfileView();
+        renderShopView();
+        renderSettingsView(timer);
+        if (profile?.minimal_mode && (state.activeSection === "profile" || state.activeSection === "shop")) {
+            switchSection("workspace");
+        }
     } catch (err) {
         showToast(err.message || "Error al cargar datos de Heurix.", "error");
+    }
+}
+
+function openSidebar() {
+    const sidebar = document.getElementById("hx-sidebar");
+    const backdrop = document.getElementById("hx-sidebar-backdrop");
+    const toggleBtn = document.getElementById("btn-sidebar-open");
+    sidebar?.classList.remove("is-closed");
+    backdrop?.classList.remove("hidden");
+    toggleBtn?.setAttribute("aria-expanded", "true");
+}
+
+function closeSidebar() {
+    const sidebar = document.getElementById("hx-sidebar");
+    const backdrop = document.getElementById("hx-sidebar-backdrop");
+    const toggleBtn = document.getElementById("btn-sidebar-open");
+    sidebar?.classList.add("is-closed");
+    backdrop?.classList.add("hidden");
+    toggleBtn?.setAttribute("aria-expanded", "false");
+}
+
+function switchSection(sectionName) {
+    const isMinimal = Boolean(state.profile?.minimal_mode);
+    const allowed = new Set(["workspace", "profile", "shop", "settings"]);
+    let target = allowed.has(sectionName) ? sectionName : "workspace";
+    if (isMinimal && (target === "profile" || target === "shop")) {
+        target = "workspace";
+    }
+
+    state.activeSection = target;
+    document.getElementById("section-workspace")?.classList.toggle("hidden", target !== "workspace");
+    document.getElementById("section-profile")?.classList.toggle("hidden", target !== "profile");
+    document.getElementById("section-shop")?.classList.toggle("hidden", target !== "shop");
+    document.getElementById("section-settings")?.classList.toggle("hidden", target !== "settings");
+
+    document.querySelectorAll("#hx-sidebar [data-section]").forEach((btn) => {
+        const active = btn.dataset.section === target;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-current", active ? "page" : "false");
+    });
+
+    closeSidebar();
+
+    if (target === "workspace") {
+        if (state.activeTab === "dashboard") {
+            renderDashboard(handleQuickReviewTopic);
+        }
+    } else if (target === "profile") {
+        renderProfileView();
+    } else if (target === "shop") {
+        renderShopView();
+    } else if (target === "settings") {
+        renderSettingsView(timer);
     }
 }
 
@@ -123,36 +186,63 @@ async function refreshFilteredViews() {
 }
 
 function switchTab(tabName) {
-    state.activeTab = tabName;
+    const safeTab = ["dashboard", "sessions", "catalog"].includes(tabName) ? tabName : "dashboard";
+    state.activeTab = safeTab;
     document.querySelectorAll("[data-tab]").forEach((btn) => {
-        const active = btn.dataset.tab === tabName;
+        const active = btn.dataset.tab === safeTab;
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-selected", String(active));
     });
 
-    document.getElementById("view-dashboard")?.classList.toggle("hidden", tabName !== "dashboard");
-    document.getElementById("view-sessions")?.classList.toggle("hidden", tabName !== "sessions");
-    document.getElementById("view-catalog")?.classList.toggle("hidden", tabName !== "catalog");
-    document.getElementById("view-profile")?.classList.toggle("hidden", tabName !== "profile");
-    document.getElementById("global-filters-bar")?.classList.toggle("hidden", tabName === "profile");
+    document.getElementById("view-dashboard")?.classList.toggle("hidden", safeTab !== "dashboard");
+    document.getElementById("view-sessions")?.classList.toggle("hidden", safeTab !== "sessions");
+    document.getElementById("view-catalog")?.classList.toggle("hidden", safeTab !== "catalog");
 
-    if (tabName === "dashboard") {
+    if (safeTab === "dashboard" && state.activeSection === "workspace") {
         renderDashboard(handleQuickReviewTopic);
-    } else if (tabName === "profile") {
-        renderProfileView();
     }
 }
 
 function bindGlobalEvents() {
-    document.querySelectorAll("[data-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    document.getElementById("btn-sidebar-open")?.addEventListener("click", openSidebar);
+    document.getElementById("btn-sidebar-close")?.addEventListener("click", closeSidebar);
+    document.getElementById("hx-sidebar-backdrop")?.addEventListener("click", closeSidebar);
+    document.getElementById("btn-brand-home")?.addEventListener("click", () => {
+        switchSection("workspace");
+        switchTab("dashboard");
     });
-    document.getElementById("btn-header-identity")?.addEventListener("click", () => switchTab("profile"));
-    document.getElementById("btn-header-wallet")?.addEventListener("click", () => switchTab("profile"));
+    document.querySelectorAll("#hx-sidebar [data-section]").forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.dataset.section));
+    });
+    document.querySelectorAll("[data-section-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.dataset.sectionJump));
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            const sidebar = document.getElementById("hx-sidebar");
+            if (sidebar && !sidebar.classList.contains("is-closed")) {
+                closeSidebar();
+            }
+        }
+    });
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            if (state.activeSection !== "workspace") {
+                switchSection("workspace");
+            }
+            switchTab(btn.dataset.tab);
+        });
+    });
 
     window.addEventListener("heurix:theme-changed", () => {
-        if (state.analytics && state.activeTab === "dashboard") {
+        if (state.analytics && state.activeSection === "workspace" && state.activeTab === "dashboard") {
             renderDashboard(handleQuickReviewTopic);
+        }
+    });
+    window.addEventListener("heurix:timer-prefs-changed", () => {
+        if (state.activeSection === "settings") {
+            renderSettingsView(timer);
         }
     });
 
@@ -397,6 +487,7 @@ function bindGlobalEvents() {
             const tagSelect = document.getElementById("filter-tag");
             if (tagSelect) tagSelect.value = slug;
             syncTagFilterModeButton();
+            switchSection("workspace");
             switchTab("sessions");
             await refreshFilteredViews();
             return;
@@ -461,7 +552,15 @@ async function init() {
     });
 
     bindGlobalEvents();
-    bindGamificationEvents({ onReloadAll: loadAllData });
+    bindGamificationEvents({
+        onReloadAll: loadAllData,
+        getTimer: () => timer,
+        onMinimalModeChanged(minimalMode) {
+            if (minimalMode && (state.activeSection === "profile" || state.activeSection === "shop")) {
+                switchSection("workspace");
+            }
+        },
+    });
     bindModalEvents({
         getTimer: () => timer,
         onDataMutated: loadAllData,

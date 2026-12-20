@@ -152,8 +152,8 @@ export function renderHeaderGamification() {
     const profile = state.profile;
     const isMinimal = Boolean(profile?.minimal_mode);
 
-    document.querySelectorAll("[data-rpg-chrome]").forEach((el) => {
-        el.style.display = isMinimal ? "none" : "";
+    document.querySelectorAll("[data-rpg-chrome], [data-rpg-nav]").forEach((el) => {
+        el.classList.toggle("hidden", isMinimal);
     });
     if (!profile) return;
 
@@ -215,15 +215,19 @@ export function renderHeaderAndKpis() {
     const wc = kpis.weekly_consistency;
     const isWorkView = state.filters.tracking_mode === "work";
 
-    document.getElementById("header-avatar-level").textContent = `Nv. ${av.level}`;
-    document.getElementById("header-avatar-xp").textContent = `${av.total_xp} XP`;
-    document.getElementById("header-avatar-pct").textContent = `${Math.round(av.progress_pct)}%`;
-    document.getElementById("header-avatar-bar").style.width = `${Math.min(100, av.progress_pct)}%`;
+    const avLevelEl = document.getElementById("header-avatar-level");
+    const avXpEl = document.getElementById("header-avatar-xp");
+    const avPctEl = document.getElementById("header-avatar-pct");
+    const avBarEl = document.getElementById("header-avatar-bar");
+    if (avLevelEl) avLevelEl.textContent = `Nv. ${av.level}`;
+    if (avXpEl) avXpEl.textContent = `${av.total_xp} XP`;
+    if (avPctEl) avPctEl.textContent = `${Math.round(av.progress_pct)}%`;
+    if (avBarEl) avBarEl.style.width = `${Math.min(100, av.progress_pct)}%`;
 
     renderHeaderGamification();
 
-    document.getElementById("header-consistency-text").textContent =
-        `${wc.active_days_this_week}/${wc.weekly_days_goal} d`;
+    const consTextEl = document.getElementById("header-consistency-text");
+    if (consTextEl) consTextEl.textContent = `${wc.active_days_this_week}/${wc.weekly_days_goal} d`;
     const dotsEl = document.getElementById("header-consistency-dots");
     if (dotsEl) {
         dotsEl.innerHTML = Array.from({ length: wc.weekly_days_goal }, (_, i) => {
