@@ -240,7 +240,7 @@
                 <span class="text-gray-400">·</span>
                 <span id="today-pulse-sessions" class="font-mono-num text-gray-700">0 sesiones</span>
                 <span class="text-gray-400">·</span>
-                <span id="today-pulse-cycles" class="font-mono-num text-gray-500">0 ciclos 3:1</span>
+                <span id="today-pulse-cycles" class="font-mono-num text-gray-500 cursor-help" data-hx-tip="Bloques de foco ≥20 min enlazados con el botón Descanso dentro de la misma sesión (regla 3:1: descanso de 3 a min(15, ⌊Foco/3⌋) min).">0 bloques encadenados</span>
                 <span class="text-gray-400">·</span>
                 <span id="today-pulse-net" class="font-mono-num font-semibold text-gray-900">0m netos</span>
             </div>
@@ -289,9 +289,20 @@
                 <select id="filter-subject" class="hx-input max-w-[165px]" aria-label="Filtrar por materia o proyecto">
                     <option value="">Todos los espacios</option>
                 </select>
-                <select id="filter-tag" class="hx-input max-w-[140px]" aria-label="Filtrar por etiqueta">
-                    <option value="">Todas las #etiquetas</option>
-                </select>
+                <div class="inline-flex items-center">
+                    <button
+                        type="button"
+                        id="btn-filter-tag-mode"
+                        class="hx-tag-mode-btn"
+                        aria-pressed="false"
+                        data-hx-tip="Incluir sesiones con esta #etiqueta (clic para cambiar a Excluir)"
+                    >
+                        Con
+                    </button>
+                    <select id="filter-tag" class="hx-input hx-tag-select-joined max-w-[140px]" aria-label="Filtrar por etiqueta">
+                        <option value="">Todas las #etiquetas</option>
+                    </select>
+                </div>
                 <input id="filter-date-from" type="date" class="hx-input font-mono-num" aria-label="Fecha desde" />
                 <input id="filter-date-to" type="date" class="hx-input font-mono-num" aria-label="Fecha hasta" />
                 <button type="button" id="btn-clear-filters" class="px-2.5 h-8 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-white border border-transparent hover:border-gray-200 transition">
@@ -335,7 +346,7 @@
                         <button type="button" class="hx-help-btn" data-toggle-guide="guide-work-sat" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Curva de Saturación">?</button>
                     </div>
                     <div id="guide-work-sat" class="hx-chart-guide hidden">
-                        <strong>Cómo leerla:</strong> cada punto es un día de trabajo. El eje horizontal muestra tus <strong>horas acumuladas</strong> (con líneas de referencia en <strong>4 h</strong> —tope sostenible— y <strong>6 h</strong> —saturación prefrontal, Wiehler et al., 2022—). El eje vertical muestra tu <strong>ΔE promedio</strong> (debajo de 0 = drenaje energético). Puntos rojos indican días con ≥50% de bloques <em>Pesados / Me atoré</em>.
+                        <strong>Cómo leerla:</strong> cada punto es un día de trabajo. El eje horizontal muestra tus <strong>horas acumuladas</strong> (con líneas de referencia en <strong>4 h</strong> —tope sostenible— y <strong>6 h</strong> —saturación prefrontal, Wiehler et al., 2022—). El eje vertical muestra tu <strong>ΔE promedio</strong>: <strong>por debajo de 0</strong> indica drenaje energético, <strong>0</strong> energía estable y <strong>por encima de 0 (ΔE &gt; 0)</strong> días que te activan o energizan (por ejemplo, al vencer la inercia inicial, entrar en ritmo o destrabar un problema). Puntos rojos indican días con ≥50% de bloques <em>Pesados / Me atoré</em>.
                     </div>
                     <div class="p-3 flex-1">
                         <div class="chart-wrap-sm">
@@ -565,10 +576,10 @@
                     </div>
                     <div id="sess-sum-count" class="mt-0.5 font-mono-num text-base font-semibold text-gray-900">0</div>
                 </article>
-                <article class="hx-card px-3 py-2">
+                <article class="hx-card px-3 py-2 cursor-help" data-hx-tip="Bloques de foco ≥20 min enlazados con el botón Descanso dentro de la misma sesión (0 si es aislado, 2 al completar Foco → Descanso → Foco, 3 al añadir otro). Regla 3:1: descanso entre 3 min y min(15 min, ⌊Foco/3⌋).">
                     <div class="flex items-center justify-between text-[11px] text-gray-500">
-                        <span>Ciclos Sostenidos</span>
-                        <span class="font-mono-num text-[10px] text-gray-400">regla 3:1</span>
+                        <span>Bloques encadenados</span>
+                        <span class="font-mono-num text-[10px] text-gray-400">Descanso 3:1</span>
                     </div>
                     <div id="sess-sum-cycles" class="mt-0.5 font-mono-num text-base font-semibold text-gray-900">0</div>
                 </article>
@@ -638,6 +649,28 @@
             <div id="catalog-container" class="space-y-3">
                 <div class="hx-card p-6 text-center text-xs text-gray-400">Cargando catálogo...</div>
             </div>
+
+            <!-- Gestión visual de #Etiquetas transversales (HU-025) -->
+            <article class="hx-card overflow-hidden">
+                <div class="hx-card-header flex-wrap gap-2">
+                    <div>
+                        <h3 class="hx-card-title">#Etiquetas transversales</h3>
+                        <p class="hx-card-subtitle">
+                            Regla rápida: <strong>Tema / Hito</strong> = qué aprendiste o entregaste · <strong>#tag</strong> = formato o contexto transversal (<code>#clase</code>, <code>#udemy</code>, <code>#reunion</code>, <code>#disperso</code>). Haz clic en una etiqueta para filtrar Sesiones.
+                        </p>
+                    </div>
+                    <form id="form-create-tag" class="flex flex-wrap items-center gap-1.5">
+                        <input id="new-tag-name" type="text" maxlength="50" placeholder="Nueva #etiqueta..." class="hx-input w-40 font-mono-num" required />
+                        <input id="new-tag-color" type="color" value="#7aa2f7" class="h-8 w-9 rounded border border-gray-200 cursor-pointer" title="Color de la etiqueta" />
+                        <button type="submit" class="px-2.5 h-8 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                            + Crear
+                        </button>
+                    </form>
+                </div>
+                <div id="tags-catalog-container" class="p-3.5">
+                    <span class="text-xs text-gray-400">Cargando etiquetas...</span>
+                </div>
+            </article>
         </section>
 
         <!-- ==================== PESTAÑA 4: PERFIL RPG, LOGROS Y TIENDA (HU-010) ==================== -->
@@ -1014,9 +1047,9 @@
                         <span id="sess-work-block-hint" class="text-[11px] text-gray-400">Sugerido según tramo y pausas</span>
                     </div>
                     <div id="sess-work-block-group" class="grid grid-cols-3 gap-1.5">
-                        <button type="button" class="hx-chip justify-center is-selected" data-work-block="profundo">Profundo</button>
-                        <button type="button" class="hx-chip justify-center" data-work-block="fragmentado">Fragmentado</button>
-                        <button type="button" class="hx-chip justify-center" data-work-block="superficial">Superficial / Rápido</button>
+                        <button type="button" class="hx-chip justify-center is-selected" data-work-block="profundo" data-hx-tip="Tramo continuo ≥25 min con foco sostenido y pocas interrupciones (≤2).">Profundo</button>
+                        <button type="button" class="hx-chip justify-center" data-work-block="fragmentado" data-hx-tip="Sesión cortada por varias interrupciones o pausas largas que rompieron el ritmo.">Fragmentado</button>
+                        <button type="button" class="hx-chip justify-center" data-work-block="superficial" data-hx-tip="Bloque corto (<20 min) o tarea ligera/operativa que no exigió inmersión profunda.">Superficial / Rápido</button>
                     </div>
                 </div>
 
@@ -1063,9 +1096,9 @@
                             <span class="text-[10px] text-gray-400">No afecta XP</span>
                         </div>
                         <div id="sess-processing-group" class="grid grid-cols-3 gap-1.5">
-                            <button type="button" class="hx-chip justify-center" data-processing="extraccion_esforzada" title="Evocaste o reconstruiste con esfuerzo propio">Extracción esforzada</button>
-                            <button type="button" class="hx-chip justify-center" data-processing="reconocimiento_fluido" title="Te pareció claro al leer/ver sin reconstruir">Reconocimiento fluido</button>
-                            <button type="button" class="hx-chip justify-center" data-processing="copia_pasiva" title="Transcripción o aceptación directa sin procesar">Copia pasiva</button>
+                            <button type="button" class="hx-chip justify-center" data-processing="extraccion_esforzada" data-hx-tip="Evocaste o reconstruiste la idea con esfuerzo propio (baja deuda cognitiva).">Extracción esforzada</button>
+                            <button type="button" class="hx-chip justify-center" data-processing="reconocimiento_fluido" data-hx-tip="Te pareció claro al leer o ver, pero sin reconstruirlo sin apoyo.">Reconocimiento fluido</button>
+                            <button type="button" class="hx-chip justify-center" data-processing="copia_pasiva" data-hx-tip="Transcripción o aceptación directa sin procesar activamente.">Copia pasiva</button>
                         </div>
                     </div>
                     <div id="sess-ai-design-wrap" class="hidden">
@@ -1294,6 +1327,47 @@
             </form>
         </div>
     </div>
+
+    <!-- ==================== MODAL 6: EDITAR / FUSIONAR #ETIQUETA (HU-025) ==================== -->
+    <div id="modal-tag" class="hx-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+        <div class="hx-modal-panel max-w-md">
+            <div class="hx-card-header">
+                <h3 id="tag-modal-title" class="hx-card-title">Editar o fusionar #etiqueta</h3>
+                <button type="button" class="text-gray-400 hover:text-gray-700 text-lg leading-none px-1" data-close-modal="modal-tag">&times;</button>
+            </div>
+            <form id="form-tag" class="p-4 space-y-3">
+                <input type="hidden" id="tag-edit-id" />
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1" for="tag-edit-name">Nombre normalizado (#slug)</label>
+                    <input id="tag-edit-name" type="text" maxlength="50" required class="hx-input hx-input-md w-full font-mono-num" placeholder="Ej. clase" />
+                    <p id="tag-edit-preview-hint" class="text-[11px] text-gray-500 mt-1">
+                        Para fusionar sinónimos (ej. <code>#clases</code> → <code>#clase</code>), escribe el nombre de la etiqueta destino.
+                    </p>
+                </div>
+                <div id="tag-merge-confirm-box" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs space-y-1.5">
+                    <p id="tag-merge-confirm-text" class="text-amber-800"></p>
+                    <label class="inline-flex items-center gap-2 text-xs text-gray-800 cursor-pointer select-none">
+                        <input id="tag-edit-merge" type="checkbox" class="rounded border-gray-300" />
+                        <span>Confirmar fusión (mover sus sesiones sin duplicar y eliminar la etiqueta anterior)</span>
+                    </label>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1" for="tag-edit-color">Color identificador</label>
+                    <div class="flex items-center gap-2">
+                        <input id="tag-edit-color-picker" type="color" value="#7aa2f7" class="h-9 w-11 rounded border border-gray-200 cursor-pointer" />
+                        <input id="tag-edit-color" type="text" value="#7aa2f7" pattern="^#[0-9A-Fa-f]{6}$" required class="hx-input hx-input-md flex-1 font-mono-num" />
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-100" data-close-modal="modal-tag">Cancelar</button>
+                    <button type="submit" id="btn-save-tag" class="px-4 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOOLTIP INSTANTÁNEO DE HEURIX (HU-025) -->
+    <div id="hx-floating-tooltip" class="hx-floating-tooltip hidden" role="tooltip"></div>
 
     <!-- TOASTS -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>

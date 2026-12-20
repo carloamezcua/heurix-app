@@ -176,6 +176,12 @@ export const api = {
             body: JSON.stringify(payload),
         });
     },
+    updateTag(tagId, payload) {
+        return request(`/api/tags/${tagId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
     deleteTag(tagId) {
         return request(`/api/tags/${tagId}`, { method: "DELETE" });
     },

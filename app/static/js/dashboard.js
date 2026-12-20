@@ -82,6 +82,21 @@ export function populateGlobalTagFilter() {
     }
 }
 
+export function syncTagFilterModeButton() {
+    const btn = document.getElementById("btn-filter-tag-mode");
+    if (!btn) return;
+    const isExclude = state.filters.tag_mode === "exclude";
+    btn.textContent = isExclude ? "Sin" : "Con";
+    btn.classList.toggle("is-exclude", isExclude);
+    btn.setAttribute("aria-pressed", String(isExclude));
+    btn.setAttribute(
+        "data-hx-tip",
+        isExclude
+            ? "Excluyendo sesiones con esta #etiqueta (clic para volver a Incluir)"
+            : "Incluyendo sesiones con esta #etiqueta (clic para cambiar a Excluir)",
+    );
+}
+
 export function syncModeFilterButtons() {
     document.querySelectorAll("#filter-mode-group [data-mode-filter]").forEach((btn) => {
         const active = btn.dataset.modeFilter === state.filters.tracking_mode;
@@ -170,8 +185,8 @@ function renderTodayPulse(pulse) {
     }
     if (cyclesEl) {
         const c = pulse.sustained_cycles_count || 0;
-        cyclesEl.textContent = `${c} ${c === 1 ? "ciclo 3:1" : "ciclos 3:1"}`;
-        cyclesEl.className = `font-mono-num ${c > 0 ? "text-emerald-700 font-semibold" : "text-gray-500"}`;
+        cyclesEl.textContent = `${c} ${c === 1 ? "bloque encadenado" : "bloques encadenados"}`;
+        cyclesEl.className = `font-mono-num cursor-help ${c > 0 ? "text-emerald-700 font-semibold" : "text-gray-500"}`;
     }
     if (netEl) {
         netEl.textContent = `${formatMinutesCompact(pulse.net_minutes)} netos`;
@@ -186,7 +201,7 @@ function renderTodayPulse(pulse) {
         }
         if (hasActivity) {
             parts.push(
-                `<span title="Bonos de continuidad (+15 Avatar XP por Flow ≥40m o Ciclo 3:1, tope diario saludable de ${pulse.continuity_bonuses_cap})">continuidad ${pulse.continuity_bonuses_used}/${pulse.continuity_bonuses_cap}</span>`,
+                `<span class="cursor-help" data-hx-tip="Bonos de continuidad (+15 Avatar XP por Flow ≥40 min continuos o por cada retorno tras Descanso válido 3:1, tope diario saludable de ${pulse.continuity_bonuses_cap}).">continuidad ${pulse.continuity_bonuses_used}/${pulse.continuity_bonuses_cap}</span>`,
             );
         }
         metaEl.innerHTML = parts.join('<span class="text-gray-400">·</span>');

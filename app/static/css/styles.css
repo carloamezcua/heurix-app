@@ -903,6 +903,59 @@ body {
     flex-shrink: 0;
 }
 
+/* Tooltip instantáneo propio de Heurix (HU-025) */
+.hx-floating-tooltip {
+    position: fixed;
+    z-index: 70;
+    max-width: 280px;
+    padding: 0.42rem 0.65rem;
+    font-size: 0.72rem;
+    line-height: 1.38;
+    font-weight: 500;
+    color: var(--tooltip-text);
+    background-color: var(--tooltip-bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    white-space: normal;
+}
+
+.hx-floating-tooltip.hidden {
+    display: none;
+}
+
+/* Toggle discreto Incluir / Excluir #etiqueta (HU-025) */
+.hx-tag-mode-btn {
+    height: 2rem;
+    padding: 0 0.5rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-hairline);
+    border-right: 0;
+    border-radius: 7px 0 0 7px;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.hx-tag-mode-btn:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-hover);
+}
+
+.hx-tag-mode-btn.is-exclude {
+    color: var(--rose-text);
+    background-color: var(--rose-soft);
+    border-color: var(--rose-soft-border);
+}
+
+.hx-tag-select-joined {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
 @keyframes toastIn {
     from {
         opacity: 0;

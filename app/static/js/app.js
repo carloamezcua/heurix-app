@@ -3,7 +3,7 @@
  */
 
 import { api } from "./api.js";
-import { renderCatalog } from "./catalog-view.js";
+import { renderCatalog, renderTagsCatalog } from "./catalog-view.js";
 import { renderAiAgencyChart } from "./charts.js";
 import {
     applyPeriodFilterPreset,
@@ -14,6 +14,7 @@ import {
     renderHeaderAndKpis,
     syncModeFilterButtons,
     syncPeriodFilterButtons,
+    syncTagFilterModeButton,
 } from "./dashboard.js";
 import { bindGamificationEvents, renderProfileView } from "./gamification.js";
 import {
@@ -22,6 +23,7 @@ import {
     openPreSessionModal,
     openSessionModal,
     openSubjectModal,
+    openTagModal,
     openTopicModal,
 } from "./modals.js";
 import { renderSessionsSummary, renderSessionsTable } from "./sessions-view.js";
@@ -29,6 +31,7 @@ import {
     activeAnalyticsFilters,
     activeSessionFilters,
     getSubjectById,
+    initInstantTooltips,
     showToast,
     state,
 } from "./state.js";
@@ -87,11 +90,13 @@ async function loadAllData() {
 
         populateGlobalSubjectFilter();
         populateGlobalTagFilter();
+        syncTagFilterModeButton();
         renderHeaderAndKpis();
         renderDashboard(handleQuickReviewTopic);
         renderSessionsSummary();
         renderSessionsTable();
         renderCatalog();
+        renderTagsCatalog();
         renderProfileView();
     } catch (err) {
         showToast(err.message || "Error al cargar datos de Heurix.", "error");
@@ -193,6 +198,13 @@ function bindGlobalEvents() {
         state.filters.subject_id = e.target.value;
         refreshFilteredViews();
     });
+    document.getElementById("btn-filter-tag-mode")?.addEventListener("click", () => {
+        state.filters.tag_mode = state.filters.tag_mode === "exclude" ? "include" : "exclude";
+        syncTagFilterModeButton();
+        if (state.filters.tag) {
+            refreshFilteredViews();
+        }
+    });
     document.getElementById("filter-tag")?.addEventListener("change", (e) => {
         state.filters.tag = e.target.value;
         refreshFilteredViews();
@@ -213,12 +225,14 @@ function bindGlobalEvents() {
             context: "",
             subject_id: "",
             tag: "",
+            tag_mode: "include",
             period: "all",
             date_from: "",
             date_to: "",
         };
         syncModeFilterButtons();
         syncPeriodFilterButtons();
+        syncTagFilterModeButton();
         document.getElementById("filter-context").value = "";
         document.getElementById("filter-tag").value = "";
         document.getElementById("filter-date-from").value = "";
@@ -353,10 +367,72 @@ function bindGlobalEvents() {
             }
         }
     });
+
+    // Gestión de #Etiquetas en Espacios y Temas (HU-025)
+    document.getElementById("form-create-tag")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const nameEl = document.getElementById("new-tag-name");
+        const colorEl = document.getElementById("new-tag-color");
+        const name = nameEl?.value.trim() || "";
+        if (!name) return;
+        try {
+            const created = await api.createTag({
+                name,
+                color: colorEl?.value || "#7aa2f7",
+            });
+            if (nameEl) nameEl.value = "";
+            showToast(`Etiqueta #${created.slug} creada.`, "success");
+            await loadAllData();
+        } catch (err) {
+            showToast(err.message || "No se pudo crear la etiqueta.", "error");
+        }
+    });
+
+    document.getElementById("tags-catalog-container")?.addEventListener("click", async (e) => {
+        const filterBtn = e.target.closest("[data-filter-by-tag]");
+        if (filterBtn) {
+            const slug = filterBtn.dataset.filterByTag;
+            state.filters.tag = slug;
+            state.filters.tag_mode = "include";
+            const tagSelect = document.getElementById("filter-tag");
+            if (tagSelect) tagSelect.value = slug;
+            syncTagFilterModeButton();
+            switchTab("sessions");
+            await refreshFilteredViews();
+            return;
+        }
+        const editBtn = e.target.closest("[data-edit-tag]");
+        if (editBtn) {
+            const tag = state.tags.find((t) => t.id === Number(editBtn.dataset.editTag));
+            if (tag) openTagModal(tag);
+            return;
+        }
+        const delBtn = e.target.closest("[data-delete-tag]");
+        if (delBtn) {
+            const tag = state.tags.find((t) => t.id === Number(delBtn.dataset.deleteTag));
+            if (!tag) return;
+            const confirmMsg =
+                tag.session_count > 0
+                    ? `¿Eliminar #${tag.slug}? Está en ${tag.session_count} ${tag.session_count === 1 ? "sesión" : "sesiones"} (tus sesiones se conservan intactas).`
+                    : `¿Eliminar la etiqueta #${tag.slug}?`;
+            if (!window.confirm(confirmMsg)) return;
+            try {
+                await api.deleteTag(tag.id);
+                if (state.filters.tag === tag.slug) {
+                    state.filters.tag = "";
+                }
+                showToast(`Etiqueta #${tag.slug} eliminada.`, "success");
+                await loadAllData();
+            } catch (err) {
+                showToast(err.message || "Error al eliminar etiqueta.", "error");
+            }
+        }
+    });
 }
 
 async function init() {
     initCachedTheme();
+    initInstantTooltips();
     timer = new DualStudyTimer({
         onToast: showToast,
         onRequestStart() {

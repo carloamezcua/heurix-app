@@ -108,11 +108,11 @@ export function renderSessionsTable() {
 
             const modeBadge =
                 s.timer_mode === "pomodoro_to_flow" || s.has_flow_immersion
-                    ? '<span class="ml-1 px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-medium">Flow</span>'
+                    ? '<span class="ml-1 px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-medium cursor-help" data-hx-tip="Inmersión continua (Flow): tramo ≥40 min de foco sostenido.">Flow</span>'
                     : "";
             const cycleBadge =
                 s.sustained_cycles_count > 0
-                    ? `<span class="ml-1 px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-mono-num font-medium" title="Ciclo Sostenido 3:1 (${s.inter_session_cycle ? "incluye retorno inter-sesión" : "intra-sesión"})">↻ ${s.sustained_cycles_count}</span>`
+                    ? `<span class="ml-1 px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-mono-num font-medium cursor-help" data-hx-tip="${s.sustained_cycles_count} bloques encadenados con botón Descanso (regla 3:1).">↻ ${s.sustained_cycles_count}</span>`
                     : "";
 
             const energyText =

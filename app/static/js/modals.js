@@ -9,6 +9,7 @@ import { api } from "./api.js";
 import { renderCatalog } from "./catalog-view.js";
 import {
     AI_LEVEL_CONFIG,
+    BASE_TAG_SUGGESTIONS,
     LAYER_LABELS,
     SEQUENCE_LABELS,
     STUDY_ACTIVITY_CATALOG,
@@ -214,7 +215,7 @@ function renderActivityChipsForMode(trackingMode) {
     group.innerHTML = catalog
         .map(
             (item) =>
-                `<button type="button" class="hx-chip" data-activity="${item.value}">${escapeHtml(item.label)}</button>`,
+                `<button type="button" class="hx-chip" data-activity="${item.value}" data-hx-tip="${escapeHtml(item.tip || "")}">${escapeHtml(item.label)}</button>`,
         )
         .join("");
 }
@@ -226,7 +227,7 @@ function renderAiButtonsForMode(trackingMode) {
     group.innerHTML = items
         .map(
             (item) =>
-                `<button type="button" class="hx-chip justify-center" data-ai="${item.level}" title="${escapeHtml(item.title)}">${escapeHtml(item.text)}</button>`,
+                `<button type="button" class="hx-chip justify-center" data-ai="${item.level}" data-hx-tip="${escapeHtml(item.title)}">${escapeHtml(item.text)}</button>`,
         )
         .join("");
 }
@@ -455,6 +456,7 @@ function applySessionModeUI(subject, { preserveSelection = false } = {}) {
 
     renderActivityChipsForMode(mode);
     renderAiButtonsForMode(mode);
+    renderSessionTagsUI();
     syncNotesResumeCue();
     syncSessionChipStyles();
 }
@@ -479,11 +481,27 @@ function renderSessionTagsUI() {
     }
     if (suggestedEl) {
         const selectedSet = new Set(selected);
-        const topTags = state.tags.filter((t) => !selectedSet.has(t.slug)).slice(0, 6);
-        suggestedEl.innerHTML = topTags
+        const existingTags = state.tags
+            .filter((t) => !selectedSet.has(t.slug))
+            .slice(0, 6)
+            .map((t) => ({ slug: t.slug, isBase: false }));
+
+        const seen = new Set([...selectedSet, ...existingTags.map((t) => t.slug)]);
+        const mode = state.sessionForm.tracking_mode === "work" ? "work" : "study";
+        const baseCandidates = BASE_TAG_SUGGESTIONS[mode] || [];
+        const combined = [...existingTags];
+        for (const slug of baseCandidates) {
+            if (combined.length >= 6) break;
+            if (!seen.has(slug)) {
+                seen.add(slug);
+                combined.push({ slug, isBase: true });
+            }
+        }
+
+        suggestedEl.innerHTML = combined
             .map(
                 (t) =>
-                    `<button type="button" class="hx-chip text-[10px] font-mono-num py-0.5 px-2" data-quick-tag="${escapeHtml(t.slug)}">+ #${escapeHtml(t.slug)}</button>`,
+                    `<button type="button" class="hx-chip text-[10px] font-mono-num py-0.5 px-2" data-quick-tag="${escapeHtml(t.slug)}"${t.isBase ? ' data-hx-tip="Sugerencia base de la Guía de Taxonomía"' : ""}>+ #${escapeHtml(t.slug)}</button>`,
             )
             .join("");
     }
@@ -652,10 +670,20 @@ async function runSessionPreview() {
             const contParts = [];
             if (res.sustained_cycles_count > 0) {
                 contParts.push(
-                    `↻ ${res.sustained_cycles_count} ${res.sustained_cycles_count === 1 ? "ciclo 3:1" : "ciclos 3:1"}`,
+                    `↻ ${res.sustained_cycles_count} ${res.sustained_cycles_count === 1 ? "bloque encadenado" : "bloques encadenados"}`,
+                );
+                contEl.setAttribute(
+                    "data-hx-tip",
+                    "Bloques de foco ≥20 min enlazados con el botón Descanso dentro de esta sesión (regla 3:1).",
                 );
             } else if (res.has_flow_immersion) {
                 contParts.push("Flow ≥40m");
+                contEl.setAttribute(
+                    "data-hx-tip",
+                    "Inmersión continua (Flow): +15 Avatar XP por sostener ≥40 min de foco continuo.",
+                );
+            } else {
+                contEl.removeAttribute("data-hx-tip");
             }
             if (
                 res.longest_focus_streak_minutes !== null &&
@@ -954,6 +982,43 @@ export function openMergeModal(targetTopicId) {
         .map((t) => `<option value="${t.id}">${escapeHtml(t.name)} (${t.review_count} ses.)</option>`)
         .join("");
     openModal("modal-merge");
+}
+
+function syncTagMergeWarning() {
+    const tagId = Number(document.getElementById("tag-edit-id")?.value);
+    const rawName = document.getElementById("tag-edit-name")?.value || "";
+    const slug = normalizeTagInputPreview(rawName);
+    const box = document.getElementById("tag-merge-confirm-box");
+    const textEl = document.getElementById("tag-merge-confirm-text");
+    const checkbox = document.getElementById("tag-edit-merge");
+    const saveBtn = document.getElementById("btn-save-tag");
+
+    const collision = slug
+        ? state.tags.find((t) => t.slug === slug && t.id !== tagId) || null
+        : null;
+
+    if (collision && box && textEl) {
+        textEl.textContent = `Ya existe #${collision.slug} (${collision.session_count} ses.). Si confirmas la fusión, las sesiones de esta etiqueta pasarán a #${collision.slug}.`;
+        box.classList.remove("hidden");
+        if (saveBtn) saveBtn.textContent = "Fusionar etiquetas";
+    } else {
+        box?.classList.add("hidden");
+        if (checkbox) checkbox.checked = false;
+        if (saveBtn) saveBtn.textContent = "Guardar";
+    }
+}
+
+export function openTagModal(tag) {
+    if (!tag) return;
+    document.getElementById("tag-edit-id").value = String(tag.id);
+    document.getElementById("tag-edit-name").value = tag.slug;
+    const color = tag.color || "#7aa2f7";
+    document.getElementById("tag-edit-color").value = color;
+    document.getElementById("tag-edit-color-picker").value = color;
+    const mergeCheck = document.getElementById("tag-edit-merge");
+    if (mergeCheck) mergeCheck.checked = false;
+    syncTagMergeWarning();
+    openModal("modal-tag");
 }
 
 // ---------------------------------------------------------------------------
@@ -1363,6 +1428,49 @@ export function bindModalEvents({ getTimer, onDataMutated }) {
             await onDataMutated();
         } catch (err) {
             showToast(err.message || "No se pudo fusionar los temas.", "error");
+        }
+    });
+
+    // Formulario Editar / Fusionar #Etiqueta (HU-025)
+    const tagColorPicker = document.getElementById("tag-edit-color-picker");
+    const tagColorText = document.getElementById("tag-edit-color");
+    tagColorPicker?.addEventListener("input", () => {
+        if (tagColorText) tagColorText.value = tagColorPicker.value;
+    });
+    tagColorText?.addEventListener("input", () => {
+        if (tagColorPicker && /^#[0-9A-Fa-f]{6}$/.test(tagColorText.value)) {
+            tagColorPicker.value = tagColorText.value;
+        }
+    });
+    document.getElementById("tag-edit-name")?.addEventListener("input", syncTagMergeWarning);
+
+    document.getElementById("form-tag")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const tagId = Number(document.getElementById("tag-edit-id").value);
+        const rawName = document.getElementById("tag-edit-name").value.trim();
+        const color = document.getElementById("tag-edit-color").value.trim();
+        const mergeIfExists = Boolean(document.getElementById("tag-edit-merge")?.checked);
+        const previousTag = state.tags.find((t) => t.id === tagId);
+
+        try {
+            const updated = await api.updateTag(tagId, {
+                name: rawName,
+                color,
+                merge_if_exists: mergeIfExists,
+            });
+            if (previousTag && state.filters.tag === previousTag.slug) {
+                state.filters.tag = updated.slug;
+            }
+            showToast(
+                updated.merged_into_existing
+                    ? `Etiqueta fusionada en #${updated.slug}.`
+                    : `Etiqueta actualizada a #${updated.slug}.`,
+                "success",
+            );
+            closeModal("modal-tag");
+            await onDataMutated();
+        } catch (err) {
+            showToast(err.message || "No se pudo actualizar la etiqueta.", "error");
         }
     });
 }

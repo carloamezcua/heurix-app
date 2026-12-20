@@ -135,3 +135,40 @@ export function renderCatalog() {
 
     container.innerHTML = sections.join("");
 }
+
+export function renderTagsCatalog() {
+    const container = document.getElementById("tags-catalog-container");
+    if (!container) return;
+
+    if (!state.tags || state.tags.length === 0) {
+        container.innerHTML =
+            '<p class="text-xs text-gray-400">Aún no tienes #etiquetas creadas. Úsalas para formato o contexto transversal (<code>#clase</code>, <code>#udemy</code>, <code>#reunion</code>, <code>#disperso</code>) sin contaminar tus temas.</p>';
+        return;
+    }
+
+    const cards = state.tags
+        .map((t) => {
+            const countLabel = `${t.session_count} ${t.session_count === 1 ? "ses." : "ses."}`;
+            return `
+                <div class="px-3 py-2 rounded-lg bg-gray-50/70 border border-gray-200 flex items-center justify-between gap-2 hover:bg-gray-50 transition">
+                    <button
+                        type="button"
+                        class="flex items-center gap-2 min-w-0 text-left group"
+                        data-filter-by-tag="${escapeHtml(t.slug)}"
+                        data-hx-tip="Ver sesiones filtradas por #${escapeHtml(t.slug)}"
+                    >
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(t.color || "#7aa2f7")}"></span>
+                        <span class="font-mono-num text-xs font-semibold text-gray-900 group-hover:text-indigo-700 truncate">#${escapeHtml(t.slug)}</span>
+                        <span class="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200 shrink-0">${countLabel}</span>
+                    </button>
+                    <div class="flex items-center gap-2 text-[11px] shrink-0">
+                        <button type="button" class="text-indigo-600 hover:text-indigo-900 font-medium" data-edit-tag="${t.id}">Editar / Fusionar</button>
+                        <button type="button" class="text-rose-600 hover:text-rose-900 font-medium" data-delete-tag="${t.id}">Eliminar</button>
+                    </div>
+                </div>
+            `;
+        })
+        .join("");
+
+    container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${cards}</div>`;
+}

@@ -1897,7 +1897,7 @@ def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
     assert s1["avatar_xp_earned"] == 25  # Sesión aislada conserva base intacta
     assert s1["gamification_delta"]["coins_delta"] == 10  # 25 min * 0.4
 
-    # 3. Preview de Sesión 2 hoy (Trabajo, 09:35..10:00 -> hueco real 5m tras 09:30) predice ciclo inter-sesión
+    # 3. Preview de Sesión 2 hoy (Trabajo, 09:35..10:00, separada por 5m) NO infiere ciclo inter-sesión (HU-025)
     prev_s2 = client.post(
         "/api/sessions/preview",
         json={
@@ -1914,12 +1914,32 @@ def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
     )
     assert prev_s2.status_code == 200
     prev_body = prev_s2.json()
-    assert prev_body["sustained_cycles_count"] == 1
+    assert prev_body["sustained_cycles_count"] == 0
     assert prev_body["longest_focus_streak_minutes"] == 25
-    assert prev_body["continuity_bonuses_awarded"] == 1
-    assert prev_body["avatar_xp_earned"] == 40  # 25 base + 15 ciclo 3:1
+    assert prev_body["continuity_bonuses_awarded"] == 0
+    assert prev_body["avatar_xp_earned"] == 25  # Sin encadenamiento inter-sesión
 
-    # 4. Crear Sesión 2 hoy (Trabajo, Libre, 25m sin pausas) -> confirma ciclo inter-sesión y monedas estrictas por foco neto
+    # 3b. Preview de sesión intra-sesión con 2 bloques (25m + 5m Descanso + 25m) -> 2 bloques encadenados (+15 XP)
+    prev_intra = client.post(
+        "/api/sessions/preview",
+        json={
+            "subject_id": work_subj["id"],
+            "session_date": today_iso,
+            "start_time": "14:00",
+            "end_time": "14:50",
+            "actual_end_time": "14:55",
+            "timer_mode": "free_stopwatch",
+            "pause_events": [{"type": "break", "at_net_min": 25, "duration_sec": 300}],
+            "activities": ["programacion"],
+            "ai_delegation_level": 0,
+        },
+    )
+    assert prev_intra.status_code == 200
+    assert prev_intra.json()["sustained_cycles_count"] == 2
+    assert prev_intra.json()["continuity_bonuses_awarded"] == 1
+    assert prev_intra.json()["avatar_xp_earned"] == 65
+
+    # 4. Crear Sesión 2 hoy (Trabajo, Libre, 25m aislada sin Descanso) -> 0 bloques encadenados, monedas estrictas por foco neto
     s2_res = client.post(
         "/api/sessions",
         json={
@@ -1941,14 +1961,14 @@ def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
     )
     assert s2_res.status_code == 201
     s2 = s2_res.json()
-    assert s2["inter_session_cycle"] is True
-    assert s2["sustained_cycles_count"] == 1
+    assert s2["inter_session_cycle"] is False
+    assert s2["sustained_cycles_count"] == 0
     assert s2["longest_focus_streak_minutes"] == 25
-    assert s2["avatar_xp_earned"] == 40
-    # 50 min netos hoy -> 20 monedas totales (delta +10, sin inflación por ciclo)
+    assert s2["avatar_xp_earned"] == 25
+    # 50 min netos hoy -> 20 monedas totales (delta +10)
     assert s2["gamification_delta"]["coins_delta"] == 10
 
-    # 5. Hoy - Sesión 3 (Trabajo, 14:00..14:50 con break intra-sesión 5m al min 25) -> 1 ciclo intra-sesión
+    # 5. Hoy - Sesión 3 (Trabajo, 14:00..14:50 con break intra-sesión 5m al min 25) -> 2 bloques encadenados (+15 XP)
     s3_res = client.post(
         "/api/sessions",
         json={
@@ -1971,9 +1991,9 @@ def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
     assert s3_res.status_code == 201
     s3 = s3_res.json()
     assert s3["inter_session_cycle"] is False
-    assert s3["sustained_cycles_count"] == 1
+    assert s3["sustained_cycles_count"] == 2
     assert s3["longest_focus_streak_minutes"] == 25
-    assert s3["avatar_xp_earned"] == 65  # 50 base + 15 ciclo intra-sesión
+    assert s3["avatar_xp_earned"] == 65  # 50 base + 15 por retorno tras Descanso válido
 
     # PUT omitiendo `pause_events` conserva la línea de tiempo intacta
     s3_note_edit = client.put(f"/api/sessions/{s3['id']}", json={"notes": "Nota actualizada"})
@@ -2002,7 +2022,7 @@ def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
     assert pulse["sustained_cycles_count"] == 2
     assert pulse["net_minutes"] == 100  # 25 + 25 + 50
     assert pulse["longest_focus_streak_minutes"] == 25
-    assert pulse["continuity_bonuses_used"] == 2
+    assert pulse["continuity_bonuses_used"] == 1
     assert pulse["continuity_bonuses_cap"] == 4
 
     # 7. Tira resumen filtrable GET /api/sessions/summary
@@ -2032,35 +2052,36 @@ def test_hu017_pause_events_cycles_equity_recalculation_today_pulse_and_summary(
     csv_raw = client.get("/api/sessions/export/csv").content.decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(csv_raw)))
     by_id = {int(row["id"]): row for row in rows}
-    assert {"tramo_continuo_max_min", "ciclos_sostenidos"}.issubset(rows[0].keys())
+    assert {"tramo_continuo_max_min", "bloques_encadenados"}.issubset(rows[0].keys())
     assert by_id[s_manual["id"]]["tramo_continuo_max_min"] == ""
-    assert by_id[s_manual["id"]]["ciclos_sostenidos"] == "0"
+    assert by_id[s_manual["id"]]["bloques_encadenados"] == "0"
     assert by_id[s2["id"]]["tramo_continuo_max_min"] == "25"
-    assert by_id[s2["id"]]["ciclos_sostenidos"] == "1"
+    assert by_id[s2["id"]]["bloques_encadenados"] == "0"
+    assert by_id[s3["id"]]["bloques_encadenados"] == "2"
 
-    # 9. Recálculo determinista: al editar S2 a 09:45 (hueco 15m > 8m), pierde el ciclo y sus +15 XP
-    s2_moved = client.put(
-        f"/api/sessions/{s2['id']}",
-        json={"start_time": "09:45", "end_time": "10:10", "actual_end_time": "10:10"},
+    # 9. Recálculo determinista: al editar S3 extendiendo el break a 15m (> 8m para 25m), pierde bloques encadenados y +15 XP
+    s3_long_break = client.put(
+        f"/api/sessions/{s3['id']}",
+        json={"pause_events": [{"type": "break", "at_net_min": 25, "duration_sec": 900}]},
     ).json()
-    assert s2_moved["inter_session_cycle"] is False
-    assert s2_moved["sustained_cycles_count"] == 0
-    assert s2_moved["avatar_xp_earned"] == 25
+    assert s3_long_break["sustained_cycles_count"] == 0
+    assert s3_long_break["avatar_xp_earned"] == 50
 
-    # Restaurar S2 a 09:35 -> recupera el ciclo y +15 XP
-    s2_restored = client.put(
-        f"/api/sessions/{s2['id']}",
-        json={"start_time": "09:35", "end_time": "10:00", "actual_end_time": "10:00"},
+    # Restaurar S3 con 2 descansos válidos (3 bloques de 25m = 75m) -> 3 bloques encadenados y +30 XP (105 XP)
+    s3_three_blocks = client.put(
+        f"/api/sessions/{s3['id']}",
+        json={
+            "start_time": "14:00",
+            "end_time": "15:15",
+            "actual_end_time": "15:25",
+            "pause_events": [
+                {"type": "break", "at_net_min": 25, "duration_sec": 300},
+                {"type": "break", "at_net_min": 50, "duration_sec": 300},
+            ],
+        },
     ).json()
-    assert s2_restored["inter_session_cycle"] is True
-    assert s2_restored["avatar_xp_earned"] == 40
-
-    # Eliminar S1 -> S2 recalcula determinísticamente, pierde ciclo inter-sesión y queda en 25 XP
-    assert client.delete(f"/api/sessions/{s1['id']}").status_code == 204
-    s2_after_del = client.get(f"/api/sessions/{s2['id']}").json()
-    assert s2_after_del["inter_session_cycle"] is False
-    assert s2_after_del["sustained_cycles_count"] == 0
-    assert s2_after_del["avatar_xp_earned"] == 25
+    assert s3_three_blocks["sustained_cycles_count"] == 3
+    assert s3_three_blocks["avatar_xp_earned"] == 105  # 75 base + 2*15 retornos
 
 
 # ---------------------------------------------------------------------------
@@ -2564,3 +2585,175 @@ def test_hu020_full_json_backup_export(client: TestClient) -> None:
     assert len(snapshot["wallet"]["ledger"]) >= 1
     assert len(snapshot["inventory"]) >= 3
     assert isinstance(snapshot["achievements"], list)
+
+
+# ---------------------------------------------------------------------------
+# Exclusión de #etiqueta, renombrar/fusionar #tags y microcopy UX (HU-025)
+# ---------------------------------------------------------------------------
+
+
+def test_hu025_exclude_tag_filters_and_tag_rename_merge(client: TestClient) -> None:
+    import csv
+    import io
+
+    study_subj = client.post(
+        "/api/subjects",
+        json={"name": "Cálculo II", "context": "Escuela", "weekly_goal_hours": 6},
+    ).json()
+    topic_clase_only = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Tema solo en clase"},
+    ).json()
+    topic_auto = client.post(
+        "/api/topics",
+        json={"subject_id": study_subj["id"], "name": "Derivadas parciales"},
+    ).json()
+
+    today_iso = date.today().isoformat()
+
+    # S1: sesión con #clase (2h)
+    s_clase = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic_clase_only["id"],
+            "session_date": today_iso,
+            "start_time": "08:00",
+            "end_time": "10:00",
+            "timer_mode": "free_stopwatch",
+            "energy_level": 4,
+            "activities": ["pasiva"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "fluida",
+            "tags": ["clase"],
+        },
+    ).json()
+
+    # S2: sesión con #clases (sinónimo) y #clase en S1 para probar fusión sin duplicados
+    s_clases_dup = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic_auto["id"],
+            "session_date": today_iso,
+            "start_time": "11:00",
+            "end_time": "11:30",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+            "tags": ["clases", "udemy"],
+        },
+    ).json()
+
+    # S3: sesión sin etiquetas (debe conservarse al excluir cualquier #tag)
+    s_untagged = client.post(
+        "/api/sessions",
+        json={
+            "subject_id": study_subj["id"],
+            "topic_id": topic_auto["id"],
+            "session_date": today_iso,
+            "start_time": "15:00",
+            "end_time": "15:40",
+            "timer_mode": "pomodoro",
+            "energy_level": 4,
+            "activities": ["recuperacion_activa"],
+            "medium": "paper_and_screen",
+            "ai_delegation_level": 0,
+            "perceived_effort": "retadora",
+            "tags": [],
+        },
+    ).json()
+
+    # 1. Excluir #clase en /api/sessions, /api/sessions/summary, /api/sessions/export/csv y /api/analytics/summary
+    sess_excl = client.get("/api/sessions", params={"exclude_tag": "#clase"}).json()
+    assert {s["id"] for s in sess_excl} == {s_clases_dup["id"], s_untagged["id"]}
+
+    sum_excl = client.get("/api/sessions/summary", params={"exclude_tag": "clase"}).json()
+    assert sum_excl["total_sessions"] == 2
+    assert sum_excl["total_net_minutes"] == 70  # 30 + 40
+
+    csv_excl = client.get("/api/sessions/export/csv", params={"exclude_tag": "clase"}).content.decode(
+        "utf-8-sig"
+    )
+    csv_ids = {int(row["id"]) for row in csv.DictReader(io.StringIO(csv_excl))}
+    assert csv_ids == {s_clases_dup["id"], s_untagged["id"]}
+
+    analytics_excl = client.get("/api/analytics/summary", params={"exclude_tag": "clase"}).json()
+    assert analytics_excl["kpis"]["total_sessions"] == 2
+    assert analytics_excl["kpis"]["total_hours"] == round(70 / 60.0, 2)
+    review_topic_ids = {t["topic_id"] for t in analytics_excl["optimal_review_map"]}
+    assert topic_auto["id"] in review_topic_ids
+    assert topic_clase_only["id"] not in review_topic_ids
+
+    # 2. Gestión de #tags: renombrar sin colisión, 409 en colisión sin merge, y fusión ACID con merge_if_exists=True
+    tags_by_slug = {t["slug"]: t for t in client.get("/api/tags").json()}
+    assert set(tags_by_slug.keys()) == {"clase", "clases", "udemy"}
+
+    # Renombrar #udemy -> #curso con nuevo color
+    renamed = client.put(
+        f"/api/tags/{tags_by_slug['udemy']['id']}",
+        json={"name": "#Curso", "color": "#9ece6a"},
+    )
+    assert renamed.status_code == 200
+    renamed_body = renamed.json()
+    assert renamed_body["slug"] == "curso"
+    assert renamed_body["color"] == "#9ece6a"
+    assert renamed_body["session_count"] == 1
+    assert renamed_body["merged_into_existing"] is False
+
+    # Colisión #clases -> #clase sin merge_if_exists -> 409
+    conflict = client.put(
+        f"/api/tags/{tags_by_slug['clases']['id']}",
+        json={"name": "clase", "merge_if_exists": False},
+    )
+    assert conflict.status_code == 409
+
+    # Añadir también #clase a s_clases_dup antes de fusionar para comprobar deduplicación ACID
+    assert (
+        client.put(
+            f"/api/sessions/{s_clases_dup['id']}",
+            json={"tags": ["clase", "clases", "curso"]},
+        ).status_code
+        == 200
+    )
+
+    # Fusionar #clases -> #clase con merge_if_exists=True
+    merged = client.put(
+        f"/api/tags/{tags_by_slug['clases']['id']}",
+        json={"name": "clase", "merge_if_exists": True},
+    )
+    assert merged.status_code == 200
+    merged_body = merged.json()
+    assert merged_body["id"] == tags_by_slug["clase"]["id"]
+    assert merged_body["slug"] == "clase"
+    assert merged_body["session_count"] == 2  # s_clase + s_clases_dup (sin duplicado)
+    assert merged_body["merged_into_existing"] is True
+
+    remaining_slugs = {t["slug"] for t in client.get("/api/tags").json()}
+    assert remaining_slugs == {"clase", "curso"}
+
+    # Ahora excluir #clase deja únicamente s_untagged (40m)
+    after_merge_excl = client.get("/api/sessions", params={"exclude_tag": "clase"}).json()
+    assert [s["id"] for s in after_merge_excl] == [s_untagged["id"]]
+    assert s_clase["id"] not in [s["id"] for s in after_merge_excl]
+
+    # Etiqueta inexistente -> 404
+    assert client.put("/api/tags/999999", json={"name": "otra"}).status_code == 404
+
+
+def test_hu025_static_ui_contracts(client: TestClient) -> None:
+    html = client.get("/").text
+    assert "bloques encadenados" in html.lower()
+    assert "btn-filter-tag-mode" in html
+    assert "tags-catalog-container" in html
+    assert "hx-floating-tooltip" in html
+    assert "ΔE &gt; 0" in html
+    assert "cdn.tailwindcss.com" not in html
+    assert "cdn.jsdelivr.net" not in html
+
+    css = client.get("/static/css/styles.css").text
+    assert "!important" not in css

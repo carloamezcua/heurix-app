@@ -12,22 +12,75 @@ export const CONTEXT_ORDER = [
 ];
 
 export const STUDY_ACTIVITY_CATALOG = [
-    { value: "recuperacion_activa", label: "Recuperación activa" },
-    { value: "generativa_elaborativa", label: "Generativa / Feynman" },
-    { value: "ejemplos_resueltos", label: "Ejemplos resueltos" },
-    { value: "ejecucion_construccion", label: "Ejecución / Construcción" },
-    { value: "pasiva", label: "Pasiva (leer / ver video)" },
+    {
+        value: "recuperacion_activa",
+        label: "Recuperación activa",
+        tip: "Recordar sin apuntes: flashcards, tests o resolver ejercicios de memoria.",
+    },
+    {
+        value: "generativa_elaborativa",
+        label: "Generativa / Feynman",
+        tip: "Explicar el tema con tus palabras, hacer mapas propios o enseñarlo.",
+    },
+    {
+        value: "ejemplos_resueltos",
+        label: "Ejemplos resueltos",
+        tip: "Analizar soluciones paso a paso para entender el método antes de practicar.",
+    },
+    {
+        value: "ejecucion_construccion",
+        label: "Ejecución / Construcción",
+        tip: "Aplicar lo aprendido construyendo práctica, código o proyectos guiados.",
+    },
+    {
+        value: "pasiva",
+        label: "Pasiva (leer / ver / clase)",
+        tip: "Escuchar clase, leer o ver videos sin reconstruir aún (útil con #clase o #udemy).",
+    },
 ];
 
 export const WORK_ACTIVITY_CATALOG = [
-    { value: "diseno_planeacion", label: "Diseño / Planeación" },
-    { value: "programacion", label: "Programación" },
-    { value: "depuracion_bugfix", label: "Depuración / Bugfix" },
-    { value: "pruebas_revision", label: "Pruebas / Revisión" },
-    { value: "investigacion", label: "Investigación" },
-    { value: "documentacion", label: "Documentación" },
-    { value: "gestion_otros", label: "Gestión / Otros" },
+    {
+        value: "diseno_planeacion",
+        label: "Diseño / Planeación",
+        tip: "Definir arquitectura, diagramas, alcance, backlog o desglosar tareas.",
+    },
+    {
+        value: "programacion",
+        label: "Programación",
+        tip: "Escribir o refactorizar código, implementar features o scripts.",
+    },
+    {
+        value: "depuracion_bugfix",
+        label: "Depuración / Bugfix",
+        tip: "Investigar fallos, leer logs/errores y corregir bugs.",
+    },
+    {
+        value: "pruebas_revision",
+        label: "Pruebas / Revisión",
+        tip: "Escribir/correr tests, revisar PRs o validar entregables.",
+    },
+    {
+        value: "investigacion",
+        label: "Investigación",
+        tip: "Leer repos, README, arquitectura o docs externas para entender cómo funciona algo.",
+    },
+    {
+        value: "documentacion",
+        label: "Documentación",
+        tip: "Escribir documentación propia: README, guías, ADRs o notas técnicas.",
+    },
+    {
+        value: "gestion_otros",
+        label: "Gestión / Otros",
+        tip: "Coordinación, seguimiento, correo, setup menor o tareas operativas.",
+    },
 ];
+
+export const BASE_TAG_SUGGESTIONS = {
+    study: ["clase", "udemy", "lectura", "examen", "disperso"],
+    work: ["reunion", "onboarding", "arquitectura", "codigoamano", "disperso"],
+};
 
 export const ACTIVITY_LABELS = {
     recuperacion_activa: "Recuperación",
@@ -121,6 +174,7 @@ export const state = {
         context: "",
         subject_id: "",
         tag: "",
+        tag_mode: "include", // "include" | "exclude"
         period: "all", // "7" | "30" | "90" | "all" | "custom"
         date_from: "",
         date_to: "",
@@ -267,11 +321,14 @@ export function normalizeTagInputPreview(raw) {
 }
 
 export function activeAnalyticsFilters() {
+    const hasTag = Boolean(state.filters.tag);
+    const isExclude = hasTag && state.filters.tag_mode === "exclude";
     return {
         tracking_mode: state.filters.tracking_mode,
         context: state.filters.context,
         subject_id: state.filters.subject_id,
-        tag: state.filters.tag,
+        tag: isExclude ? "" : state.filters.tag,
+        exclude_tag: isExclude ? state.filters.tag : "",
         date_from: state.filters.date_from,
         date_to: state.filters.date_to,
     };
@@ -282,4 +339,75 @@ export function activeSessionFilters() {
         ...activeAnalyticsFilters(),
         ...state.sessionFilters,
     };
+}
+
+export function initInstantTooltips() {
+    const tipEl = document.getElementById("hx-floating-tooltip");
+    if (!tipEl) return;
+
+    let activeTarget = null;
+
+    const hideTip = () => {
+        activeTarget = null;
+        tipEl.classList.add("hidden");
+    };
+
+    const showTipFor = (target) => {
+        const text = target?.getAttribute("data-hx-tip");
+        if (!text) {
+            hideTip();
+            return;
+        }
+        activeTarget = target;
+        tipEl.textContent = text;
+        tipEl.classList.remove("hidden");
+
+        const rect = target.getBoundingClientRect();
+        const tipRect = tipEl.getBoundingClientRect();
+        const margin = 8;
+
+        let top = rect.top - tipRect.height - 8;
+        if (top < margin) {
+            top = rect.bottom + 8;
+        }
+        if (top + tipRect.height > window.innerHeight - margin) {
+            top = Math.max(margin, window.innerHeight - tipRect.height - margin);
+        }
+
+        let left = rect.left + (rect.width - tipRect.width) / 2;
+        left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+
+        tipEl.style.top = `${Math.round(top)}px`;
+        tipEl.style.left = `${Math.round(left)}px`;
+    };
+
+    document.addEventListener("mouseover", (e) => {
+        const target = e.target.closest?.("[data-hx-tip]");
+        if (target) {
+            if (target !== activeTarget) showTipFor(target);
+        } else if (activeTarget) {
+            hideTip();
+        }
+    });
+
+    document.addEventListener("mouseout", (e) => {
+        if (!activeTarget) return;
+        const related = e.relatedTarget?.closest?.("[data-hx-tip]");
+        if (related !== activeTarget) {
+            hideTip();
+        }
+    });
+
+    document.addEventListener("focusin", (e) => {
+        const target = e.target.closest?.("[data-hx-tip]");
+        if (target) showTipFor(target);
+    });
+
+    document.addEventListener("focusout", () => {
+        if (activeTarget) hideTip();
+    });
+
+    document.addEventListener("scroll", hideTip, true);
+    document.addEventListener("mousedown", hideTip);
+    window.addEventListener("resize", hideTip);
 }
