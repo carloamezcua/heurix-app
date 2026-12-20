@@ -11,6 +11,9 @@ const instances = {
     workFragmentation: null,
     workSaturation: null,
     cognitiveDebt: null,
+    concentrationBands: null,
+    breakPatterns: null,
+    focusEfficiency: null,
 };
 
 const ACTIVITY_LABELS = {
@@ -875,7 +878,7 @@ const workSaturationLinesPlugin = {
     },
 };
 
-export function renderWorkSaturationChart(days = []) {
+export function renderWorkSaturationChart(days = [], trackingMode = "") {
     destroyChart("workSaturation");
     const canvas = document.getElementById("chart-work-saturation");
     const valid = (days || []).filter(
@@ -886,6 +889,12 @@ export function renderWorkSaturationChart(days = []) {
 
     const t = getThemeTokens();
     const maxHours = Math.max(6.5, ...valid.map((d) => d.total_work_hours + 0.5));
+    const xAxisTitle =
+        trackingMode === "work"
+            ? "Horas acumuladas de trabajo en el día"
+            : trackingMode === "study"
+                ? "Horas acumuladas de estudio en el día"
+                : "Horas acumuladas en el día";
 
     const points = valid.map((d) => ({
         x: d.total_work_hours,
@@ -904,7 +913,7 @@ export function renderWorkSaturationChart(days = []) {
         data: {
             datasets: [
                 {
-                    label: "Jornadas de trabajo",
+                    label: "Jornadas",
                     data: points,
                     backgroundColor: pointColors,
                     borderColor: "#16161e",
@@ -936,7 +945,7 @@ export function renderWorkSaturationChart(days = []) {
                             const m = ctx.raw.meta;
                             const sign = m.avg_energy_delta > 0 ? `+${m.avg_energy_delta}` : m.avg_energy_delta;
                             return [
-                                `Total trabajo: ${m.total_work_hours}h (${m.deep_hours}h prof.)`,
+                                `Total del día: ${m.total_work_hours}h (${m.deep_hours}h prof./cons.)`,
                                 `ΔE diario promedio: ${sign}`,
                                 `Pesada / Me atoré: ${m.drain_or_stuck_rate_pct}%`,
                             ];
@@ -950,7 +959,7 @@ export function renderWorkSaturationChart(days = []) {
                     max: Math.ceil(maxHours),
                     title: {
                         display: true,
-                        text: "Horas acumuladas de trabajo en el día",
+                        text: xAxisTitle,
                         font: { family: FONT_FAMILY, size: 10 },
                         color: t.tick,
                     },
@@ -1088,6 +1097,317 @@ export function renderCognitiveDebtChart(summary = null) {
                     stacked: true,
                     ticks: {
                         font: { family: FONT_FAMILY, size: 10, weight: "500" },
+                        color: t.label,
+                    },
+                    grid: { display: false },
+                },
+            },
+        },
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 9. HU-016 — Franja de Concentración Extrema (1.ª distracción vs. 1.er descanso)
+// ---------------------------------------------------------------------------
+
+export function renderConcentrationBandsChart(bands = []) {
+    destroyChart("concentrationBands");
+    const canvas = document.getElementById("chart-concentration-bands");
+    const hasValues =
+        Array.isArray(bands) &&
+        bands.length > 0 &&
+        bands.some((b) => b.first_distraction_count > 0 || b.first_break_count > 0);
+    toggleEmpty("empty-concentration-bands", !hasValues);
+    if (!canvas || !hasValues) return;
+
+    const t = getThemeTokens();
+    instances.concentrationBands = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: bands.map((b) => b.band_label),
+            datasets: [
+                {
+                    label: "1.ª distracción / pausa",
+                    data: bands.map((b) => b.first_distraction_count),
+                    backgroundColor: t.rose,
+                    borderRadius: 3,
+                },
+                {
+                    label: "1.er descanso planeado",
+                    data: bands.map((b) => b.first_break_count),
+                    backgroundColor: t.teal,
+                    borderRadius: 3,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 220 },
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        boxWidth: 9,
+                        padding: 8,
+                        font: { family: FONT_FAMILY, size: 10 },
+                        color: t.label,
+                    },
+                },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
+                    bodyFont: { family: MONO_FAMILY, size: 11 },
+                    callbacks: {
+                        label: (ctx) => {
+                            const b = bands[ctx.dataIndex];
+                            if (!b) return `${ctx.dataset.label}: ${ctx.parsed.y}`;
+                            const pct =
+                                ctx.datasetIndex === 0
+                                    ? b.first_distraction_pct
+                                    : b.first_break_pct;
+                            return `${ctx.dataset.label}: ${ctx.parsed.y} ses. (${pct}%)`;
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { display: false },
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0,
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { color: t.grid },
+                },
+            },
+        },
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 10. HU-016 — Descansos vs. Corrido y Cortes (toggle ΔE | Fluidez)
+// ---------------------------------------------------------------------------
+
+const zeroVerticalLinePlugin = {
+    id: "zeroVerticalLine",
+    beforeDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.x) return;
+        const t = getThemeTokens();
+        const x0 = scales.x.getPixelForValue(0);
+        if (x0 < chartArea.left || x0 > chartArea.right) return;
+        ctx.save();
+        ctx.strokeStyle = t.refLine;
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x0, chartArea.top);
+        ctx.lineTo(x0, chartArea.bottom);
+        ctx.stroke();
+        ctx.restore();
+    },
+};
+
+export function renderBreakPatternsChart(rows = [], viewMode = "energy") {
+    destroyChart("breakPatterns");
+    const canvas = document.getElementById("chart-break-patterns");
+    const emptyEl = document.getElementById("empty-break-patterns");
+
+    const isEnergy = viewMode !== "fluency";
+    const activeRows = isEnergy
+        ? (rows || []).filter(
+              (r) => r.avg_energy_delta !== null && r.avg_energy_delta !== undefined,
+          )
+        : rows || [];
+
+    if (emptyEl) {
+        emptyEl.textContent =
+            isEnergy && (rows || []).length > 0 && activeRows.length === 0
+                ? "Sin energía final (ΔE) en este filtro. Cambia a 'Fluidez' o captura energía post-sesión."
+                : "Sin datos de energía o descansos suficientes en este filtro.";
+    }
+    toggleEmpty("empty-break-patterns", activeRows.length === 0);
+    if (!canvas || activeRows.length === 0) return;
+
+    const t = getThemeTokens();
+    const labels = activeRows.map((r) => `${r.label} (n=${r.session_count})`);
+    const values = activeRows.map((r) => (isEnergy ? r.avg_energy_delta : r.fluida_pct));
+    const colors = activeRows.map((r) => {
+        if (isEnergy) {
+            if (r.avg_energy_delta >= 0) return t.emerald;
+            if (r.avg_energy_delta > -1) return t.amber;
+            return t.rose;
+        }
+        if (r.fluida_pct >= 60) return t.emerald;
+        if (r.fluida_pct >= 35) return t.accent;
+        return t.amber;
+    });
+
+    const maxAbsDelta = isEnergy
+        ? Math.max(2.0, ...activeRows.map((r) => Math.abs(r.avg_energy_delta) + 0.3))
+        : 100;
+    const xBound = isEnergy ? Math.ceil(maxAbsDelta * 2) / 2 : 100;
+
+    instances.breakPatterns = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: isEnergy ? "ΔE promedio" : "% Fluida",
+                    data: values,
+                    backgroundColor: colors,
+                    borderRadius: 3,
+                },
+            ],
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 220 },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
+                    bodyFont: { family: MONO_FAMILY, size: 11 },
+                    callbacks: {
+                        label: (ctx) => {
+                            const r = activeRows[ctx.dataIndex];
+                            if (!r) return "";
+                            const lines = [];
+                            if (r.avg_energy_delta !== null && r.avg_energy_delta !== undefined) {
+                                const sign = r.avg_energy_delta > 0 ? `+${r.avg_energy_delta}` : r.avg_energy_delta;
+                                lines.push(`ΔE medio: ${sign}`);
+                            }
+                            lines.push(`Fluidez: ${r.fluida_pct}%`);
+                            lines.push(`Foco neto medio: ${r.avg_net_minutes}m`);
+                            if (r.avg_focus_efficiency_pct !== null && r.avg_focus_efficiency_pct !== undefined) {
+                                lines.push(`Ratio de foco: ${r.avg_focus_efficiency_pct}%`);
+                            }
+                            lines.push(`Sesiones: n=${r.session_count}`);
+                            return lines;
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    min: isEnergy ? -xBound : 0,
+                    max: isEnergy ? xBound : 100,
+                    ticks: {
+                        stepSize: isEnergy ? 1 : 25,
+                        callback: (v) => (isEnergy ? (v > 0 ? `+${v}` : String(v)) : `${v}%`),
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { color: t.grid },
+                },
+                y: {
+                    ticks: {
+                        font: { family: FONT_FAMILY, size: 10 },
+                        color: t.label,
+                    },
+                    grid: { display: false },
+                },
+            },
+        },
+        plugins: isEnergy ? [zeroVerticalLinePlugin] : [],
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 11. HU-016 — Eficiencia Real de Foco (Franja | Espacio)
+// ---------------------------------------------------------------------------
+
+export function renderFocusEfficiencyChart(rows = []) {
+    destroyChart("focusEfficiency");
+    const canvas = document.getElementById("chart-focus-efficiency");
+    toggleEmpty("empty-focus-efficiency", !rows || rows.length === 0);
+    if (!canvas || !rows || rows.length === 0) return;
+
+    const t = getThemeTokens();
+    const visible = rows.slice(0, 8);
+    const fullLabels = visible.map((r) => `${r.label} (n=${r.session_count})`);
+    const shortLabels = visible.map((r) => truncateLabel(r.label, 18));
+
+    instances.focusEfficiency = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: shortLabels,
+            datasets: [
+                {
+                    label: "Ratio de foco",
+                    data: visible.map((r) => r.avg_focus_efficiency_pct),
+                    backgroundColor: visible.map((r) => {
+                        if (r.avg_focus_efficiency_pct >= 85) return t.emerald;
+                        if (r.avg_focus_efficiency_pct >= 70) return t.accent;
+                        return t.amber;
+                    }),
+                    borderRadius: 3,
+                },
+            ],
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 220 },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    titleColor: t.tooltipText,
+                    bodyColor: t.tooltipText,
+                    borderColor: t.grid,
+                    borderWidth: 1,
+                    bodyFont: { family: MONO_FAMILY, size: 11 },
+                    callbacks: {
+                        title: (ctx) => fullLabels[ctx[0].dataIndex] || ctx[0].label,
+                        label: (ctx) => {
+                            const r = visible[ctx.dataIndex];
+                            if (!r) return `${ctx.parsed.x}%`;
+                            return [
+                                `Ratio de foco: ${r.avg_focus_efficiency_pct}%`,
+                                `Foco neto medio: ${r.avg_net_minutes}m`,
+                                `Descanso medio: ${r.avg_break_minutes}m`,
+                                `Pausa media: ${r.avg_paused_minutes}m`,
+                            ];
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    min: 0,
+                    max: 100,
+                    ticks: {
+                        stepSize: 25,
+                        callback: (v) => `${v}%`,
+                        font: { family: MONO_FAMILY, size: 10 },
+                        color: t.tick,
+                    },
+                    grid: { color: t.grid },
+                },
+                y: {
+                    ticks: {
+                        font: { family: FONT_FAMILY, size: 10 },
                         color: t.label,
                     },
                     grid: { display: false },

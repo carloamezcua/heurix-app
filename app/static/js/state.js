@@ -155,6 +155,8 @@ export const state = {
     activeSection: "workspace", // "workspace" | "profile" | "shop" | "settings"
     activeTab: "dashboard",
     aiChartView: "subject", // "subject" | "weekly"
+    focusEffChartView: "slot", // "slot" | "subject"
+    breakPatternChartView: "energy", // "energy" | "fluency"
     subjects: [],
     topics: [],
     sessions: [],

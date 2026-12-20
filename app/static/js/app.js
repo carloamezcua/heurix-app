@@ -4,7 +4,11 @@
 
 import { api } from "./api.js";
 import { renderCatalog, renderTagsCatalog } from "./catalog-view.js";
-import { renderAiAgencyChart } from "./charts.js";
+import {
+    renderAiAgencyChart,
+    renderBreakPatternsChart,
+    renderFocusEfficiencyChart,
+} from "./charts.js";
 import {
     applyPeriodFilterPreset,
     inferPeriodFromDates,
@@ -349,6 +353,41 @@ function bindGlobalEvents() {
     };
     btnAiSubj?.addEventListener("click", () => setAiView("subject"));
     btnAiWeek?.addEventListener("click", () => setAiView("weekly"));
+
+    // Toggle HU-016 Descansos (ΔE vs Fluidez)
+    const btnPatEnergy = document.getElementById("break-pattern-view-energy");
+    const btnPatFluency = document.getElementById("break-pattern-view-fluency");
+    const setBreakPatternView = (mode) => {
+        state.breakPatternChartView = mode;
+        btnPatEnergy.className = `px-2 py-0.5 rounded font-medium ${mode === "energy" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500 hover:text-gray-900"}`;
+        btnPatFluency.className = `px-2 py-0.5 rounded font-medium ${mode === "fluency" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500 hover:text-gray-900"}`;
+        if (state.analytics?.focus_analytics?.unlocked) {
+            renderBreakPatternsChart(
+                state.analytics.focus_analytics.break_pattern_comparison,
+                mode,
+            );
+        }
+    };
+    btnPatEnergy?.addEventListener("click", () => setBreakPatternView("energy"));
+    btnPatFluency?.addEventListener("click", () => setBreakPatternView("fluency"));
+
+    // Toggle HU-016 Eficiencia Real de Foco (Franja vs Espacio)
+    const btnEffSlot = document.getElementById("focus-eff-view-slot");
+    const btnEffSubj = document.getElementById("focus-eff-view-subject");
+    const setFocusEffView = (mode) => {
+        state.focusEffChartView = mode;
+        btnEffSlot.className = `px-2 py-0.5 rounded font-medium ${mode === "slot" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500 hover:text-gray-900"}`;
+        btnEffSubj.className = `px-2 py-0.5 rounded font-medium ${mode === "subject" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500 hover:text-gray-900"}`;
+        if (state.analytics?.focus_analytics?.unlocked) {
+            renderFocusEfficiencyChart(
+                mode === "subject"
+                    ? state.analytics.focus_analytics.efficiency_by_subject
+                    : state.analytics.focus_analytics.efficiency_by_time_slot,
+            );
+        }
+    };
+    btnEffSlot?.addEventListener("click", () => setFocusEffView("slot"));
+    btnEffSubj?.addEventListener("click", () => setFocusEffView("subject"));
 
     // Filtros secundarios de Sesiones + CSV
     document.getElementById("sessions-search")?.addEventListener("input", (e) => {

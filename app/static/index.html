@@ -54,7 +54,7 @@
                     <div class="leading-tight">
                         <div class="flex items-center gap-1.5">
                             <span class="text-sm font-semibold tracking-tight text-gray-900">Heurix</span>
-                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v2.0.4</span>
+                            <span id="app-version-pill" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200">v2.0.5</span>
                         </div>
                     </div>
                 </button>
@@ -318,56 +318,148 @@
         </section>
 
         <!-- ==================== PESTAÑA 1: DASHBOARD (ESTUDIO + TRABAJO SIN DUPLICACIÓN) ==================== -->
-        <section id="view-dashboard" class="space-y-3">
-            <!-- Fila Trabajo (2 gráficas NUEVAS dedicadas a Trabajo; visibles en Trabajo y Todo) -->
-            <div id="dashboard-work-row" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
-                <article class="hx-card lg:col-span-6 flex flex-col">
-                    <div class="hx-card-header">
-                        <div>
-                            <h2 class="hx-card-title">Impacto de la Fragmentación (Trabajo)</h2>
-                            <p class="hx-card-subtitle">Interrupciones (0 · 1–2 · 3+) × Sensación al cierre · barras al 100%</p>
+        <section id="view-dashboard" class="flex flex-col gap-3">
+            <!-- Bloque transversal: Foco, Pausas y Energía (en Trabajo sube a order-1; en Todo/Estudio va en order-4 debajo de Circadiano e IA) -->
+            <div id="dashboard-focus-energy-section" class="flex flex-col gap-3 order-4">
+                <!-- Fragmentación y Curva de Saturación (ahora transversales: Todo, Estudio y Trabajo) -->
+                <div id="dashboard-work-row" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+                    <article class="hx-card lg:col-span-6 flex flex-col">
+                        <div class="hx-card-header">
+                            <div>
+                                <h2 class="hx-card-title">Impacto de la Fragmentación</h2>
+                                <p class="hx-card-subtitle">Interrupciones (0 · 1–2 · 3+) × Sensación al cierre · barras al 100%</p>
+                            </div>
+                            <button type="button" class="hx-help-btn" data-toggle-guide="guide-work-frag" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Impacto de Fragmentación">?</button>
                         </div>
-                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-work-frag" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Impacto de Fragmentación">?</button>
-                    </div>
-                    <div id="guide-work-frag" class="hx-chart-guide hidden">
-                        <strong>Cómo leerla:</strong> compara cómo cierras tus sesiones de trabajo según cuántas interrupciones sufriste (<strong>0</strong>, <strong>1–2</strong> o <strong>3+</strong>). Si el verde (<em>Fluida</em>) cae y crecen el ámbar/rojo (<em>Pesada / Me atoré</em>) al aumentar interrupciones, cuantifica el costo real del <em>context switching</em> (Parnin &amp; Rugaber; Mark et al.).
-                    </div>
-                    <div class="p-3 flex-1">
-                        <div class="chart-wrap-sm">
-                            <canvas id="chart-work-fragmentation"></canvas>
-                            <div id="empty-work-fragmentation" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400">
-                                Registra sesiones en modo Trabajo para analizar el impacto de interrupciones.
+                        <div id="guide-work-frag" class="hx-chart-guide hidden">
+                            <strong>Cómo leerla:</strong> aplica de forma transversal a <strong>Todo</strong>, <strong>Estudio</strong> y <strong>Trabajo</strong>. Compara cómo cierras tus sesiones según cuántas interrupciones sufriste (<strong>0</strong>, <strong>1–2</strong> o <strong>3+</strong>). Si el verde (<em>Fluida</em>) cae y crecen el ámbar/rojo (<em>Pesada / Me atoré</em>) al aumentar interrupciones, cuantifica el costo real del <em>context switching</em> (Parnin &amp; Rugaber; Mark et al.).
+                        </div>
+                        <div class="p-3 flex-1">
+                            <div class="chart-wrap-sm">
+                                <canvas id="chart-work-fragmentation"></canvas>
+                                <div id="empty-work-fragmentation" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400">
+                                    Registra sesiones para analizar el impacto de interrupciones.
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div id="insight-work-fragmentation" class="hx-insight-bar hidden"></div>
-                </article>
+                        <div id="insight-work-fragmentation" class="hx-insight-bar hidden"></div>
+                    </article>
 
-                <article class="hx-card lg:col-span-6 flex flex-col">
-                    <div class="hx-card-header">
-                        <div>
-                            <h2 class="hx-card-title">Curva de Saturación y Drenaje Diario</h2>
-                            <p class="hx-card-subtitle">Horas acumuladas de trabajo × ΔE promedio · referencias en 4h y 6h</p>
+                    <article class="hx-card lg:col-span-6 flex flex-col">
+                        <div class="hx-card-header">
+                            <div>
+                                <h2 class="hx-card-title">Curva de Saturación y Drenaje Diario</h2>
+                                <p id="subtitle-work-saturation" class="hx-card-subtitle">Horas acumuladas del día × ΔE promedio · referencias en 4h y 6h</p>
+                            </div>
+                            <button type="button" class="hx-help-btn" data-toggle-guide="guide-work-sat" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Curva de Saturación">?</button>
                         </div>
-                        <button type="button" class="hx-help-btn" data-toggle-guide="guide-work-sat" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Curva de Saturación">?</button>
-                    </div>
-                    <div id="guide-work-sat" class="hx-chart-guide hidden">
-                        <strong>Cómo leerla:</strong> cada punto es un día de trabajo. El eje horizontal muestra tus <strong>horas acumuladas</strong> (con líneas de referencia en <strong>4 h</strong> —tope sostenible— y <strong>6 h</strong> —saturación prefrontal, Wiehler et al., 2022—). El eje vertical muestra tu <strong>ΔE promedio</strong>: <strong>por debajo de 0</strong> indica drenaje energético, <strong>0</strong> energía estable y <strong>por encima de 0 (ΔE &gt; 0)</strong> días que te activan o energizan (por ejemplo, al vencer la inercia inicial, entrar en ritmo o destrabar un problema). Puntos rojos indican días con ≥50% de bloques <em>Pesados / Me atoré</em>.
-                    </div>
-                    <div class="p-3 flex-1">
-                        <div class="chart-wrap-sm">
-                            <canvas id="chart-work-saturation"></canvas>
-                            <div id="empty-work-saturation" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400 text-center px-4">
-                                Captura energía final en tus sesiones de Trabajo para revelar tu curva de saturación diaria.
+                        <div id="guide-work-sat" class="hx-chart-guide hidden">
+                            <strong>Cómo leerla:</strong> cada punto es un día completo. En <strong>Todo</strong> combina tu jornada entera (clases + estudio + trabajo; puedes excluir <code>#clase</code> con el toggle <strong>Sin</strong>). El eje horizontal muestra tus <strong>horas acumuladas</strong> (referencias en <strong>4 h</strong> —tope sostenible— y <strong>6 h</strong> —saturación prefrontal, Wiehler et al., 2022—). El eje vertical muestra tu <strong>ΔE promedio</strong>: <strong>debajo de 0</strong> indica drenaje, <strong>0</strong> energía estable y <strong>encima de 0 (ΔE &gt; 0)</strong> días que te activan o energizan. Puntos rojos indican días con ≥50% de bloques <em>Pesados / Me atoré</em>.
+                        </div>
+                        <div class="p-3 flex-1">
+                            <div class="chart-wrap-sm">
+                                <canvas id="chart-work-saturation"></canvas>
+                                <div id="empty-work-saturation" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400 text-center px-4">
+                                    Captura energía final en tus sesiones de Estudio o Trabajo para revelar tu curva de saturación diaria.
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div id="insight-work-saturation" class="hx-insight-bar hidden"></div>
-                </article>
+                        <div id="insight-work-saturation" class="hx-insight-bar hidden"></div>
+                    </article>
+                </div>
+
+                <!-- Fila HU-016: oculta automáticamente hasta acumular 15 sesiones cronometradas con pausas/eventos -->
+                <div id="dashboard-focus-hu016-row" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+                    <article class="hx-card lg:col-span-4 flex flex-col">
+                        <div class="hx-card-header">
+                            <div>
+                                <h2 class="hx-card-title">Franja de Concentración Extrema</h2>
+                                <p class="hx-card-subtitle">En qué minuto del bloque aparece tu 1.ª distracción vs. 1.er descanso</p>
+                            </div>
+                            <button type="button" class="hx-help-btn" data-toggle-guide="guide-concentration-bands" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Franja de Concentración Extrema">?</button>
+                        </div>
+                        <div id="guide-concentration-bands" class="hx-chart-guide hidden">
+                            <strong>Cómo leerla:</strong> agrupa tus sesiones cronometradas según en qué banda de minuto neto apareció tu <strong>1.ª distracción o pausa</strong> (≥30 s o interrupción) frente a cuándo elegiste tomar tu <strong>1.er descanso planeado</strong>. Te ayuda a detectar tu umbral natural de atención y ubicar el descanso justo antes de distraerte.
+                        </div>
+                        <div class="p-3 flex-1">
+                            <div class="chart-wrap-sm">
+                                <canvas id="chart-concentration-bands"></canvas>
+                                <div id="empty-concentration-bands" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400 text-center px-4">
+                                    Sin sesiones con línea de tiempo de pausas en este filtro.
+                                </div>
+                            </div>
+                        </div>
+                        <div id="insight-concentration-bands" class="hx-insight-bar hidden"></div>
+                    </article>
+
+                    <article class="hx-card lg:col-span-4 flex flex-col">
+                        <div class="hx-card-header">
+                            <div>
+                                <h2 class="hx-card-title">Descansos vs. Corrido y Cortes</h2>
+                                <p class="hx-card-subtitle">Comparativa por patrón de descanso · Honestidad Protegida</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <div class="inline-flex rounded-md bg-gray-100 p-0.5 text-[11px] border border-gray-200">
+                                    <button type="button" id="break-pattern-view-energy" class="px-2 py-0.5 rounded font-medium bg-white text-gray-900 shadow-2xs">
+                                        ΔE
+                                    </button>
+                                    <button type="button" id="break-pattern-view-fluency" class="px-2 py-0.5 rounded font-medium text-gray-500 hover:text-gray-900">
+                                        Fluidez
+                                    </button>
+                                </div>
+                                <button type="button" class="hx-help-btn" data-toggle-guide="guide-break-patterns" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Descansos vs. Corrido y Cortes">?</button>
+                            </div>
+                        </div>
+                        <div id="guide-break-patterns" class="hx-chart-guide hidden">
+                            <strong>Cómo leerla:</strong> compara cómo terminas tus sesiones según tu patrón real: <strong>Encadenados (3:1)</strong>, <strong>Con descanso</strong>, <strong>De corrido</strong> o <strong>Con pausas / cortes</strong>. Alterna entre <strong>ΔE</strong> (energía final − inicial) y <strong>Fluidez</strong> (% de sesiones sentidas como fluidas).
+                        </div>
+                        <div class="p-3 flex-1">
+                            <div class="chart-wrap-sm">
+                                <canvas id="chart-break-patterns"></canvas>
+                                <div id="empty-break-patterns" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400 text-center px-4">
+                                    Sin datos de energía o descansos suficientes en este filtro.
+                                </div>
+                            </div>
+                        </div>
+                        <div id="insight-break-patterns" class="hx-insight-bar hidden"></div>
+                    </article>
+
+                    <article class="hx-card lg:col-span-4 flex flex-col">
+                        <div class="hx-card-header">
+                            <div>
+                                <h2 class="hx-card-title">Eficiencia Real de Foco</h2>
+                                <p class="hx-card-subtitle">Foco neto / tiempo total en silla (neto + descansos + pausas)</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <div class="inline-flex rounded-md bg-gray-100 p-0.5 text-[11px] border border-gray-200">
+                                    <button type="button" id="focus-eff-view-slot" class="px-2 py-0.5 rounded font-medium bg-white text-gray-900 shadow-2xs">
+                                        Franja
+                                    </button>
+                                    <button type="button" id="focus-eff-view-subject" class="px-2 py-0.5 rounded font-medium text-gray-500 hover:text-gray-900">
+                                        Espacio
+                                    </button>
+                                </div>
+                                <button type="button" class="hx-help-btn" data-toggle-guide="guide-focus-efficiency" title="¿Cómo leer esta gráfica?" aria-label="Cómo leer Eficiencia Real de Foco">?</button>
+                            </div>
+                        </div>
+                        <div id="guide-focus-efficiency" class="hx-chart-guide hidden">
+                            <strong>Cómo leerla:</strong> mide qué porcentaje del tiempo total frente a tu escritorio se convirtió en <strong>foco neto</strong>. No castiga descansar: el tooltip desglosa cuántos minutos medios fueron foco, descanso planeado y pausa por distracción.
+                        </div>
+                        <div class="p-3 flex-1">
+                            <div class="chart-wrap-sm">
+                                <canvas id="chart-focus-efficiency"></canvas>
+                                <div id="empty-focus-efficiency" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400 text-center px-4">
+                                    Sin sesiones con medición de pausas en este filtro.
+                                </div>
+                            </div>
+                        </div>
+                        <div id="insight-focus-efficiency" class="hx-insight-bar hidden"></div>
+                    </article>
+                </div>
             </div>
 
             <!-- Fila Estudio 1: Mapa Ventana Óptima (7 cols) + Dumbbell Fluidez vs Retención (5 cols) -->
-            <div id="dashboard-study-row" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div id="dashboard-study-row" class="order-2 grid grid-cols-1 lg:grid-cols-12 gap-3">
                 <article class="hx-card lg:col-span-7 flex flex-col">
                     <div class="hx-card-header">
                         <div>
@@ -419,7 +511,7 @@
             </div>
 
             <!-- Fila 2: Heatmap Circadiano + Agencia IA (compartidas) + Capas Progreso (solo Estudio) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div id="dashboard-shared-row" class="order-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
                 <article id="card-heatmap" class="hx-card lg:col-span-4 flex flex-col">
                     <div class="hx-card-header">
                         <div>
@@ -493,7 +585,7 @@
             </div>
 
             <!-- Fila 2b: Deuda Cognitiva y Brecha de Procesamiento (solo Estudio, HU-008) -->
-            <article id="card-cognitive-debt" class="hx-card flex flex-col">
+            <article id="card-cognitive-debt" class="order-5 hx-card flex flex-col">
                 <div class="hx-card-header">
                     <div>
                         <h2 class="hx-card-title">Deuda Cognitiva y Brecha de Procesamiento</h2>
@@ -516,7 +608,7 @@
             </article>
 
             <!-- Fila 3: Franja compacta de evidencia por Secuencia y Soporte (solo Estudio) -->
-            <article id="card-strategy-summary" class="hx-card overflow-hidden">
+            <article id="card-strategy-summary" class="order-6 hx-card overflow-hidden">
                 <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                         <div>
@@ -881,7 +973,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="text-sm font-semibold text-gray-900">Ajustes y Herramientas</h2>
-                    <p class="text-xs text-gray-500">Apariencia libre, avisos del cronómetro, respaldos locales y guía rápida de Heurix v2.0.4.</p>
+                    <p class="text-xs text-gray-500">Apariencia libre, avisos del cronómetro, respaldos locales y guía rápida de Heurix v2.0.5.</p>
                 </div>
                 <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium hx-btn-ghost" data-section-jump="workspace">
                     ← Volver a Estudios
@@ -990,11 +1082,11 @@
                 </article>
             </div>
 
-            <!-- Bloque 3: Guía rápida v2.0.4 -->
+            <!-- Bloque 3: Guía rápida v2.0.5 -->
             <article class="hx-card">
                 <div class="hx-card-header">
                     <div>
-                        <h3 class="hx-card-title">Guía rápida de Heurix (v2.0.4)</h3>
+                        <h3 class="hx-card-title">Guía rápida de Heurix (v2.0.5)</h3>
                         <p class="hx-card-subtitle">Referencia en 1 vistazo alineada con tu uso diario y Honestidad Protegida</p>
                     </div>
                 </div>
@@ -1021,6 +1113,12 @@
                         <h4 class="font-semibold text-gray-900">Investigación vs. Documentación (Trabajo)</h4>
                         <p class="text-[11px] text-gray-600 leading-relaxed">
                             <strong>Investigación</strong> = leer repos, README, arquitectura o docs externas para entender. <strong>Documentación</strong> = escribir documentación propia (guías, README, ADRs). Bloque <em>Profundo</em> = tramo continuo ≥25 min con ≤2 interrupciones.
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1 md:col-span-2">
+                        <h4 class="font-semibold text-gray-900">Analítica transversal de Foco y Energía (HU-016)</h4>
+                        <p class="text-[11px] text-gray-600 leading-relaxed">
+                            <strong>Fragmentación</strong> y <strong>Curva de Saturación (ΔE)</strong> combinan todas tus sesiones (<em>Todo</em>, <em>Estudio</em> y <em>Trabajo</em>). Las 3 gráficas avanzadas (<em>Franja de Concentración Extrema</em>, <em>Descansos vs. Corrido y Cortes</em> y <em>Eficiencia Real de Foco</em>) se desbloquean automáticamente al acumular <strong>15 sesiones cronometradas</strong> con pausas o eventos registrados.
                         </p>
                     </div>
                 </div>

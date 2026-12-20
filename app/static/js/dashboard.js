@@ -5,8 +5,11 @@
 
 import {
     renderAiAgencyChart,
+    renderBreakPatternsChart,
     renderCognitiveDebtChart,
+    renderConcentrationBandsChart,
     renderDumbbellChart,
+    renderFocusEfficiencyChart,
     renderHeatmap,
     renderOptimalReviewMap,
     renderProgressLayersChart,
@@ -502,6 +505,104 @@ function renderChartInsights(analytics) {
             debtBar.classList.remove("hidden");
         }
     }
+
+    // 9. HU-016 — Insights transversales de Foco, Concentración y Descansos
+    const focusData = analytics.focus_analytics || {};
+    const focusUnlocked = Boolean(focusData.unlocked);
+    const fIns = focusData.insight || {};
+
+    const concBar = document.getElementById("insight-concentration-bands");
+    if (concBar) {
+        if (!focusUnlocked || focusData.timeline_sessions_count === 0) {
+            concBar.classList.add("hidden");
+        } else {
+            const parts = [];
+            if (fIns.peak_distraction_band) {
+                parts.push(
+                    `<span>Pico corte: <strong class="font-mono-num text-rose-600">${escapeHtml(fIns.peak_distraction_band)}</strong></span>`,
+                );
+            }
+            if (fIns.peak_break_band) {
+                parts.push(
+                    `<span>1.er descanso: <strong class="font-mono-num text-emerald-700">${escapeHtml(fIns.peak_break_band)}</strong></span>`,
+                );
+            }
+            if (
+                fIns.avg_longest_streak_minutes !== null &&
+                fIns.avg_longest_streak_minutes !== undefined
+            ) {
+                parts.push(
+                    `<span>Tramo máx. medio: <strong class="font-mono-num text-gray-900">${fIns.avg_longest_streak_minutes}m</strong></span>`,
+                );
+            }
+            if (fIns.clean_sessions_count > 0) {
+                parts.push(
+                    `<span class="font-mono-num text-gray-400">(${fIns.clean_sessions_count} sin cortes)</span>`,
+                );
+            }
+            if (parts.length > 0) {
+                concBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+                concBar.classList.remove("hidden");
+            } else {
+                concBar.classList.add("hidden");
+            }
+        }
+    }
+
+    const patBar = document.getElementById("insight-break-patterns");
+    if (patBar) {
+        if (!focusUnlocked || !fIns.best_pattern_label) {
+            patBar.classList.add("hidden");
+        } else {
+            const fmt = (v) => (v > 0 ? `+${v}` : String(v));
+            const parts = [
+                `<span>Mejor patrón: <strong class="text-emerald-700">${escapeHtml(fIns.best_pattern_label)}</strong></span>`,
+            ];
+            if (
+                fIns.best_pattern_energy_delta !== null &&
+                fIns.best_pattern_energy_delta !== undefined
+            ) {
+                parts.push(
+                    `<span class="font-mono-num text-gray-700">ΔE ${fmt(fIns.best_pattern_energy_delta)}</span>`,
+                );
+            }
+            if (
+                fIns.best_pattern_fluida_pct !== null &&
+                fIns.best_pattern_fluida_pct !== undefined
+            ) {
+                parts.push(
+                    `<span class="font-mono-num text-gray-400">${fIns.best_pattern_fluida_pct}% fluida</span>`,
+                );
+            }
+            patBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            patBar.classList.remove("hidden");
+        }
+    }
+
+    const effBar = document.getElementById("insight-focus-efficiency");
+    if (effBar) {
+        if (
+            !focusUnlocked ||
+            (fIns.overall_focus_efficiency_pct === null ||
+                fIns.overall_focus_efficiency_pct === undefined)
+        ) {
+            effBar.classList.add("hidden");
+        } else {
+            const parts = [
+                `<span>Media: <strong class="font-mono-num text-indigo-700">${fIns.overall_focus_efficiency_pct}%</strong></span>`,
+            ];
+            if (fIns.best_efficiency_slot) {
+                parts.push(
+                    `<span>Mejor franja: <strong class="text-emerald-700">${escapeHtml(fIns.best_efficiency_slot)}</strong> <span class="font-mono-num">(${fIns.best_efficiency_slot_pct}%)</span></span>`,
+                );
+            }
+            parts.push(
+                `<span class="font-mono-num text-gray-400">(n=${focusData.filtered_timed_sessions_count})</span>`,
+            );
+            effBar.innerHTML = parts.join('<span class="text-gray-500">·</span>');
+            effBar.classList.remove("hidden");
+        }
+    }
 }
 
 function renderStrategySummary(summary) {
@@ -541,13 +642,24 @@ export function renderDashboard(onQuickReviewTopic) {
     if (!state.analytics) return;
     const mode = state.filters.tracking_mode;
     const isWorkOnly = mode === "work";
-    const isStudyOnly = mode === "study";
-    const hasWorkData =
+    const hasFragOrSatData =
         (state.analytics.work_fragmentation_impact || []).length > 0 ||
         (state.analytics.work_daily_saturation || []).length > 0;
+    const focusData = state.analytics.focus_analytics || null;
+    const showFocusHu016Row = Boolean(focusData?.unlocked);
 
-    const showWorkRow = isWorkOnly || (!isStudyOnly && hasWorkData);
+    // Fragmentación y Saturación ahora son transversales (Todo, Estudio y Trabajo)
+    const showWorkRow = isWorkOnly || hasFragOrSatData;
     document.getElementById("dashboard-work-row")?.classList.toggle("hidden", !showWorkRow);
+    document.getElementById("dashboard-focus-hu016-row")?.classList.toggle("hidden", !showFocusHu016Row);
+
+    const focusEnergySection = document.getElementById("dashboard-focus-energy-section");
+    if (focusEnergySection) {
+        focusEnergySection.classList.toggle("hidden", !showWorkRow && !showFocusHu016Row);
+        focusEnergySection.classList.toggle("order-1", isWorkOnly);
+        focusEnergySection.classList.toggle("order-4", !isWorkOnly);
+    }
+
     document.getElementById("dashboard-study-row")?.classList.toggle("hidden", isWorkOnly);
     document.getElementById("card-progress-layers")?.classList.toggle("hidden", isWorkOnly);
     document.getElementById("card-cognitive-debt")?.classList.toggle("hidden", isWorkOnly);
@@ -560,6 +672,16 @@ export function renderDashboard(onQuickReviewTopic) {
     }
     if (aiCard) {
         aiCard.className = `hx-card ${isWorkOnly ? "lg:col-span-6" : "lg:col-span-4"} flex flex-col`;
+    }
+
+    const satSub = document.getElementById("subtitle-work-saturation");
+    if (satSub) {
+        satSub.textContent =
+            mode === "work"
+                ? "Horas acumuladas de trabajo × ΔE promedio · referencias en 4h y 6h"
+                : mode === "study"
+                    ? "Horas acumuladas de estudio × ΔE promedio · referencias en 4h y 6h"
+                    : "Horas acumuladas del día × ΔE promedio · referencias en 4h y 6h";
     }
 
     const heatSub = document.getElementById("subtitle-heatmap");
@@ -585,7 +707,20 @@ export function renderDashboard(onQuickReviewTopic) {
 
     if (showWorkRow) {
         renderWorkFragmentationChart(state.analytics.work_fragmentation_impact);
-        renderWorkSaturationChart(state.analytics.work_daily_saturation);
+        renderWorkSaturationChart(state.analytics.work_daily_saturation, mode);
+    }
+
+    if (showFocusHu016Row && focusData) {
+        renderConcentrationBandsChart(focusData.concentration_bands);
+        renderBreakPatternsChart(
+            focusData.break_pattern_comparison,
+            state.breakPatternChartView,
+        );
+        renderFocusEfficiencyChart(
+            state.focusEffChartView === "subject"
+                ? focusData.efficiency_by_subject
+                : focusData.efficiency_by_time_slot,
+        );
     }
 
     if (!isWorkOnly) {
