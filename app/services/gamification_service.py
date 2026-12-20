@@ -144,6 +144,9 @@ def _catalog_and_profile_already_synced(db: Session, raw: dict[str, Any]) -> boo
     }
     if len(existing_cosmetics) < len(expected_cosmetics):
         return False
+    owned_item_ids = set(
+        db.scalars(select(UserInventory.item_id).where(UserInventory.is_shiny.is_(False))).all()
+    )
     for entry in expected_cosmetics:
         row = existing_cosmetics.get(entry["code"])
         if (
@@ -151,9 +154,13 @@ def _catalog_and_profile_already_synced(db: Session, raw: dict[str, Any]) -> boo
             or row.name != entry["name"]
             or row.description != entry["description"]
             or row.price != entry.get("price")
+            or row.currency_code != entry.get("currency_code")
+            or row.unlock_source != entry.get("unlock_source", UnlockSource.SHOP.value)
             or row.icon_emoji != entry.get("icon_emoji")
             or row.payload_json != entry.get("payload_json", {})
         ):
+            return False
+        if row.unlock_source == UnlockSource.DEFAULT.value and row.id not in owned_item_ids:
             return False
 
     existing_achievements = {
@@ -285,10 +292,19 @@ def _ensure_wallets_and_profile(
         row.item.category for row in inventory_rows if row.is_equipped and row.item is not None
     }
 
+    default_items: list[CosmeticItem] = []
+    seen_codes: set[str] = set()
     for default_code in DEFAULT_FREE_CODES:
         item = cosmetics_by_code.get(default_code)
-        if item is None:
-            continue
+        if item is not None:
+            default_items.append(item)
+            seen_codes.add(item.code)
+    for item in cosmetics_by_code.values():
+        if item.unlock_source == UnlockSource.DEFAULT.value and item.code not in seen_codes:
+            default_items.append(item)
+            seen_codes.add(item.code)
+
+    for item in default_items:
         inv = owned_by_item_id.get(item.id)
         should_equip = item.category not in equipped_categories
         if inv is None:
@@ -1096,6 +1112,11 @@ def equip_cosmetic_item(db: Session, item_code: str) -> ProfileSummaryResponse:
     target_entry = db.scalar(
         select(UserInventory).where(UserInventory.item_id == item.id).limit(1)
     )
+    if target_entry is None and (
+        item.category == CosmeticCategory.UI_THEME.value
+        or item.unlock_source == UnlockSource.DEFAULT.value
+    ):
+        target_entry = _grant_item_to_inventory(db, item, acquired_via=UnlockSource.DEFAULT)
     if target_entry is None:
         raise BadRequestError(
             f"Aún no has desbloqueado '{item.name}'. Desbloquéalo antes de equiparlo."

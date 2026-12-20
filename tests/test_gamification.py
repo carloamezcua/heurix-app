@@ -322,6 +322,10 @@ def test_gamification_catalog_json_integrity_and_counts() -> None:
     assert len(by_category["emoji_badge"]) == 10
     assert len(by_category["title"]) == 19
     assert {"tokyo_night", "emblem_brain", "title_aprendiz"}.issubset(cosmetics_by_code)
+    for theme in by_category["ui_theme"]:
+        assert theme["unlock_source"] == UnlockSource.DEFAULT.value
+        assert theme["price"] == 0
+        assert theme["currency_code"] is None
 
     achievement_codes = [a["code"] for a in achievements]
     assert len(achievement_codes) == 12
@@ -457,8 +461,19 @@ def test_profile_bootstrap_shop_buy_equip_and_zero_floor_on_delete(client: TestC
     # 360 min totales -> 129 monedas exactas (delta = 129 - 72 = +57)
     assert s2.json()["gamification_delta"]["coins_delta"] == 57
 
-    # 3. Validaciones de tienda: compra sin saldo (400), compra válida (201), duplicada (409)
-    too_expensive = client.post("/api/shop/nord_frost/buy")
+    # 3. Los 6 temas UI son gratuitos por defecto y se equipan sin comprar (HU-026)
+    shop_before = {item["code"]: item for item in client.get("/api/shop").json()["items"]}
+    theme_items = [item for item in shop_before.values() if item["category"] == "ui_theme"]
+    assert len(theme_items) == 6
+    assert all(item["owned"] is True and item["price"] == 0 for item in theme_items)
+    theme_eq = client.post("/api/inventory/nord_frost/equip")
+    assert theme_eq.status_code == 200
+    assert theme_eq.json()["active_ui_theme_code"] == "nord_frost"
+    # Volver a tokyo_night
+    assert client.post("/api/inventory/tokyo_night/equip").status_code == 200
+
+    # Validaciones de tienda sobre cosméticos pagables: compra sin saldo (400), compra válida (201), duplicada (409)
+    too_expensive = client.post("/api/shop/title_caminante_foco/buy")
     assert too_expensive.status_code == 400
 
     bought = client.post("/api/shop/emblem_owl/buy")
@@ -469,7 +484,7 @@ def test_profile_bootstrap_shop_buy_equip_and_zero_floor_on_delete(client: TestC
     assert duplicate.status_code == 409
 
     # Equipar ítem no poseído -> 400; equipar emblema comprado -> 200 y reemplaza el anterior
-    assert client.post("/api/inventory/nord_frost/equip").status_code == 400
+    assert client.post("/api/inventory/title_caminante_foco/equip").status_code == 400
     equipped = client.post("/api/inventory/emblem_owl/equip")
     assert equipped.status_code == 200
     assert equipped.json()["active_emblem_code"] == "emblem_owl"
@@ -640,3 +655,30 @@ def test_historical_backfill_is_idempotent_for_v12_upgrade(db_session: Session) 
     # Ejecutar bootstrap una segunda vez no duplica monedas
     ensure_gamification_bootstrap(db_session, commit=False, sync_history=True)
     assert coins_wallet.balance == 24
+
+
+def test_hu026_upgrade_unlocks_existing_paid_ui_themes_idempotently(db_session: Session) -> None:
+    """Simula instancia v2.0.3 con nord_frost marcado como shop/300 sin fila en inventario."""
+    from sqlalchemy import select
+
+    from app.models import CosmeticItem
+
+    ensure_gamification_bootstrap(db_session, commit=False, sync_history=True)
+    nord = db_session.scalar(select(CosmeticItem).where(CosmeticItem.code == "nord_frost"))
+    assert nord is not None
+    db_session.execute(delete(UserInventory).where(UserInventory.item_id == nord.id))
+    nord.unlock_source = UnlockSource.SHOP.value
+    nord.currency_code = CurrencyCode.COINS.value
+    nord.price = 300
+    db_session.flush()
+
+    ensure_gamification_bootstrap(db_session, commit=False, sync_history=True)
+    db_session.refresh(nord)
+    assert nord.unlock_source == UnlockSource.DEFAULT.value
+    assert nord.currency_code is None
+    assert nord.price == 0
+    inv = db_session.scalar(
+        select(UserInventory).where(UserInventory.item_id == nord.id, UserInventory.is_shiny.is_(False))
+    )
+    assert inv is not None
+    assert inv.acquired_via == UnlockSource.DEFAULT.value
