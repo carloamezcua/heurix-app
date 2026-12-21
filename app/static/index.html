@@ -162,11 +162,11 @@
                 <span class="text-base leading-none" aria-hidden="true">📊</span>
                 <span>Estudios</span>
             </button>
-            <button type="button" class="hx-sidebar-link" data-section="profile" data-rpg-nav="true">
+            <button type="button" class="hx-sidebar-link" data-section="profile">
                 <span class="text-base leading-none" aria-hidden="true">🧭</span>
                 <span>Perfil</span>
             </button>
-            <button type="button" class="hx-sidebar-link" data-section="shop" data-rpg-nav="true">
+            <button type="button" class="hx-sidebar-link" data-section="shop">
                 <span class="text-base leading-none" aria-hidden="true">🛒</span>
                 <span>Tienda</span>
             </button>
@@ -175,6 +175,19 @@
                 <span>Ajustes</span>
             </button>
         </nav>
+
+        <div class="border-t border-gray-200 px-3.5 py-3 shrink-0">
+            <label for="sidebar-minimal-mode" class="flex items-center justify-between gap-2.5 cursor-pointer select-none">
+                <div class="leading-tight min-w-0">
+                    <div class="text-xs font-semibold text-gray-900">Modo Sobrio</div>
+                    <div class="text-[10px] text-gray-500">Silencia XP, 🪙/💎 y logros en Estudios</div>
+                </div>
+                <span class="hx-switch shrink-0">
+                    <input id="sidebar-minimal-mode" type="checkbox" class="hx-switch-input" />
+                    <span class="hx-switch-track" aria-hidden="true"></span>
+                </span>
+            </label>
+        </div>
     </aside>
 
     <!-- CONTENIDO PRINCIPAL -->
@@ -998,7 +1011,7 @@
                         <label for="settings-minimal-mode" class="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer select-none">
                             <input id="settings-minimal-mode" type="checkbox" class="mt-0.5 rounded border-gray-300" />
                             <span>
-                                <strong>Modo Sobrio (Enfoque Puro):</strong> oculta <em>Perfil</em> y <em>Tienda</em> del menú lateral dejando solo <em>Estudios</em> y <em>Ajustes</em> (cero gamificación visible; tu progreso sigue guardándose en segundo plano).
+                                <strong>Modo Sobrio (Enfoque Puro):</strong> silencia XP, 🪙/💎, logros y bonos de continuidad en <em>Estudios</em> y al guardar sesiones; <em>Perfil</em> y <em>Tienda</em> siguen accesibles en el menú lateral (tu progreso sigue guardándose en segundo plano).
                             </span>
                         </label>
                     </div>

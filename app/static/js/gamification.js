@@ -420,13 +420,18 @@ export function renderShopView() {
     renderWalletLedgerSection();
 }
 
+function syncMinimalModeToggles(isMinimal) {
+    const checked = Boolean(isMinimal);
+    const settingsToggle = document.getElementById("settings-minimal-mode");
+    const sidebarToggle = document.getElementById("sidebar-minimal-mode");
+    if (settingsToggle) settingsToggle.checked = checked;
+    if (sidebarToggle) sidebarToggle.checked = checked;
+}
+
 export function renderSettingsView(timer = null) {
     renderSettingsThemesGrid();
 
-    const minimalToggle = document.getElementById("settings-minimal-mode");
-    if (minimalToggle) {
-        minimalToggle.checked = Boolean(state.profile?.minimal_mode);
-    }
+    syncMinimalModeToggles(state.profile?.minimal_mode);
 
     const soundToggle = document.getElementById("settings-timer-sound");
     const notifyToggle = document.getElementById("settings-timer-notify");
@@ -486,23 +491,27 @@ export function bindGamificationEvents({ onReloadAll, getTimer, onMinimalModeCha
         }
     });
 
-    document.getElementById("settings-minimal-mode")?.addEventListener("change", async (e) => {
+    const handleMinimalModeToggle = async (e) => {
         const minimalMode = Boolean(e.target.checked);
+        syncMinimalModeToggles(minimalMode);
         try {
             state.profile = await api.updateProfile({ minimal_mode: minimalMode });
+            syncMinimalModeToggles(state.profile?.minimal_mode);
             renderHeaderGamification();
             onMinimalModeChanged?.(minimalMode);
             showToast(
                 minimalMode
-                    ? "Modo Sobrio activado (Perfil y Tienda ocultos; el progreso sigue guardándose)."
-                    : "Modo Sobrio desactivado (Perfil y Tienda visibles de nuevo).",
+                    ? "Modo Sobrio activado (Estudios 100 % analítico; tu progreso sigue guardándose)."
+                    : "Modo Sobrio desactivado.",
                 "info",
             );
         } catch (err) {
-            e.target.checked = !minimalMode;
+            syncMinimalModeToggles(!minimalMode);
             showToast(err.message || "No se pudo cambiar Modo Sobrio.", "error");
         }
-    });
+    };
+    document.getElementById("settings-minimal-mode")?.addEventListener("change", handleMinimalModeToggle);
+    document.getElementById("sidebar-minimal-mode")?.addEventListener("change", handleMinimalModeToggle);
 
     document.getElementById("settings-themes-grid")?.addEventListener("click", async (e) => {
         const card = e.target.closest("[data-select-theme]");

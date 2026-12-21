@@ -155,9 +155,13 @@ export function renderHeaderGamification() {
     const profile = state.profile;
     const isMinimal = Boolean(profile?.minimal_mode);
 
-    document.querySelectorAll("[data-rpg-chrome], [data-rpg-nav]").forEach((el) => {
+    document.querySelectorAll("[data-rpg-chrome]").forEach((el) => {
         el.classList.toggle("hidden", isMinimal);
     });
+    const settingsToggle = document.getElementById("settings-minimal-mode");
+    const sidebarToggle = document.getElementById("sidebar-minimal-mode");
+    if (settingsToggle) settingsToggle.checked = isMinimal;
+    if (sidebarToggle) sidebarToggle.checked = isMinimal;
     if (!profile) return;
 
     const emblemEl = document.getElementById("header-emblem-emoji");
@@ -202,7 +206,7 @@ function renderTodayPulse(pulse) {
         ) {
             parts.push(`<span>tramo máx. <strong class="text-gray-900">${pulse.longest_focus_streak_minutes}m</strong></span>`);
         }
-        if (hasActivity) {
+        if (hasActivity && !state.profile?.minimal_mode) {
             parts.push(
                 `<span class="cursor-help" data-hx-tip="Bonos de continuidad (+15 Avatar XP por Flow ≥40 min continuos o por cada retorno tras Descanso válido 3:1, tope diario saludable de ${pulse.continuity_bonuses_cap}).">continuidad ${pulse.continuity_bonuses_used}/${pulse.continuity_bonuses_cap}</span>`,
             );
@@ -290,16 +294,28 @@ export function renderHeaderAndKpis() {
     cBadge.textContent = wc.goal_met ? "Meta cumplida" : "En progreso";
     cBadge.className = `text-[10px] font-medium ${wc.goal_met ? "text-emerald-700" : "text-gray-400"}`;
 
+    const isMinimal = Boolean(state.profile?.minimal_mode);
+    const fifthEl = document.getElementById("kpi-mastery-xp");
     if (isWorkView) {
         document.getElementById("kpi-fifth-label").textContent = "Bloques Profundos";
-        document.getElementById("kpi-mastery-xp").textContent =
+        fifthEl.textContent =
             kpis.work_deep_block_rate_pct !== null && kpis.work_deep_block_rate_pct !== undefined
                 ? `${kpis.work_deep_block_rate_pct}%`
                 : "—";
+        fifthEl.className = "font-mono-num text-lg font-semibold text-gray-900";
         document.getElementById("kpi-fifth-sub").textContent = "sin interrupciones";
+    } else if (isMinimal) {
+        document.getElementById("kpi-fifth-label").textContent = "Duración Promedio";
+        fifthEl.textContent =
+            kpis.total_sessions > 0
+                ? `${Math.round((kpis.total_hours * 60) / kpis.total_sessions)} min`
+                : "—";
+        fifthEl.className = "font-mono-num text-lg font-semibold text-gray-900";
+        document.getElementById("kpi-fifth-sub").textContent = "por sesión neta";
     } else {
         document.getElementById("kpi-fifth-label").textContent = "Maestría Acumulada";
-        document.getElementById("kpi-mastery-xp").textContent = `${kpis.total_mastery_xp} XP`;
+        fifthEl.textContent = `${kpis.total_mastery_xp} XP`;
+        fifthEl.className = "font-mono-num text-lg font-semibold text-indigo-700";
         document.getElementById("kpi-fifth-sub").textContent = "aprendizaje real";
     }
     document.getElementById("kpi-total-sessions").textContent = `${kpis.total_sessions} sesiones`;

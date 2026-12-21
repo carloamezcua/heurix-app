@@ -1296,23 +1296,31 @@ export function bindModalEvents({ getTimer, onDataMutated }) {
                 const created = await api.createSession(payload);
                 const minimalMode = Boolean(state.profile?.minimal_mode);
                 const delta = created.gamification_delta;
-                const rewardParts = [];
-                if (!minimalMode && delta) {
-                    if (delta.coins_delta > 0) rewardParts.push(`+${delta.coins_delta} 🪙`);
-                    if (delta.gems_delta > 0) rewardParts.push(`+${delta.gems_delta} 💎`);
-                }
-                const rewardSuffix = rewardParts.length > 0 ? ` · ${rewardParts.join(" · ")}` : "";
-                const xpMsg =
-                    created.subject_tracking_mode === "work"
-                        ? `Sesión de trabajo guardada (+${created.avatar_xp_earned} Avatar XP${rewardSuffix}).`
-                        : `Sesión guardada (+${created.avatar_xp_earned} Avatar XP · +${created.mastery_xp_earned} Maestría XP${rewardSuffix}).`;
-                showToast(xpMsg, "success");
+                if (minimalMode) {
+                    const plainMsg =
+                        created.subject_tracking_mode === "work"
+                            ? "Sesión de trabajo guardada."
+                            : "Sesión guardada.";
+                    showToast(plainMsg, "success");
+                } else {
+                    const rewardParts = [];
+                    if (delta) {
+                        if (delta.coins_delta > 0) rewardParts.push(`+${delta.coins_delta} 🪙`);
+                        if (delta.gems_delta > 0) rewardParts.push(`+${delta.gems_delta} 💎`);
+                    }
+                    const rewardSuffix = rewardParts.length > 0 ? ` · ${rewardParts.join(" · ")}` : "";
+                    const xpMsg =
+                        created.subject_tracking_mode === "work"
+                            ? `Sesión de trabajo guardada (+${created.avatar_xp_earned} Avatar XP${rewardSuffix}).`
+                            : `Sesión guardada (+${created.avatar_xp_earned} Avatar XP · +${created.mastery_xp_earned} Maestría XP${rewardSuffix}).`;
+                    showToast(xpMsg, "success");
 
-                if (!minimalMode && delta?.newly_unlocked_achievements?.length > 0) {
-                    const names = delta.newly_unlocked_achievements
-                        .map((a) => `${a.icon_emoji} ${a.name}`)
-                        .join(", ");
-                    showToast(`Logro desbloqueado: ${names}`, "success");
+                    if (delta?.newly_unlocked_achievements?.length > 0) {
+                        const names = delta.newly_unlocked_achievements
+                            .map((a) => `${a.icon_emoji} ${a.name}`)
+                            .join(", ");
+                        showToast(`Logro desbloqueado: ${names}`, "success");
+                    }
                 }
             }
             closeModal("modal-session");

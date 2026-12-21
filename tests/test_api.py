@@ -2773,6 +2773,7 @@ def test_hu026_sidebar_free_themes_and_clean_header_contracts(client: TestClient
         'id="section-settings"',
         'id="settings-themes-grid"',
         'id="settings-minimal-mode"',
+        'id="sidebar-minimal-mode"',
         'data-section="workspace"',
         'data-section="profile"',
         'data-section="shop"',
@@ -2785,6 +2786,7 @@ def test_hu026_sidebar_free_themes_and_clean_header_contracts(client: TestClient
         'id="btn-header-identity"',
         'id="theme-preview-banner"',
         'data-shop-cat="ui_theme"',
+        'data-rpg-nav="true"',
     ):
         assert removed not in html, f"No debe permanecer {removed} en index.html"
 

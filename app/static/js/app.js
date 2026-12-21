@@ -109,9 +109,6 @@ async function loadAllData() {
         renderProfileView();
         renderShopView();
         renderSettingsView(timer);
-        if (profile?.minimal_mode && (state.activeSection === "profile" || state.activeSection === "shop")) {
-            switchSection("workspace");
-        }
     } catch (err) {
         showToast(err.message || "Error al cargar datos de Heurix.", "error");
     }
@@ -136,12 +133,8 @@ function closeSidebar() {
 }
 
 function switchSection(sectionName) {
-    const isMinimal = Boolean(state.profile?.minimal_mode);
     const allowed = new Set(["workspace", "profile", "shop", "settings"]);
-    let target = allowed.has(sectionName) ? sectionName : "workspace";
-    if (isMinimal && (target === "profile" || target === "shop")) {
-        target = "workspace";
-    }
+    const target = allowed.has(sectionName) ? sectionName : "workspace";
 
     state.activeSection = target;
     document.getElementById("section-workspace")?.classList.toggle("hidden", target !== "workspace");
@@ -595,10 +588,8 @@ async function init() {
     bindGamificationEvents({
         onReloadAll: loadAllData,
         getTimer: () => timer,
-        onMinimalModeChanged(minimalMode) {
-            if (minimalMode && (state.activeSection === "profile" || state.activeSection === "shop")) {
-                switchSection("workspace");
-            }
+        onMinimalModeChanged() {
+            renderHeaderAndKpis();
         },
     });
     bindModalEvents({
