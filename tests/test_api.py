@@ -2795,6 +2795,7 @@ def test_hu026_sidebar_free_themes_and_clean_header_contracts(client: TestClient
     css = client.get("/static/css/styles.css").text
     assert "!important" not in css
     assert ".hx-sidebar" in css
+    assert ".hx-sidebar-link.hidden" in css
     assert ".hx-theme-card" in css
 
 

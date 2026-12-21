@@ -1192,3 +1192,10 @@ body {
 .hover\:bg-gray-800:hover {
     background-color: var(--accent-hover);
 }
+
+/* Garantizar que .hidden gane sobre display:flex/grid de componentes .hx-* */
+.hx-sidebar-link.hidden,
+.hx-insight-bar.hidden,
+[class*="hx-"].hidden {
+    display: none;
+}
