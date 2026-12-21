@@ -85,6 +85,21 @@ function toggleEmpty(emptyId, isEmpty) {
     el.classList.toggle("hidden", !isEmpty);
 }
 
+function setScrollableChartHeight(
+    wrapperId,
+    rowCount,
+    { baseHeight = 195, rowHeight = 30, chromeHeight = 70 } = {},
+) {
+    const wrap = document.getElementById(wrapperId);
+    if (!wrap) return;
+    if (!rowCount || rowCount <= 0) {
+        wrap.style.height = "100%";
+        return;
+    }
+    const targetHeight = Math.max(baseHeight, rowCount * rowHeight + chromeHeight);
+    wrap.style.height = `${targetHeight}px`;
+}
+
 function truncateLabel(text, maxLen = 22) {
     if (!text || text.length <= maxLen) return text || "";
     return `${text.slice(0, maxLen - 1).trimEnd()}…`;
@@ -512,25 +527,49 @@ const brainFirstLinePlugin = {
         ctx.lineTo(x60, chartArea.bottom);
         ctx.stroke();
 
+        // Etiqueta "60%" dibujada fuera del área de barras dentro de una píldora legible
         ctx.setLineDash([]);
-        ctx.fillStyle = t.refLine;
         ctx.font = `600 9px ${MONO_FAMILY}`;
-        ctx.textAlign = "left";
-        ctx.fillText("60%", x60 + 3, chartArea.top + 9);
+        const labelText = "60%";
+        const textWidth = ctx.measureText(labelText).width;
+        const padX = 5;
+        const pillW = textWidth + padX * 2;
+        const pillH = 15;
+        const pillX = x60 - pillW / 2;
+        const pillY = Math.max(2, chartArea.top - pillH - 4);
+
+        ctx.fillStyle = t.tooltipBg;
+        ctx.strokeStyle = t.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = t.refLine;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(labelText, x60, pillY + pillH / 2 + 0.5);
         ctx.restore();
     },
 };
 
-export function renderAiAgencyChart(rows = [], trackingMode = "") {
+export function renderAiAgencyChart(rows = [], trackingMode = "", isWeekly = false) {
     destroyChart("aiAgency");
     const canvas = document.getElementById("chart-ai-agency");
-    toggleEmpty("empty-ai-agency", !rows || rows.length === 0);
-    if (!canvas || !rows || rows.length === 0) return;
+    const visible = isWeekly ? (rows || []).slice(-12) : rows || [];
+    toggleEmpty("empty-ai-agency", visible.length === 0);
+    setScrollableChartHeight("wrap-ai-agency", visible.length, {
+        baseHeight: 195,
+        rowHeight: 30,
+        chromeHeight: 74,
+    });
+    if (!canvas || visible.length === 0) return;
 
     const isWork = trackingMode === "work";
     const t = getThemeTokens();
-    const fullLabels = rows.map((r) => `${r.label} (n=${r.session_count})`);
-    const shortLabels = rows.map((r) => truncateLabel(r.label, 20));
+    const fullLabels = visible.map((r) => `${r.label} (n=${r.session_count})`);
+    const shortLabels = visible.map((r) => truncateLabel(r.label, 20));
 
     instances.aiAgency = new Chart(canvas, {
         type: "bar",
@@ -539,27 +578,31 @@ export function renderAiAgencyChart(rows = [], trackingMode = "") {
             datasets: [
                 {
                     label: "Nv. 0 Sin IA",
-                    data: rows.map((r) => r.level_0_pct),
+                    data: visible.map((r) => r.level_0_pct),
                     backgroundColor: t.teal,
                     borderRadius: 2,
+                    maxBarThickness: 24,
                 },
                 {
                     label: isWork ? "Nv. 1 Puntual" : "Nv. 1 Pistas",
-                    data: rows.map((r) => r.level_1_pct),
+                    data: visible.map((r) => r.level_1_pct),
                     backgroundColor: t.emerald,
                     borderRadius: 2,
+                    maxBarThickness: 24,
                 },
                 {
                     label: isWork ? "Nv. 2 Verificado" : "Nv. 2 Guía",
-                    data: rows.map((r) => r.level_2_pct),
+                    data: visible.map((r) => r.level_2_pct),
                     backgroundColor: isWork ? t.accent : t.amber,
                     borderRadius: 2,
+                    maxBarThickness: 24,
                 },
                 {
                     label: isWork ? "Nv. 3 Opaca" : "Nv. 3 Directa",
-                    data: rows.map((r) => r.level_3_pct),
+                    data: visible.map((r) => r.level_3_pct),
                     backgroundColor: t.rose,
                     borderRadius: 2,
+                    maxBarThickness: 24,
                 },
             ],
         },
@@ -568,6 +611,7 @@ export function renderAiAgencyChart(rows = [], trackingMode = "") {
             responsive: true,
             maintainAspectRatio: false,
             animation: { duration: 220 },
+            layout: { padding: { top: 22 } },
             plugins: {
                 legend: {
                     position: "bottom",
@@ -625,33 +669,37 @@ export function renderAiAgencyChart(rows = [], trackingMode = "") {
 export function renderProgressLayersChart(weeks = []) {
     destroyChart("progressLayers");
     const canvas = document.getElementById("chart-progress-layers");
-    toggleEmpty("empty-progress-layers", !weeks || weeks.length === 0);
-    if (!canvas || !weeks || weeks.length === 0) return;
+    const visible = (weeks || []).slice(-12);
+    toggleEmpty("empty-progress-layers", visible.length === 0);
+    if (!canvas || visible.length === 0) return;
 
     const t = getThemeTokens();
 
     instances.progressLayers = new Chart(canvas, {
         type: "bar",
         data: {
-            labels: weeks.map((w) => w.iso_week),
+            labels: visible.map((w) => w.iso_week),
             datasets: [
                 {
                     label: "Consolidado / Gen.",
-                    data: weeks.map((w) => w.consolidado_generativo_hours),
+                    data: visible.map((w) => w.consolidado_generativo_hours),
                     backgroundColor: t.emerald,
                     borderRadius: 3,
+                    maxBarThickness: 32,
                 },
                 {
                     label: "Construcción / Guía",
-                    data: weeks.map((w) => w.construccion_andamiaje_hours),
+                    data: visible.map((w) => w.construccion_andamiaje_hours),
                     backgroundColor: t.amber,
                     borderRadius: 3,
+                    maxBarThickness: 32,
                 },
                 {
                     label: "Pasivo / Nv. 3",
-                    data: weeks.map((w) => w.pasivo_delegado_hours),
+                    data: visible.map((w) => w.pasivo_delegado_hours),
                     backgroundColor: t.rose,
                     borderRadius: 3,
+                    maxBarThickness: 32,
                 },
             ],
         },
@@ -855,7 +903,7 @@ const workSaturationLinesPlugin = {
             ctx.fillStyle = t.emerald;
             ctx.font = `600 9px ${MONO_FAMILY}`;
             ctx.textAlign = "left";
-            ctx.fillText("4h tope", x4 + 3, chartArea.top + 10);
+            ctx.fillText("4h tope", x4 + 3, chartArea.top - 5);
         }
 
         // Línea vertical en 6h (zona de saturación)
@@ -871,7 +919,7 @@ const workSaturationLinesPlugin = {
             ctx.fillStyle = t.rose;
             ctx.font = `600 9px ${MONO_FAMILY}`;
             ctx.textAlign = "left";
-            ctx.fillText("6h sat.", x6 + 3, chartArea.top + 10);
+            ctx.fillText("6h sat.", x6 + 3, chartArea.top - 5);
         }
 
         ctx.restore();
@@ -927,6 +975,7 @@ export function renderWorkSaturationChart(days = [], trackingMode = "") {
             responsive: true,
             maintainAspectRatio: false,
             animation: { duration: 220 },
+            layout: { padding: { top: 18 } },
             plugins: {
                 legend: { display: false },
                 tooltip: {
@@ -1339,11 +1388,16 @@ export function renderBreakPatternsChart(rows = [], viewMode = "energy") {
 export function renderFocusEfficiencyChart(rows = []) {
     destroyChart("focusEfficiency");
     const canvas = document.getElementById("chart-focus-efficiency");
-    toggleEmpty("empty-focus-efficiency", !rows || rows.length === 0);
-    if (!canvas || !rows || rows.length === 0) return;
+    const visible = rows || [];
+    toggleEmpty("empty-focus-efficiency", visible.length === 0);
+    setScrollableChartHeight("wrap-focus-efficiency", visible.length, {
+        baseHeight: 195,
+        rowHeight: 28,
+        chromeHeight: 42,
+    });
+    if (!canvas || visible.length === 0) return;
 
     const t = getThemeTokens();
-    const visible = rows.slice(0, 8);
     const fullLabels = visible.map((r) => `${r.label} (n=${r.session_count})`);
     const shortLabels = visible.map((r) => truncateLabel(r.label, 18));
 
@@ -1361,6 +1415,7 @@ export function renderFocusEfficiencyChart(rows = []) {
                         return t.amber;
                     }),
                     borderRadius: 3,
+                    maxBarThickness: 22,
                 },
             ],
         },

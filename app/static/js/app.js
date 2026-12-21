@@ -348,6 +348,7 @@ function bindGlobalEvents() {
                     ? state.analytics.ai_agency_weekly
                     : state.analytics.ai_agency_by_subject,
                 state.filters.tracking_mode,
+                mode === "weekly",
             );
         }
     };

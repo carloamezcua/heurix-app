@@ -703,6 +703,7 @@ export function renderDashboard(onQuickReviewTopic) {
             ? state.analytics.ai_agency_weekly
             : state.analytics.ai_agency_by_subject,
         mode,
+        state.aiChartView === "weekly",
     );
 
     if (showWorkRow) {

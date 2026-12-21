@@ -776,6 +776,22 @@ body {
     width: 100%;
 }
 
+.chart-scroll-sm {
+    position: relative;
+    height: 195px;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+.chart-scroll-inner {
+    position: relative;
+    width: 100%;
+    min-height: 100%;
+}
+
 /* Pulso sutil para temporizador en modo Flow */
 @keyframes flowPulse {
     0%, 100% {

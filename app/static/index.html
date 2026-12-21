@@ -446,8 +446,10 @@
                             <strong>Cómo leerla:</strong> mide qué porcentaje del tiempo total frente a tu escritorio se convirtió en <strong>foco neto</strong>. No castiga descansar: el tooltip desglosa cuántos minutos medios fueron foco, descanso planeado y pausa por distracción.
                         </div>
                         <div class="p-3 flex-1">
-                            <div class="chart-wrap-sm">
-                                <canvas id="chart-focus-efficiency"></canvas>
+                            <div class="chart-scroll-sm">
+                                <div id="wrap-focus-efficiency" class="chart-scroll-inner">
+                                    <canvas id="chart-focus-efficiency"></canvas>
+                                </div>
                                 <div id="empty-focus-efficiency" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400 text-center px-4">
                                     Sin sesiones con medición de pausas en este filtro.
                                 </div>
@@ -551,8 +553,10 @@
                         <strong>Cómo leerla:</strong> cada barra suma 100% de tu tiempo. En <strong>Estudio</strong>: verde (Nv. 0–1) es <em>Brain-First</em> (meta ≥60%). En <strong>Trabajo</strong>: turquesa/verde/azul (Nv. 0–2) representan trabajo autónomo o con <em>Agente verificado</em>; solo el rojo (Nv. 3) indica <em>Delegación opaca</em> sin revisión profunda.
                     </div>
                     <div class="p-3 flex-1">
-                        <div class="chart-wrap-sm">
-                            <canvas id="chart-ai-agency"></canvas>
+                        <div class="chart-scroll-sm">
+                            <div id="wrap-ai-agency" class="chart-scroll-inner">
+                                <canvas id="chart-ai-agency"></canvas>
+                            </div>
                             <div id="empty-ai-agency" class="hidden absolute inset-0 flex items-center justify-center text-xs text-gray-400">
                                 Sin sesiones registradas para calcular niveles de IA.
                             </div>
