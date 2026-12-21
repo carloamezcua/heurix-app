@@ -173,6 +173,16 @@ export function renderHeaderGamification() {
     if (titleEl) titleEl.textContent = profile.equipped_title?.name || profile.display_name || "Explorador";
     if (coinsEl) coinsEl.textContent = String(profile.coins_balance ?? 0);
     if (gemsEl) gemsEl.textContent = String(profile.gems_balance ?? 0);
+
+    const pulseCoinsEl = document.getElementById("pulse-rpg-coins");
+    const pulseGemsEl = document.getElementById("pulse-rpg-gems");
+    const pulseLevelEl = document.getElementById("pulse-rpg-level");
+    if (pulseCoinsEl) pulseCoinsEl.textContent = String(profile.coins_balance ?? 0);
+    if (pulseGemsEl) pulseGemsEl.textContent = String(profile.gems_balance ?? 0);
+    if (pulseLevelEl) {
+        const level = profile.global_progress?.level ?? state.analytics?.kpis?.avatar_progress?.level ?? 1;
+        pulseLevelEl.textContent = `Nv. ${level}`;
+    }
 }
 
 function renderTodayPulse(pulse) {
@@ -221,6 +231,7 @@ export function renderHeaderAndKpis() {
     const av = kpis.avatar_progress;
     const wc = kpis.weekly_consistency;
     const isWorkView = state.filters.tracking_mode === "work";
+    const isStudyView = state.filters.tracking_mode === "study";
 
     const avLevelEl = document.getElementById("header-avatar-level");
     const avXpEl = document.getElementById("header-avatar-xp");
@@ -273,19 +284,24 @@ export function renderHeaderAndKpis() {
         }`;
     }
 
+    const pulseLevelEl = document.getElementById("pulse-rpg-level");
+    const pulseMasteryEl = document.getElementById("pulse-rpg-mastery");
+    if (pulseLevelEl) pulseLevelEl.textContent = `Nv. ${av.level}`;
+    if (pulseMasteryEl) pulseMasteryEl.textContent = `${kpis.total_mastery_xp} XP`;
+
     const drEl = document.getElementById("kpi-delayed-retention");
-    if (isWorkView) {
-        document.getElementById("kpi-third-label").textContent = "Cambio de Energía";
-        document.getElementById("kpi-third-tag").textContent = "ΔE medio";
-        document.getElementById("kpi-third-sub").textContent = "final − inicial";
-        const dE = kpis.avg_energy_delta;
-        drEl.textContent = dE !== null && dE !== undefined ? `${dE > 0 ? `+${dE}` : dE}` : "—";
-    } else {
+    if (isStudyView) {
         document.getElementById("kpi-third-label").textContent = "Retención Diferida";
         document.getElementById("kpi-third-tag").textContent = "≥ 24h";
         document.getElementById("kpi-third-sub").textContent = "evocación real";
         drEl.textContent =
             kpis.delayed_retention_rate_pct !== null ? `${kpis.delayed_retention_rate_pct}%` : "—";
+    } else {
+        document.getElementById("kpi-third-label").textContent = "Cambio de Energía";
+        document.getElementById("kpi-third-tag").textContent = "ΔE medio";
+        document.getElementById("kpi-third-sub").textContent = "final − inicial";
+        const dE = kpis.avg_energy_delta;
+        drEl.textContent = dE !== null && dE !== undefined ? `${dE > 0 ? `+${dE}` : dE}` : "—";
     }
 
     document.getElementById("kpi-consistency-days").textContent =
@@ -294,7 +310,6 @@ export function renderHeaderAndKpis() {
     cBadge.textContent = wc.goal_met ? "Meta cumplida" : "En progreso";
     cBadge.className = `text-[10px] font-medium ${wc.goal_met ? "text-emerald-700" : "text-gray-400"}`;
 
-    const isMinimal = Boolean(state.profile?.minimal_mode);
     const fifthEl = document.getElementById("kpi-mastery-xp");
     if (isWorkView) {
         document.getElementById("kpi-fifth-label").textContent = "Bloques Profundos";
@@ -304,7 +319,7 @@ export function renderHeaderAndKpis() {
                 : "—";
         fifthEl.className = "font-mono-num text-lg font-semibold text-gray-900";
         document.getElementById("kpi-fifth-sub").textContent = "sin interrupciones";
-    } else if (isMinimal) {
+    } else {
         document.getElementById("kpi-fifth-label").textContent = "Duración Promedio";
         fifthEl.textContent =
             kpis.total_sessions > 0
@@ -312,11 +327,6 @@ export function renderHeaderAndKpis() {
                 : "—";
         fifthEl.className = "font-mono-num text-lg font-semibold text-gray-900";
         document.getElementById("kpi-fifth-sub").textContent = "por sesión neta";
-    } else {
-        document.getElementById("kpi-fifth-label").textContent = "Maestría Acumulada";
-        fifthEl.textContent = `${kpis.total_mastery_xp} XP`;
-        fifthEl.className = "font-mono-num text-lg font-semibold text-indigo-700";
-        document.getElementById("kpi-fifth-sub").textContent = "aprendizaje real";
     }
     document.getElementById("kpi-total-sessions").textContent = `${kpis.total_sessions} sesiones`;
     renderTodayPulse(todayPulse);

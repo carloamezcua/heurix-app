@@ -1193,6 +1193,26 @@ body {
     background-color: var(--accent-hover);
 }
 
+/* Píldora RPG discreta en la tira de Hoy (se oculta en Modo Sobrio) */
+.hx-pulse-rpg-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 11px;
+    line-height: 1.2;
+    background-color: var(--bg-surface-2);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    transition: border-color 140ms ease, color 140ms ease;
+}
+
+.hx-pulse-rpg-pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+}
+
 /* Switch compacto (Modo Sobrio en barra lateral) */
 .hx-switch {
     position: relative;

@@ -242,12 +242,12 @@
 
             <article class="hx-card px-3 py-2.5 col-span-2 sm:col-span-1">
                 <div class="flex items-center justify-between text-[11px] text-gray-500">
-                    <span id="kpi-fifth-label">Maestría Acumulada</span>
+                    <span id="kpi-fifth-label">Duración Promedio</span>
                     <span id="kpi-total-sessions" class="font-mono-num text-[10px] text-gray-400">0 sesiones</span>
                 </div>
                 <div class="mt-1 flex items-baseline gap-1.5">
-                    <span id="kpi-mastery-xp" class="font-mono-num text-lg font-semibold text-indigo-700">0 XP</span>
-                    <span id="kpi-fifth-sub" class="text-[11px] text-gray-400">aprendizaje real</span>
+                    <span id="kpi-mastery-xp" class="font-mono-num text-lg font-semibold text-gray-900">—</span>
+                    <span id="kpi-fifth-sub" class="text-[11px] text-gray-400">por sesión neta</span>
                 </div>
             </article>
         </section>
@@ -266,7 +266,25 @@
                 <span class="text-gray-400">·</span>
                 <span id="today-pulse-net" class="font-mono-num font-semibold text-gray-900">0m netos</span>
             </div>
-            <div id="today-pulse-meta" class="flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-gray-500"></div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div id="today-pulse-meta" class="flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-gray-500"></div>
+                <button
+                    type="button"
+                    id="today-pulse-rpg"
+                    class="hx-pulse-rpg-pill font-mono-num"
+                    data-rpg-chrome="true"
+                    data-section-jump="profile"
+                    data-hx-tip="Tu progreso RPG (clic para abrir Perfil). Se oculta automáticamente en Modo Sobrio."
+                >
+                    <span id="pulse-rpg-level">Nv. 1</span>
+                    <span class="text-gray-400">·</span>
+                    <span id="pulse-rpg-mastery">0 XP</span>
+                    <span class="text-gray-400">·</span>
+                    <span>🪙 <span id="pulse-rpg-coins">0</span></span>
+                    <span class="text-gray-400">·</span>
+                    <span>💎 <span id="pulse-rpg-gems">0</span></span>
+                </button>
+            </div>
         </section>
 
         <!-- BARRA DE PESTAÑAS + FILTROS GLOBALES -->

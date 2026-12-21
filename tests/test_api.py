@@ -2774,6 +2774,7 @@ def test_hu026_sidebar_free_themes_and_clean_header_contracts(client: TestClient
         'id="settings-themes-grid"',
         'id="settings-minimal-mode"',
         'id="sidebar-minimal-mode"',
+        'id="today-pulse-rpg"',
         'data-section="workspace"',
         'data-section="profile"',
         'data-section="shop"',
